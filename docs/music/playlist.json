@@ -4,5 +4,17 @@
     "subtitle": "나지막한 전자 피아노와 빗소리",
     "file": "lantern.mp3",
     "duration": 720
+  },
+  {
+    "title": "달빛 정원의 산책",
+    "subtitle": "산책하듯 가볍게 흐르는 기타",
+    "file": "garden.mp3",
+    "duration": 720
+  },
+  {
+    "title": "별이 기억하는 밤",
+    "subtitle": "별빛을 닮은 건반과 긴 잔향",
+    "file": "observatory.mp3",
+    "duration": 720
   }
 ]

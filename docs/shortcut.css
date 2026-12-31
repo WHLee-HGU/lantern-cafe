@@ -1,0 +1,56 @@
+#campButtons #shortcut{gap:6px;color:#ffe1a3}
+#shortcut .ic{width:18px;height:18px;color:#ffdc8c}
+#cafeShortcut,#pinRecovery{padding:0;border:1px solid #ecd5ad;border-radius:24px;background:#fff9ed;color:#302929;overflow:hidden;max-width:calc(100vw - 22px);width:464px;max-height:calc(100dvh - 24px);box-shadow:0 22px 90px #17122b9e;font:14px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+#cafeShortcut[open]{display:flex;flex-direction:column}
+#cafeShortcut::backdrop,#pinRecovery::backdrop{background:#0e1324ac;backdrop-filter:blur(4px)}
+#cafeShortcut header{flex:none;display:flex;gap:13px;align-items:center;background:linear-gradient(135deg,#15293d,#245353);color:#fff0cf;padding:17px 21px}
+#cafeShortcut header img{width:52px;height:52px;border-radius:15px;box-shadow:0 0 0 1px #ffdf9959}
+#cafeShortcut h2,#pinRecovery h2{font-size:21px;line-height:1.4;margin:0;font-family:"Nanum Myeongjo",Batang,serif}
+#cafeShortcut header p{color:#a7e5da;font-size:13px;margin:4px 0 0}
+#cafeShortcut .pinMain{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#d7c7ae transparent;padding:0 22px}
+#cafeShortcut section{padding:17px 0}
+#cafeShortcut section+section{border-top:1px solid #d5bd9669}
+#cafeShortcut .pinRow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#cafeShortcut .pinSteps .pinRow{justify-content:space-between}
+#cafeShortcut b{font-size:15px}
+#cafeShortcut button,#cafeShortcut select,#pinRecovery button{font:inherit;cursor:pointer;border-radius:12px;padding:9px 13px;border:1px solid #aa976d56;font-weight:650;color:#235653;background:#f1e9d9;text-align:center;min-height:39px}
+#cafeShortcut :is(button,select):hover{box-shadow:inset 0 0 0 1px #e4b068}
+#cafeShortcut :focus-visible,#pinRecovery :focus-visible{outline:3px solid #eea638;outline-offset:2px}
+#cafeShortcut .pinX{width:36px;min-height:36px;line-height:1;border-radius:50%;margin-left:auto;font-size:24px;padding:4px;background:#ffffff13;border-color:#fff7de54;color:#ffefd0}
+#cafeShortcut .pinMainAction,#pinRecovery .pinMainAction{color:#fff7df;background:#245958;border-color:#1a4e4c}
+#cafeShortcut .pinSteps select{font-size:13px;min-height:33px;padding:4px 8px;background:#fffdf7}
+#cafeShortcut .pinSteps ol{margin:10px 0 0;padding:0 0 0 1.45em;color:#544840}
+#cafeShortcut .pinSteps li+li{margin-top:6px}
+#cafeShortcut .pinSteps li::marker{font-weight:bold;color:#906128}
+#cafeShortcut .pinFile{margin-top:12px;width:100%;color:#73401c;background:#ffe2a7}
+#cafeShortcut .pinInfo{margin:0;color:#235653;font-weight:650}
+#cafeShortcut .pinQuick .pinRow:has(button:not([hidden])){margin-top:11px}
+#cafeShortcut .pinQuick .pinRow button{flex:auto}
+#cafeShortcut .pinQuick .pinClear{font-size:12px;flex:none;background:transparent;border:none;padding:3px;color:#74573c;text-decoration:underline;min-height:27px}
+#cafeShortcut input,#pinRecovery input{display:block;width:100%;font-size:14px;color:#474039;background:#fffdf9;border:1px solid #dac9ad;border-radius:11px;padding:10px 11px;margin:9px 0 12px;user-select:text}
+#cafeShortcut .pinTransfer .pinRow button{flex:auto}
+#cafeShortcut .pinPrivacy{font-size:12px;color:#755135;margin:11px 0 0}
+#cafeShortcut .pinStatus{font-size:13px;color:#256661;font-weight:700;margin:8px 0 0}
+#cafeShortcut .pinStatus:empty{display:none}
+#cafeShortcut .pinQR{margin-top:12px;text-align:center;scroll-margin-bottom:14px}
+#cafeShortcut .pinQR canvas{display:block;width:min(240px,100%);height:auto;box-shadow:0 0 0 1px #be9f7029;margin:0 auto 10px;border-radius:12px;image-rendering:pixelated}
+#pinRecovery{padding:22px;overflow:auto}
+#pinRecovery button{margin:0 7px 7px 0}
+@media(max-width:560px){
+ #campButtons #shortcut{position:absolute;right:0;top:42px;padding:0 9px}
+ #cafeShortcut .pinMain{padding-inline:16px}
+ #cafeShortcut header{padding:14px 16px}
+ #cafeShortcut button{font-size:13px;padding:8px 10px}
+ #cafeShortcut input,#pinRecovery input{font-size:16px}
+ #cafeShortcut section{padding:13px 0}
+}
+@media(max-width:400px){
+ #cafeShortcut .pinSteps .pinRow b{font-size:13px}
+ #cafeShortcut .pinSteps select{font-size:12px}
+ #cafeShortcut .pinQuick button{font-size:12px}
+}
+@media(max-height:450px){
+ #cafeShortcut header img{width:38px;height:38px}
+ #cafeShortcut header{padding:10px 17px}
+ #cafeShortcut header h2{font-size:18px}
+}

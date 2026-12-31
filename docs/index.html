@@ -9,6 +9,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>등불 카페 · 알고리즘 월드</title>
 <link rel="icon" href="lantern.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="등불 카페">
+<script src="shortcut.js"></script>
 <link rel="preload" as="image" href="cafe.png">
 <link rel="stylesheet" href="cafe.css">
 <link rel="stylesheet" href="editor.css">
@@ -19,6 +22,7 @@
 <link rel="stylesheet" href="rewards.css">
 <link rel="stylesheet" href="radio.css">
 <link rel="stylesheet" href="ask.css">
+<link rel="stylesheet" href="shortcut.css">
 </head>
 <body>
 <main id="cafe" aria-label="등불 카페">
@@ -55,6 +59,7 @@
   </div>
  </div>
  <div id="campButtons">
+  <button class="shell" id="shortcut" aria-haspopup="dialog" title="홈 화면에 추가 · 바탕화면 바로가기 · QR" aria-label="바로가기 만들기"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8m-4-4h8"/></svg><span>바로가기</span></button>
   <button class="shell" id="talk" title="상태와 대화"><span id="talkLabel">방해 금지</span><b id="unread" hidden></b></button>
   <button class="shell" id="board" title="종이배와 공동 노트" aria-label="종이배와 공동 노트"><svg class="ic" viewBox="0 0 24 24"><path d="M2 13h20l-4 6H6Zm3 0 6-9v9m2-6 5 6m-8 8h10"/></svg><span>공동 노트</span></button>
  </div>
@@ -127,5 +132,6 @@
 <script src="commons.js"></script>
 <script src="rewards.js"></script>
 <script src="radio.js"></script>
-<script src="cafe.js"></script>
+<script src="vendor/room-qr.js"></script>
+<script src="cafe.js?v=shortcut1"></script>
 </body></html>

@@ -14,6 +14,7 @@ const halls=['서가홀','창가홀','다락홀'],prefixes=['','a2-','a3-','b1-'
 const venue=h=>h<3?'등불 카페':'별빛 카페';
 const hallTitle=h=>venue(h)+' · '+halls[h%3];
 const requestedHall=Number(new URL(location.href).searchParams.get('hall'));
+const shortcutAtEntry=new URL(location.href).searchParams.get('shortcut')==='1';
 let requestedUnit=new URL(location.href).searchParams.get('lesson');
 let requestedTask=new URL(location.href).searchParams.get('mission');
 let requestedReading=new URL(location.href).searchParams.get('reading');
@@ -639,6 +640,10 @@ $('halls').onclick=$('seats').onclick=()=>{
  }
  panel('카페와 빈자리',render,true);
 };
+$('shortcut').onclick=()=>{
+ window.cafeStudy.pause();
+ window.cafeShortcut?.open(inviteUrl,hallTitle(hall));
+};
 $('invite').onclick=()=>panel('친구 초대',()=>{
  body.append(el('p','','아래 주소를 복사해 친구에게 보내세요. 같은 링크를 열면 어디서든 이 카페에 모일 수 있어요.'));
  const field=el('input');field.type='text';field.readOnly=true;field.value=inviteUrl;field.setAttribute('aria-label','카페 초대 주소');field.onclick=()=>field.select();
@@ -648,7 +653,8 @@ $('invite').onclick=()=>panel('친구 초대',()=>{
   try{await navigator.clipboard.writeText(field.value);ok=true}catch{try{ok=document.execCommand('copy')}catch{}}
   copy.textContent=ok?'복사 완료':'직접 복사';setTimeout(()=>copy.textContent='복사',1900);
  };
- body.append(row,el('p','','다음에도 같은 방에서 만나려면 이 링크를 저장해 두세요.'),el('small','','링크를 아는 누구나 들어와 별명과 그림, 공부 상태를 볼 수 있어요. 초대할 친구에게만 공유하고 실명은 쓰지 마세요.'));
+ const shortcut=el('button','major','바로가기 만들기 · QR');shortcut.onclick=$('shortcut').onclick;
+ body.append(row,el('p','','다음에도 같은 방에서 만나려면 이 링크를 저장해 두세요.'),shortcut,el('small','','링크를 아는 누구나 들어와 별명과 그림, 공부 상태를 볼 수 있어요. 초대할 친구에게만 공유하고 실명은 쓰지 마세요.'));
 });
 $('sound').onclick=async()=>{
  try{
@@ -671,6 +677,7 @@ $('help').onclick=()=>panel('등불 카페 이용 방법',()=>{
  ['레벨과 음료','왼쪽 레벨 버튼을 눌러 경험치와 코인, 현재 접속자 순위를 확인하세요. 학습을 통해 새 음료를 열고 주문할 수 있습니다.'],
  ['대화 상태','방해 금지(−)에는 대화가 오지 않아요. 질문 모드(?)나 일상 대화(…)를 고르면 두 카페의 대화에 참여합니다.'],
  ['함께 공부하기','오른쪽 위 초대 버튼으로 링크를 복사해 친구와 나눠요. 기본 주소를 열면 매번 새 방이 생겨요.'],
+ ['바로가기','바로가기 버튼에서 휴대폰 홈 화면 또는 컴퓨터 바탕화면에 이 방을 저장하는 방법을 확인하세요. QR을 스캔하면 다른 기기로 같은 방에 입장할 수 있어요.'],
  ['나만의 캐릭터','왼쪽 아래의 캐릭터 그리기에서 별명을 바꾸거나 빈 종이에 그림을 그려 보세요. 저장한 그림은 이 브라우저에 남아요.'],
  ['산책하기','바닥을 누르거나 방향키, WASD, 터치 조이스틱으로 걸어요.'],
  ['3D 월드 투어','화면을 드래그해 시점을 돌리고 휠 또는 두 손가락으로 거리를 조절하세요. 나침반을 누르면 처음 시점으로 돌아와요. 위쪽 장소 이름을 누르면 다리를 건너 걸어가요.'],
@@ -730,6 +737,7 @@ async function boot(){
  mountSeats(room);sprite(profile.avatar);
  if(wantsTour)await changeView(true);
  connect();requestAnimationFrame(frame);
+ if(shortcutAtEntry&&!requestedTask&&!requestedReading&&!requestedUnit)$('shortcut').onclick();
  setTimeout(()=>{
   if(!joined&&!$('loading').hidden){
    $('loading').hidden=true;setStatus();

@@ -33,9 +33,19 @@
 | 같은 방의 별빛 카페 서가홀에서 3D로 시작 | `https://whlee-hgu.github.io/lantern-cafe/?view=3d&hall=3#room=ROOM_CODE` |
 | 첫 과제 바로 열기 | `https://whlee-hgu.github.io/lantern-cafe/?mission=tide-01#room=ROOM_CODE` |
 | 첫 HTML 자료 바로 열기 | `https://whlee-hgu.github.io/lantern-cafe/?reading=tide-01#room=ROOM_CODE` |
+| 3D 카페에 입장하며 바로가기 창 열기 | `https://whlee-hgu.github.io/lantern-cafe/?view=3d&shortcut=1#room=ROOM_CODE` |
 | 별빛 카페에서 기억의 천문대 실습 열기 | `https://whlee-hgu.github.io/lantern-cafe/?lesson=dp&hall=3#room=ROOM_CODE` |
 
 과제나 실습을 열면 주소창에서 해당 옵션이 사라집니다. 과제로 바로 연결하는 링크는 과제 화면의 **과제 링크 복사**를 사용하세요.
+
+## 다음에도 같은 카페 열기
+
+수업 초대 주소로 입장한 뒤 오른쪽 위 **바로가기**를 누르세요. 방, 카페와 홀, 화면 모드가 포함된 주소를 사용합니다. 방 코드는 공개 설치 파일에 담지 않습니다.
+
+- 설치 기능을 지원하는 브라우저에서는 **이 기기에 설치하기**를 누르고 확인하세요. 기기에서 설치를 허용할 때만 버튼이 나타납니다. 설치된 앱은 이 브라우저에 저장한 시작 방을 엽니다. **시작 방을 이곳으로 변경**으로 바꿀 수 있습니다. 시작 방만 저장해도 아이콘이 생기지는 않습니다.
+- iPhone과 iPad는 [Safari 공유 메뉴에서 홈 화면에 추가](https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios)를 이용하세요. Android는 [Chrome 메뉴에서 바로가기 만들기](https://support.google.com/chrome/answer/15085120?co=GENIE.Platform%3DAndroid&hl=ko)를 지원합니다. 기기별 화면에서 자세한 경로를 확인하세요.
+- Windows는 `.url`, Mac은 `.webloc`을 내려받아 바탕 화면으로 옮길 수 있습니다. 파일 다운로드가 제한된 환경에서는 브라우저의 바로가기 만들기나 즐겨찾기를 이용하세요.
+- **QR 보기**, **주소 복사** 또는 지원 기기의 **공유**로 다른 기기에서 같은 주소를 열어 바로가기를 만들 수 있습니다. QR은 기기에서 직접 생성됩니다. 홈 화면이나 다른 브라우저에서 처음 열면 저장 공간이 분리되어 캐릭터와 학습 기록이 보이지 않을 수 있습니다. 주소는 보관하세요. 온라인 연결이 필요합니다.
 
 ## 네 섬의 실습과 개인 기록
 
