@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>등대까지 몇 분일까? · 조수의 군도</title>
+  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="../ask.css">
+  <link rel="stylesheet" href="reading-ask.css">
+  <script defer src="routes.js"></script>
+  <script defer src="../ask.js"></script>
+  <script defer src="reading-ask.js"></script>
+  <style>
+    #map { display:block; width:100%; max-height:285px; margin:.2em auto }
+    #map text { fill:#fff5dc; font-size:16px; font-weight:700; text-anchor:middle }
+    #map path { stroke:#889bbb; stroke-width:3.5; fill:none }
+    #map .closed { stroke:#637394; stroke-dasharray:5 6 }
+    #map .lit { stroke:var(--accent); stroke-width:5 }
+    #map .weight { fill:#191e39; stroke:#8593b0 }
+    #map .stop { stroke:#b8bdd9; fill:#252d4c; stroke-width:1.6 }
+    #map .known { stroke:#f8c885; fill:#654125 }
+    #map .cost { font-size:15px; fill:var(--accent) }
+    #rope { min-height:36px }
+    .legend { text-align:center; font-size:.82rem; color:#d8deed; margin-bottom:.5em }
+    .legend b { color:var(--brass) }
+    .legend span { color:var(--accent) }
+  </style>
+</head>
+<body data-unit="routes">
+<header class="hero">
+  <img src="../art/routes.png" alt="">
+  <div><span>01　조수의 군도</span><h1>등대까지 몇 분일까?</h1><p>그래프와 최단 경로　·　다익스트라 알고리즘</p></div>
+</header>
+<main>
+  <p class="intro">등대섬의 아기 고래에게 금실을 전해야 해요. 밀물이 들면 직통 다리를 건너는 시간이 길어져요. <strong>다리 수가 늘어도 더 일찍 닿을 수 있을까요?</strong></p>
+  <div class="spread">
+    <section class="lab" aria-label="최단 경로 실험">
+      <div class="row"><h2>선착장 → 등대섬</h2><button id="rope" aria-pressed="false">줄다리 열기</button></div>
+      <label class="tune">직통 다리<input id="time" type="range" min="1" max="9" value="7"><output for="time" id="minutes"></output></label>
+      <svg id="map" viewBox="0 0 372 232" role="img" aria-label="네 섬의 다리별 소요 시간"></svg>
+      <div class="legend"><b>금빛 섬</b> 확정　·　<span>숫자</span> 누적 시간　·　다리 위 숫자는 분</div>
+      <div class="buttons">
+        <button id="start">처음</button><button id="back">이전</button>
+        <button id="next" class="primary">다음</button><button id="end">결과</button>
+      </div>
+      <div class="readout" role="status"><strong id="status"></strong><p id="record"></p></div>
+    </section>
+    <article>
+      <h2>먼저 도착할 섬을 하나씩</h2>
+      <p>섬을 <strong>정점</strong>, 두 섬을 잇는 다리를 <strong>간선</strong>, 건너는 시간을 <strong>가중치</strong>라고 해요. 여기서는 다리를 양방향으로 건널 수 있고, 다리가 겹쳐 보여도 중간에 갈아탈 수 없어요.</p>
+      <p>‘처음’을 누르세요. 선착장까지는 0분, 아직 길을 모르는 곳은 ∞예요. ‘다음’을 누를 때마다 미확정 섬 중 <strong>지금까지 알려진 누적 시간이 가장 짧은 섬</strong>을 하나 확정해요.</p>
+      <div class="formula">새 후보 시간 = 확정한 섬까지의 시간 + 다리 시간</div>
+      <p>이웃 섬에 적힌 시간보다 새 후보가 작으면 시간을 고쳐 써요. 같으면 두 길을 모두 기억해요. 줄다리를 열고 솔섬의 값이 어떻게 바뀌는지 따라가 보세요.</p>
+      <details><summary>확정한 시간을 믿어도 될까요?</summary>
+        <p>다른 길로 돌아오려면 아직 확정하지 않은 섬 중 하나에 먼저 닿아야 해요. 그 첫 섬까지의 시간은 지금 고른 최솟값 이상이에요. 이후에 건너는 다리의 시간이 모두 0 이상이라면 돌아서 더 빨리 올 수 없어요.</p>
+      </details>
+    </article>
+  </div>
+  <p class="prompt"><strong>항해 일지에 남길 질문</strong>직통 시간이 몇 분일 때 줄다리를 열어도 가장 빠른 시간은 그대로인데 선택할 수 있는 길이 늘어날까요?</p>
+</main>
+</body>
+</html>

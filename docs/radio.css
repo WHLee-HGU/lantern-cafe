@@ -1,0 +1,100 @@
+/* Warm, low-contrast record jacket. The character and rain controls stay independent. */
+#actions #cafeRadioButton{position:relative;color:#ffe6af}
+#actions #cafeRadioButton.radio-playing{background:#ffe1a524;color:#ffda8f}
+#cafeRadioButton.radio-playing:after{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:100%;background:#aee5c8;box-shadow:0 0 7px #9affe5a1}
+#cafeRadio{--radio-gold:#ffdc98;--radio-dim:#d6c4b7;--radio-paper:#fff0ce;
+ width:min(452px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 26px);overflow:auto;
+ padding:21px 24px 20px;border-radius:25px;border:1px solid #dea86db3;
+ background:radial-gradient(ellipse at 12% 12%,#60403666,transparent 66%),linear-gradient(145deg,#32242b,#211e2b 78%);
+ color:var(--radio-paper);box-shadow:inset 0 0 0 4px #ffdc9710,0 26px 90px #0e0818ae;
+ overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9b7565 transparent;
+ word-break:keep-all;overflow-wrap:anywhere;font-size:14px;line-height:1.45;color-scheme:dark}
+#cafeRadio::backdrop{background:#120b1e94;backdrop-filter:blur(5px)}
+#cafeRadio :is(h2,h3,p,ol){margin:0;padding:0}
+#cafeRadio :is(header,.radio-hero,.radio-transport,.radio-controls,.radio-repeat,.radio-options,.radio-timer){display:flex;align-items:center}
+#cafeRadio header{justify-content:space-between;gap:10px;margin-bottom:13px}
+#cafeRadio h2{font:700 24px/1.3 "Noto Serif KR",Batang,serif;letter-spacing:-.035em}
+#cafeRadio .radio-message{font-size:13px;color:#ffe3af;margin:4px 0 13px}
+#cafeRadio .radio-message:empty,#cafeRadio .radio-countdown:empty{display:none}
+#cafeRadio :is(button,a){display:inline-flex;align-items:center;justify-content:center;color:inherit;border-radius:14px;min-width:38px;min-height:38px;text-decoration:none;transition:background-color .18s,color .18s}
+#cafeRadio :is(button,a):hover{background-color:#ffe7b218;color:#ffdc98}
+#cafeRadio :is(input,select,button,a):focus-visible{outline:2px solid #ffd994;outline-offset:2px}
+#cafeRadio .radio-close{border-radius:50%;background-color:#ffffff0e;color:var(--radio-dim)}
+#cafeRadio .radio-retry{padding:0 14px;background:#ffe0a721}
+#cafeRadio .radio-hero{position:relative;isolation:isolate;overflow:hidden;gap:17px;padding:15px 16px;border-radius:16px;
+ background:radial-gradient(ellipse at 5% 80%,#ce895b5c,transparent 51%),linear-gradient(127deg,#694033,#463346 58%,#253950);
+ box-shadow:inset 0 0 0 1px #ffd79833}
+#cafeRadio .radio-hero:before{content:"";position:absolute;z-index:-1;right:-86px;top:-103px;width:250px;height:184px;
+ border-radius:100%;border:1px solid #ffe5ba3d;transform:rotate(-39deg);box-shadow:0 0 0 9px #ffe5ba0b,0 0 0 24px #ffe5ba08}
+#cafeRadio .radio-hero:after{content:"";position:absolute;top:19px;right:25px;z-index:-1;width:4px;height:4px;border-radius:50%;
+ background:#ffebbb;box-shadow:8px 22px 0 -1px #ffe6a8,-12px 9px 0 -1px #fff2ce,-58px 2px 0 -1px #fff3d6,-29px 49px 0 -1px #ffdfa7}
+#cafeRadio .radio-disc{display:grid;place-items:center;position:relative;flex:0 0 84px;aspect-ratio:1;border-radius:50%;border:2px solid #1d1520;
+ box-shadow:0 4px 13px #180f1b9c,0 0 0 1px #d3995a60;
+ background:conic-gradient(from 15deg,#ffffff00,#4b526366 13%,#ffffff00 24%,#12132000 53%,#ffe1a529 65%,#12132000 71%),
+ repeating-radial-gradient(circle,#14121c 0 1.7px,#272534 2px 3px)}
+#cafeRadio .radio-disc i{width:43%;height:43%;border-radius:50%;box-shadow:0 0 0 2px #171623,0 0 0 3px #b6764f;
+ background:radial-gradient(circle,#201827 0 10%,#ffe6a8 11% 13%,transparent 14%),
+ radial-gradient(circle at 65% 24%,#ffefbc 0 6%,transparent 7%),linear-gradient(154deg,#9a472b,#d99455 48%,#f6cf85 50% 56%,#a94c37 58%)}
+#cafeRadio.radio-playing .radio-disc i{animation:radio-spin 8s linear infinite}
+@keyframes radio-spin{to{transform:rotate(360deg)}}
+#cafeRadio .radio-info{min-width:0}
+#cafeRadio .radio-info small{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.12em;color:var(--radio-gold)}
+#cafeRadio .radio-info h3{font-size:18px;line-height:1.35;letter-spacing:-.04em;margin:4px 0}
+#cafeRadio .radio-info p{font-size:13px;color:#f5ddcd}
+#cafeRadio .radio-trackbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px;margin:13px 1px 3px}
+#cafeRadio time,#cafeRadio .radio-countdown{font:500 12px/1.5 system-ui,sans-serif;color:var(--radio-dim);font-variant-numeric:tabular-nums}
+#cafeRadio input[type=range]{width:100%;height:28px;min-width:0;margin:0;accent-color:var(--radio-gold);cursor:pointer;touch-action:pan-y}
+#cafeRadio .radio-controls{justify-content:space-between;gap:5px}
+#cafeRadio .radio-transport{gap:8px}
+#cafeRadio .radio-transport button{width:41px;height:41px;border-radius:50%;color:var(--radio-gold)}
+#cafeRadio .radio-play{width:51px!important;height:51px!important;background:linear-gradient(145deg,#ffe6b0,#f7bc6d);color:#35222a!important;box-shadow:0 3px 16px #edaa4a35}
+#cafeRadio .radio-play:hover{filter:brightness(1.08)}
+#cafeRadio .radio-play svg{width:24px;height:24px;fill:currentColor;stroke-width:1.5}
+#cafeRadio.radio-playing .radio-play svg{stroke-width:4}
+#cafeRadio .radio-repeat,#cafeRadio .radio-timer{font-size:13px;color:#f5dcb4;white-space:nowrap;gap:7px}
+#cafeRadio .radio-repeat{padding:0 8px;border:1px solid #efd09738}
+#cafeRadio .radio-repeat .ic,#cafeRadio .radio-timer .ic,#cafeRadio .radio-download .ic{width:17px;height:17px}
+#cafeRadio .radio-options{gap:9px;padding:10px 0;border-bottom:1px solid #ffdd9e29;margin:5px 0}
+#cafeRadio .radio-options input{flex:1 1 auto;max-width:144px}
+#cafeRadio .radio-options button{color:var(--radio-dim)}
+#cafeRadio .radio-timer{margin-left:auto;padding-left:10px;gap:5px}
+#cafeRadio .radio-timer select{font:inherit;color:inherit;border:none;background:transparent;cursor:pointer;min-height:36px;max-width:112px;border-radius:7px}
+#cafeRadio .radio-timer option{background:#2c2430;color:#ffefcf}
+#cafeRadio .radio-countdown{display:block;text-align:right;color:var(--radio-gold);margin:4px 0 8px}
+#cafeRadio .radio-list{list-style:none}
+#cafeRadio li{display:flex;align-items:center;gap:4px;margin-top:3px}
+#cafeRadio .radio-pick{display:grid;grid-template-columns:21px minmax(0,1fr) auto;gap:9px;
+ flex:1;min-width:0;min-height:45px;text-align:left;padding:7px 11px;line-height:1.4;font-size:14px;font-weight:600}
+#cafeRadio .radio-number{font:600 12px/1.5 system-ui,sans-serif;color:#bea69a;letter-spacing:.02em}
+#cafeRadio .radio-pick[aria-current]{background:#ffda9220;color:var(--radio-gold)}
+#cafeRadio .radio-pick[aria-current] .radio-number{color:var(--radio-gold)}
+#cafeRadio .radio-download{color:var(--radio-dim);width:40px;height:40px;border-radius:50%}
+@media(max-width:410px),(max-height:590px){
+ #cafeRadio{padding:14px 15px 13px;max-height:94dvh}
+ #cafeRadio .radio-hero{gap:13px;padding:13px 12px}
+ #cafeRadio .radio-disc{flex-basis:64px}
+ #cafeRadio .radio-info h3{font-size:16px}
+ #cafeRadio .radio-info p{font-size:12px}
+ #cafeRadio .radio-pick{font-size:13px;gap:6px;padding-inline:8px}
+ #cafeRadio .radio-transport{gap:2px}
+ #cafeRadio .radio-options{padding:6px 0}
+ #cafeRadio .radio-trackbar{margin-top:8px}
+ #cafeRadio header{margin-bottom:9px}
+}
+/* The four actions stay reachable alongside a full three-digit presence count. */
+@media(max-width:400px){
+ #hud{gap:5px}
+ #hud #crowd{min-width:0;max-width:calc(100% - 159px);padding-inline:8px}
+ #hud #crowd img{display:none}
+ #hud #crowd>span{min-width:0}
+ #hud #crowd .info{gap:4px;font-size:10.5px;letter-spacing:-.025em}
+ #hud #liveText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #hud #actions{flex:none}
+}
+@media(max-width:335px){
+ #hud #actions button,#hud #actions #invite{min-width:33px}
+ #hud #crowd{max-width:calc(100% - 143px)}
+ #cafeRadio .radio-repeat{padding:0 6px;font-size:12px}
+ #cafeRadio .radio-play{width:44px!important;height:44px!important}
+}
+@media(prefers-reduced-motion:reduce){#cafeRadio.radio-playing .radio-disc i{animation:none}}

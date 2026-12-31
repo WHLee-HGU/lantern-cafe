@@ -1,0 +1,144 @@
+#rewardBook{
+  --rw-ink:#153c46;--rw-rule:#e9d4b2;
+  margin:auto;padding:0;width:min(880px,95vw);max-width:none;max-height:92vh;max-height:92dvh;
+  overflow:hidden;isolation:isolate;color:#3f291e;background:#fff7e8;
+  border:1px solid #e4b86d;border-radius:24px;
+  box-shadow:0 24px 100px #0b0a2480;
+  font:15px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.024em;
+  word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+}
+#rewardBook[open]{display:flex;flex-direction:column}
+#rewardBook::backdrop{background:#111124a8;backdrop-filter:blur(6px)}
+#rewardBook :is(h2,h3,p,ol){margin:0}
+#rewardBook :is(h2,h3){font:700 22px/1.35 "Noto Serif KR",Batang,serif;letter-spacing:-.055em}
+#rewardBook ol{padding:0;list-style:none}
+#rewardBook button{font-size:14px;font-weight:700;letter-spacing:-.025em}
+#rewardBook button:focus-visible{outline:3px solid #e4872f;outline-offset:2px}
+.rw-head{position:relative;overflow:hidden;padding:16px 26px 22px;color:#fff8dd;flex:none;
+  background:radial-gradient(ellipse at 70% 10%,#31616788,transparent 64%),linear-gradient(112deg,#151e39,#173f49)}
+.rw-head:before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(ellipse at center,#ffe5a7 1px,transparent 1.6px),radial-gradient(ellipse at center,#fffdfa 1px,transparent 1.6px);
+  background-size:83px 57px,103px 77px;background-position:0 0,27px 24px;opacity:.24}
+.rw-top,.rw-meter,.rw-xp>div,.rw-wallet,.rw-nav,.rw-price,.rw-ranks li{display:flex;align-items:center;gap:10px}
+.rw-top,.rw-xp>div{justify-content:space-between}
+#rewardBook .rw-top button{width:38px;height:38px;border-radius:50%;background:#ffedd117;font:26px/1 sans-serif;color:#fff1d1}
+#rewardBook .rw-top button:hover{background:#ffebc329}
+.rw-meter{position:relative;gap:20px;margin-top:10px}
+.rw-symbol{display:block;width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.rw-crest{display:grid;place-items:center;flex:none;width:68px;height:68px;border-radius:50%;color:#ffdb83;background:#10283b;border:1px solid #e6b36a;box-shadow:inset 0 0 0 4px #183641,inset 0 0 0 5px #b89052,0 0 18px #ffd47b2b}
+.rw-crest .rw-symbol{width:37px;height:37px}
+.rw-xp{flex:1;min-width:0}
+.rw-xp b{font-size:18px}
+.rw-xp small{font-size:13px;color:#ffde9c}
+.rw-track{margin:8px 0 4px;background:#0005;border-radius:10px;overflow:hidden;height:9px}
+.rw-track i{height:100%;border-radius:10px;background:linear-gradient(90deg,#ce8b39,#ffe79b)}
+.rw-coin{width:18px;height:18px;flex:none}
+.rw-wallet{color:#ffda83;font-size:22px;gap:6px;background:#1223379c;border:1px solid #fff3c331;border-radius:2em;padding:9px 16px}
+.rw-wallet small{font-size:13px;font-weight:500}
+.rw-wallet .rw-coin{width:24px;height:24px}
+.rw-nav{justify-content:flex-start;flex:none;background:#fffdf5;border-bottom:1px solid var(--rw-rule);padding:0 22px;gap:13px}
+.rw-nav button{padding:15px 12px 12px;color:#785237;border-bottom:3px solid transparent}
+.rw-nav button:hover{background:#fff2d6}
+.rw-nav button[aria-pressed="true"]{color:var(--rw-ink);border-bottom-color:#20766e}
+.rw-notice{flex:none;background:#dff2e5;color:#174f46;text-align:center;padding:9px 10px;font-size:14px;font-weight:700}
+.rw-notice:empty{display:none}
+.rw-banner{position:fixed;z-index:10;top:calc(env(safe-area-inset-top,0px) + 7px);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 32px);pointer-events:none;text-align:center;
+  font:700 14px/1.45 "Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.rw-banner:not(:empty){padding:8px 16px;border-radius:18px;border:1px solid #e4b86d;
+  background:#173f49;color:#ffecb4;box-shadow:0 4px 15px #1223374a}
+.rw-content{padding:21px 24px 24px;min-height:0;overflow:auto;overscroll-behavior:contain;outline:none;scrollbar-color:#c7a372 transparent}
+#rewardBook .rw-content>h3{color:var(--rw-ink)}
+#rewardBook .rw-lead{margin:0 0 15px}
+#rewardBook .rw-hint{font-size:14px;color:#745442;margin-top:10px}
+.rw-cards,.rw-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.rw-card{padding:0 9px 10px;text-align:center;border-radius:15px;border:1px solid #e5ceaa;background:#fffdf5;box-shadow:0 4px 7px #502e1510}
+.rw-card.held{box-shadow:0 0 0 1.5px #28796e}
+.rw-picture{margin:0 -9px 9px;padding:9px 0 3px;border-radius:14px 14px 0 0;background:radial-gradient(circle at 34% 70%,#fff7e1 0%,transparent 69%),var(--rw-tint)}
+.rw-cup{display:block;width:100%;max-width:170px;margin:auto}
+#rewardBook .rw-card h3{font-size:17px}
+.rw-price{justify-content:center;margin:4px 0 9px;font-size:14px;gap:4px;color:#74451e}
+.rw-card button{background:var(--rw-ink);color:#fffadd;width:100%;min-height:40px;border-radius:10px}
+.rw-card button:hover{background:#276966}
+.rw-card button:disabled{background:#efe8da;color:#79664e;cursor:default}
+.rw-card.held button{background:#d2efe1;color:#15534a}
+#rewardBook .rw-levels{margin:13px 0 23px}
+.rw-levels li{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 7px;gap:3px;border-radius:11px;font-size:13px;border:1px solid var(--rw-rule);color:#705341;background:#fffdf6}
+.rw-levels li.reached{background:#e2f2ea;border-color:#c2dfcc;color:#164849}
+.rw-levels li[aria-current]{background:var(--rw-ink);color:#ffdf95}
+.rw-levels small{font-size:12px}
+.rw-levels .rw-symbol{margin-bottom:4px}
+.rw-table{width:100%;border-collapse:collapse;font-size:14px;text-align:center;table-layout:fixed;margin-top:12px}
+.rw-table :is(th,td){border-bottom:1px solid var(--rw-rule);padding:9px 4px}
+.rw-table thead{background:#f6e8ce;color:#724623}
+.rw-table thead small{display:block;font-weight:500;font-size:13px}
+.rw-table td{color:#856b56}
+.rw-table .rw-earned{color:#175f57;font-weight:700}
+.rw-earned span{color:#b97320}
+#rewardBook .rw-ranks{margin-top:12px}
+.rw-ranks li{min-height:60px;padding:8px 12px;border-bottom:1px solid var(--rw-rule);gap:14px}
+.rw-ranks li.rw-self{background:#dff2ea;border-radius:11px;color:#144b46}
+.rw-number{min-width:44px;font-weight:700;color:#92501e}
+.rw-ranks .rw-symbol{flex:none;color:#815c2a}
+.rw-ranks small{display:block;color:#725845;font-size:13px}
+.rw-ranks strong{flex:none;text-align:right;color:var(--rw-ink);min-width:82px}
+.rw-order{margin-left:auto;font-size:13px;color:#89522a}
+.rw-glitter{pointer-events:none;position:absolute;inset:0;overflow:hidden}
+.rw-glitter i{opacity:0;position:absolute;left:calc(4% + 9% * var(--rw-i));bottom:0;font:22px/1 Georgia,serif;color:#ffcd6d;text-shadow:0 0 8px #fff2a0}
+@media(prefers-reduced-motion:no-preference){
+  .rw-banner:not(:empty){animation:rw-arrive .25s ease-out}
+  .rw-glitter.celebrate i{animation:rw-spark 1.35s ease-out calc(var(--rw-i)*.063s)}
+  .rw-steam{animation:rw-steam 2.8s ease-in-out infinite}
+  .rw-card.held .rw-cup{animation:rw-cheers .55s ease-out}
+  .rw-card:hover .rw-cup{transform:translateY(-3px)}
+  .rw-cup{transition:transform .2s}
+}
+@keyframes rw-arrive{from{opacity:0;transform:translate(-50%,-6px)}}
+@keyframes rw-spark{0%{opacity:0;transform:scale(.3)}24%{opacity:1}100%{transform:translate(8px,-152px) rotate(140deg);opacity:0}}
+@keyframes rw-steam{0%,100%{opacity:.33}50%{opacity:1;transform:translateY(-5px)}}
+@keyframes rw-cheers{40%{transform:translateY(-9px) rotate(-7deg)}75%{transform:rotate(3deg)}}
+@media(max-width:720px){
+  .rw-head{padding:11px 16px 15px}
+  .rw-meter{gap:11px;margin-top:6px}
+  .rw-content{padding:16px}
+  .rw-nav{gap:3px;padding:0 7px}
+  .rw-nav button{flex:1;padding:12px 3px}
+  .rw-cards,.rw-levels{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rw-levels li{padding:9px 3px}
+  .rw-card button{min-height:42px}
+  .rw-table{font-size:13px}
+  .rw-table thead small{font-size:11px}
+  .rw-ranks li{gap:8px;padding:7px 3px}
+}
+@media(max-width:520px){
+  #rewardBook{font-size:14px;border-radius:17px}
+  #rewardBook :is(h2,h3){font-size:19px}
+  .rw-head{padding:9px 13px 13px}
+  .rw-crest{width:45px;height:45px}
+  .rw-crest .rw-symbol{width:24px;height:24px}
+  .rw-wallet{padding:6px 9px;font-size:16px;gap:3px}
+  .rw-wallet small{display:none}
+  .rw-wallet .rw-coin{width:18px;height:18px}
+  .rw-xp b{font-size:15px}
+  .rw-xp>div:first-child{flex-wrap:wrap;gap:0 8px}
+  .rw-track{margin:4px 0}
+  .rw-xp small{font-size:12px}
+  .rw-content{padding:14px 12px}
+  .rw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rw-cup{max-width:122px}
+  .rw-levels{gap:6px}
+  .rw-levels li{font-size:12px}
+  .rw-ranks .rw-symbol,.rw-order{display:none}
+  .rw-ranks strong{margin-left:auto;min-width:0}
+  .rw-table :is(th,td){padding:8px 2px}
+  .rw-earned span{display:none}
+}
+@media(max-height:510px){
+  .rw-head{padding:8px 12px}
+  .rw-top h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .rw-top{float:right;margin-left:8px}
+  .rw-meter{margin:0}
+  .rw-crest{display:none}
+  .rw-nav button{padding:8px 3px}
+  .rw-xp small{font-size:12px}
+}

@@ -2,11 +2,11 @@ import * as T from './vendor/three.module.min.js';
 
 // World coordinates in metres. The four tables follow the order of the
 // bookshelves, the window, the big table, and the upholstered bench.
-export const tables = [
+const localTables = [
   {x:-4.35,z:-4.10,r:1.16}, {x:4.55,z:-4.18,r:1.08},
   {x:-4.75,z:4.37,r:1.35}, {x:4.62,z:4.28,r:1.06}
 ];
-export const seats = [
+const localSeats = [
   {id:'a1',x:-5.83,z:-4.10,ax:-6.36,az:-3.05},
   {id:'a2',x:-4.35,z:-2.62,ax:-3.50,az:-1.83},
   {id:'a3',x:-2.87,z:-4.10,ax:-1.83,az:-3.70},
@@ -18,12 +18,30 @@ export const seats = [
   {id:'d1',x: 4.00,z: 5.42,ax: 2.86,az: 5.44},
   {id:'d2',x: 5.24,z: 5.42,ax: 6.38,az: 5.44}
 ];
-export const blocks = [
+const localBlocks = [
   [-10,-8,10,-7.40], [-10,-7.4,-7.63,-2.35], [-7.63,-7.5,-5.03,-6.94],
   [7.50,-7.4,10,-5.34], [8.95,-5.34,10,-2.00],
   [-10,2.06,-8.18,6.86], [8.04,2.06,10,6.44],
   [3.46,5.00,5.78,5.85]
 ];
+// Halls face away from the central promenade. Only Z is reflected, so the
+// study groups and chair IDs stay in the same order in both painted cafés.
+export const halls = [
+  {x:0,  z:0,  sign:1,  prefix:''},    {x:-20,z:16,sign:1, prefix:'a2-'},
+  {x:20, z:16, sign:1,  prefix:'a3-'}, {x:0,  z:48,sign:-1,prefix:'b1-'},
+  {x:-20,z:32, sign:-1, prefix:'b2-'}, {x:20, z:32,sign:-1,prefix:'b3-'}
+];
+export function hallFor(world) {
+  if (!world || world.z <= 8) return 0;
+  return (world.z >= 24 ? 3 : 0) + (world.x <= -10 ? 1 : world.x >= 10 ? 2 : 0);
+}
+export const tables = halls.flatMap(h=>localTables.map(t=>({x:h.x+t.x,z:h.z+t.z*h.sign,r:t.r})));
+export const seats = halls.flatMap((h,hall)=>localSeats.map(s=>({
+  hall,id:h.prefix+s.id,x:h.x+s.x,z:h.z+h.sign*s.z,ax:h.x+s.ax,az:h.z+h.sign*s.az
+})));
+export const blocks = halls.flatMap(h=>localBlocks.map(([l,t,r,b])=>[
+  l+h.x,h.z+(h.sign===1?t:-b),r+h.x,h.z+(h.sign===1?b:-t)
+]));
 const PI = Math.PI, TAU = PI*2, {sin,cos} = Math;
 const oak = 0x91482a, cedar = 0xb26436, walnut = 0x552535, dark = 0x321926;
 const bronze = 0x9b512a, brass = 0xe29a43, gold = 0xffcf76, cream = 0xffdfad;
@@ -43,7 +61,7 @@ function texture(w,h,draw) {
 
 // Board grain, gilded marquetry, woven rugs and contact shadows share a single
 // floor atlas. Deck world coordinates run from its top left (-10,-8).
-function parquet(random) {
+function parquet(random,star) {
   return texture(2048,1638,(c,w,h) => {
     c.scale(w/20,h/16); c.translate(10,8);
     c.fillStyle='#361c25'; c.fillRect(-10,-8,20,16);
@@ -66,10 +84,11 @@ function parquet(random) {
         const length=3+random()*2.45;
         const tone=27+random()*10;
         const grain=c.createLinearGradient(0,z,0,z+.5);
-        grain.addColorStop(0,'hsl(24,47%,'+(tone+12)+'%)');
-        grain.addColorStop(.07,'hsl(24,48%,'+(tone+3)+'%)');
-        grain.addColorStop(.76,'hsl(20,51%,'+tone+'%)');
-        grain.addColorStop(1,'hsl(16,43%,'+(tone-6)+'%)');
+        const hue=star?231:24;
+        grain.addColorStop(0,'hsl('+hue+',47%,'+(tone+12)+'%)');
+        grain.addColorStop(.07,'hsl('+hue+',48%,'+(tone+3)+'%)');
+        grain.addColorStop(.76,'hsl('+(hue-4)+',51%,'+tone+'%)');
+        grain.addColorStop(1,'hsl('+(hue-8)+',43%,'+(tone-6)+'%)');
         c.fillStyle=grain; c.fillRect(x+.007,z+.007,length-.014,.486);
         for(let j=0;j<15;j++){
           const v=z+.068+random()*.36, start=x+random()*length*.51;
@@ -97,11 +116,11 @@ function parquet(random) {
       haze(side*9.6,0,2,9,'#37111fa8');
       for(const z of [-2.4,2.4]) haze(9.35*side,z,2.9,3,'#ffad425e');
     }
-    for(const [i,t] of tables.entries()) {
+    for(const [i,t] of localTables.entries()) {
       const r=t.r+1.03;
       c.save(); c.translate(t.x,t.z);
       disc(r+.04,'#321423bd');
-      disc(r,i%2?'#315456':'#842e34');
+      disc(r,star?(i%2?'#69346a':'#165968'):(i%2?'#315456':'#842e34'));
       ring(r-.085,'#e1ac67',.025); ring(r-.19,'#eca75e',.037);
       ring(r-.29,'#efa96b',.012); ring(r-.5,'#ecb06c',.022);
       for(let j=0;j<64;j++) {
@@ -111,15 +130,15 @@ function parquet(random) {
         c.fillStyle=j%2?'#e0a15da4':'#f9d8896b'; c.fill();
       }
       c.restore();
-      haze(t.x,t.z,3.2,3.2,'#ffac43aa');
+      haze(t.x,t.z,3.2,3.2,star?'#58e3f8aa':'#ffac43aa');
       haze(t.x,t.z,t.r*1.45,t.r*1.44,'#190e20ee');
       haze(t.x,t.z,.82,.82,'#150816f5');
     }
-    for(const s of seats) haze(s.x,s.z,.81,.67,'#1d0a17e8');
+    for(const s of localSeats) haze(s.x,s.z,.81,.67,'#1d0a17e8');
     for(const [x,z,rx,rz] of [[-8.2,-4.4,1.7,3.7],[-8.94,4.4,1.8,3.6],[8.87,4.3,1.65,3.2],[8.2,-6.28,2.6,1.95]])
       haze(x,z,rx,rz,'#210d19ed');
     // Eight winds, compass ticks and the two eccentric orbits.
-    const foil='#f7c174';
+    const foil=star?'#b5f6ff':'#f7c174';
     disc(1.86,'#23192ba8'); disc(1.69,'#0d505777');
     for(const r of [1.61,1.69,1.855,1.905,.47,.506]) ring(r,foil,r===1.855?.04:.019);
     for(let i=0;i<96;i++) {
@@ -147,12 +166,14 @@ function parquet(random) {
   });
 }
 
-export function buildPavilion(scene) {
+function buildHall(star) {
   let seed=124579;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const root=new T.Group();
-  root.name='등불 카페';
-  scene.add(root);
+  root.name=star?'별빛 카페':'등불 카페';
+  const palette=new Map([[oak,0x454578],[cedar,0x847299],[walnut,0x212241],
+    [bronze,0x63516d],[brass,0xd29c69],[gold,0xffd896],[wine,0x823b6f],
+    [teal,0x16657e],[0xffec9b,0x92faff],[0xffefad,0xc2f7ff],[0xa85d33,0x3c5078]]);
   const std=(roughness,metalness)=>new T.MeshStandardMaterial({roughness,metalness});
   const wood=std(.57,.04), metal=std(.33,.44), velvet=std(.92,.01);
   const lit=new T.MeshBasicMaterial({toneMapped:false});
@@ -178,7 +199,7 @@ export function buildPavilion(scene) {
     if(rx instanceof T.Quaternion)rot.copy(rx);
     else rot.setFromEuler(angles.set(rx,ry,rz,'YXZ'));
     pose.compose(pos.set(x,y,z),rot,scale.set(w,h,d)).premultiply(base);
-    batches.get(key).items.push([pose.clone(),color]);
+    batches.get(key).items.push([pose.clone(),star ? palette.get(color)??color : color]);
   }
   const box=(x,y,z,w,h,d,color,mat=wood,rx=0,ry=0,rz=0)=>put(cube,mat,color,x,y,z,w,h,d,rx,ry,rz);
   const cyl=(x,y,z,r,h,color,mat=wood,geo=cylinder)=>put(geo,mat,color,x,y,z,r,h,r);
@@ -193,8 +214,8 @@ export function buildPavilion(scene) {
   const glows=[];
   const halo=texture(128,128,c=>{
     const g=c.createRadialGradient(64,64,0,64,64,64);
-    g.addColorStop(0,'rgba(255,245,189,.94)'); g.addColorStop(.13,'rgba(255,190,77,.55)');
-    g.addColorStop(.39,'rgba(255,129,29,.22)'); g.addColorStop(1,'rgba(255,98,21,0)');
+    g.addColorStop(0,star?'#ebffffed':'rgba(255,245,189,.94)'); g.addColorStop(.13,star?'#79edff88':'rgba(255,190,77,.55)');
+    g.addColorStop(.39,star?'#669eff39':'rgba(255,129,29,.22)'); g.addColorStop(1,'rgba(255,98,21,0)');
     c.fillStyle=g; c.fillRect(0,0,128,128);
   });
   function shine(x,y,z,size,strength=.65) {
@@ -205,7 +226,7 @@ export function buildPavilion(scene) {
     glows.push({sprite,strength,phase:random()*TAU,size});
   }
   const floor=new T.Mesh(new T.PlaneGeometry(20,16),new T.MeshStandardMaterial({
-    map:parquet(random),roughness:.69,metalness:.04
+    map:parquet(random,star),roughness:.69,metalness:.04
   }));
   floor.rotation.x=-PI/2; floor.receiveShadow=true; root.add(floor);
   box(0,-.25,0,20,.49,16,walnut);
@@ -355,7 +376,7 @@ export function buildPavilion(scene) {
     shine(x,y+.568,z+.108,1.82,.91);
   }
   function chair(s){
-    const t=tables[s.id.charCodeAt(0)-97];
+    const t=localTables[s.id.charCodeAt(0)-97];
     at(s.x,0,s.z,Math.atan2(s.x-t.x,s.z-t.z),()=>{
       const color=[wine,teal,0xb46a28][s.id.charCodeAt(0)-97];
       for(const dx of sides)for(const dz of sides) {
@@ -375,7 +396,7 @@ export function buildPavilion(scene) {
       box(0,1.08,.462,.132,.132,.032,brass,metal,0,0,PI/4);
     });
   }
-  for(const s of seats.slice(0,8))chair(s);
+  for(const s of localSeats.slice(0,8))chair(s);
   at(4.62,0,5.42,0,()=>{
     box(0,.25,0,2.25,.40,.77,walnut);
     box(0,.393,0,2.3,.075,.81,brass,metal);
@@ -393,7 +414,7 @@ export function buildPavilion(scene) {
       ball(s*1.10,1.396,.39,.07,.091,.07,gold,metal);
     }
   });
-  for(const [i,{x,z,r}] of tables.entries()) at(x,0,z,0,()=>{
+  for(const [i,{x,z,r}] of localTables.entries()) at(x,0,z,0,()=>{
     cyl(0,.08,0,.53,.156,walnut,wood,dome);
     cyl(0,.091,0,.52,.048,brass,metal);
     cyl(0,.46,0,.17,.756,oak);
@@ -525,23 +546,212 @@ export function buildPavilion(scene) {
   // Each primitive/material pair costs one draw, even the hundreds of tiny
   // gilded spines. The only individual translucent objects are the light halos.
   const color = new T.Color();
+  const distant=new T.Group(),shell=[],round=[],fire=[];
+  distant.add(floor.clone());
   for(const {geo,mat,items} of batches.values()){
     const batch=new T.InstancedMesh(geo,mat,items.length);
     items.forEach(([matrix,tint],i)=>{
       batch.setMatrixAt(i,matrix);
       batch.setColorAt(i,color.setHex(tint));
+      // Collapse distant halls to the major silhouettes, arches and lights.
+      // No book lettering, cutlery, handles or translucent halos at this LOD.
+      scale.setFromMatrixScale(matrix);
+      if(mat===lit)fire.push([matrix,tint]);
+      else if(geo===cube&&Math.max(scale.x,scale.y,scale.z)>.405)shell.push([matrix,tint]);
+      else if(geo===rod&&scale.x>.038 || geo===cylinder&&scale.x>.11 ||
+              (geo===dome||geo===flared||geo===point)&&scale.x>.185)round.push([matrix,tint]);
     });
     batch.computeBoundingSphere();
     batch.receiveShadow = mat===wood || mat===velvet;
     root.add(batch);
   }
+  const simple=new T.MeshLambertMaterial();
+  for(const [geo,mat,items] of [[cube,simple,shell],[new T.CylinderGeometry(1,1,1,7),simple,round],
+                               [new T.SphereGeometry(1,7,5),lit,fire]]){
+    const batch=new T.InstancedMesh(geo,mat,items.length);
+    items.forEach(([matrix,tint],i)=>{
+      batch.setMatrixAt(i,matrix); batch.setColorAt(i,color.setHex(tint));
+    });
+    batch.computeBoundingSphere(); distant.add(batch);
+  }
   batches.clear();
-  return function update(seconds) {
+  function update(seconds) {
     for(const {sprite,phase,size,strength} of glows){
       const pulse=sin(seconds*1.38+phase)+.37*sin(seconds*3.4+phase);
       sprite.material.opacity=strength*(.91+.082*pulse);
       const d=size*(1+.029*pulse);
       sprite.scale.set(d,d,1);
     }
+  }
+  return {root,distant,update};
+}
+
+// A north–south promenade with two crosswalks lands directly on all six
+// decks. The two outer wings additionally meet along their open inner edges.
+function promenade(scene){
+  const root=new T.Group();root.name='별의 회랑';scene.add(root);
+  const cube=new T.BoxGeometry(), rod=new T.CylinderGeometry(1,1,1,7), gem=new T.OctahedronGeometry(1);
+  const matte=new T.MeshStandardMaterial({roughness:.53,metalness:.18});
+  const lit=new T.MeshBasicMaterial({toneMapped:false});
+  const groups=new Map(), pose=new T.Object3D(), up=new T.Vector3(0,1,0);
+  const amber=0xffcd72,ice=0x96f2ff,ink=0x30223b;
+  function add(geo,mat,color,x,y,z,a,b,c,rotation=0){
+    pose.position.set(x,y,z);pose.scale.set(a,b,c);
+    if(rotation instanceof T.Quaternion)pose.quaternion.copy(rotation);
+    else pose.rotation.set(0,rotation,0);
+    pose.updateMatrix();
+    const key=geo.id+'-'+mat.id;
+    if(!groups.has(key))groups.set(key,{geo,mat,items:[]});
+    groups.get(key).items.push([pose.matrix.clone(),color]);
+  }
+  const plank=(x,y,z,w,h,d,color,yaw=0)=>add(cube,matte,color,x,y,z,w,h,d,yaw);
+  function beam(a,b,size,col,mat=matte){
+    const v=new T.Vector3().subVectors(b,a),len=v.length();
+    const q=new T.Quaternion().setFromUnitVectors(up,v.normalize());
+    add(rod,mat,col,(b.x+a.x)/2,(b.y+a.y)/2,(b.z+a.z)/2,size,len,size,q);
+  }
+  // Dual ropes, gold posts and lanterns follow every edge except the exits.
+  function rail(x,z,dx,dz,steps){
+    const p=(s,h)=>new T.Vector3(x+dx*s/steps,h,z+dz*s/steps);
+    for(let j=0;j<=steps;j++){
+      const color=p(j,0).z<24?amber:ice;
+      beam(p(j,-.24),p(j,1.05),.068,ink);
+      beam(p(j,.85),p(j,1.04),.089,brass);
+      const head=p(j,1.14);
+      add(gem,lit,color,head.x,head.y,head.z,.103,.172,.103);
+      if(j===steps)break;
+      for(const h of [.59,.96]){
+        let last=p(j,h);
+        for(let k=1;k<=5;k++){
+          const f=k/5,next=p(j+f,h-.215*sin(f*PI));
+          beam(last,next,.022,h>.8?gold:bronze);
+          last=next;
+        }
+      }
+    }
+  }
+  plank(0,-.254,24,4.38,.426,32,ink);
+  for(let i=0;i<80;i++){
+    const z=8.2+i*.4,star=i>=40;
+    plank(0,-.038,z,4.34,.076,.392,star?[0x514468,0x57547c,0x544369][i%3]:[oak,0x9b502e,0x824427][i%3]);
+    if(i%4===3)plank(0,.006,z,.225,.015,.225,star?ice:amber,PI/4);
+  }
+  for(const s of sides){
+    for(const x of [1.61,1.71,2.1])plank(s*x,.005,24,.037,.018,32,brass);
+    for(const [z,d,n] of [[8,6.26,3],[17.74,12.52,6],[33.74,6.26,3]])rail(s*2.12,z,0,d,n);
+    for(const z of [16,32]){
+      plank(s*6.09,-.255,z,7.82,.43,3.59,ink);
+      for(let j=0;j<20;j++){
+        plank(s*(2.17+(j+.5)*.3915),-.038,z,.382,.076,3.57,
+          z===16?(j%2?oak:0x9a5033):(j%2?0x4a4779:0x595587));
+      }
+      for(const t of sides){
+        rail(s*2.12,z+t*1.739,7.8*s,0,4);
+        plank(s*6.09,.006,z+t*1.386,7.82,.018,.04,gold);
+      }
+    }
+    // Mark the matching wing thresholds where the cafés meet.
+    for(const t of sides)rail(s*20+2.42*t,24,7.26*t,0,4);
+    for(const z of [8,40]){
+      const col=z===8?amber:ice;
+      plank(2.27*s,2.987,z,.225,5.974,.225,ink);
+      plank(2.27*s,5.84,z,.329,.223,.329,brass);
+      add(gem,lit,col,2.27*s,6.278,z,.235,.469,.235);
+      plank(1.325*s,5.47,z,.029,.738,.029,gold);
+    }
+  }
+  for(const z of [8,40])plank(0,5.84,z,4.54,.11,.154,brass);
+  for(const z of [16,32]){
+    for(const s of sides){
+      plank(9.778*s,5.84,z,.119,.119,4.55,brass);
+      for(const t of sides)plank(9.778*s,5.47,z+1.18*t,.036,.738,.036,gold);
+    }
+  }
+  // A single two-sided letterpress atlas keeps signs legible from either side.
+  const titles=['서가홀','창가홀','다락홀'];
+  const atlas=texture(1024,576,c=>{
+    c.textAlign='center'; c.textBaseline='middle';
+    for(let i=0;i<6;i++){
+      const b=i>2;
+      c.save();c.translate(b?512:0,i%3*192);
+      c.fillStyle=b?'#183966':'#502131';c.fillRect(0,0,512,192);
+      c.strokeStyle=b?'#94eaff':'#f9c465';c.lineWidth=4;c.strokeRect(6,6,500,180);
+      c.lineWidth=2;c.strokeRect(14,14,484,164);
+      c.fillStyle=b?'#b9f7fa':'#ffda91';c.font='bold 37px "Malgun Gothic",sans-serif';
+      c.fillText(b?'별빛 카페':'등불 카페',256,55);
+      c.fillStyle='#fff9dc';c.font='bold 69px "Malgun Gothic",sans-serif';
+      c.fillText(titles[i%3],256,122);
+      for(const x of [69,443]){
+        c.save();c.translate(x,96);c.rotate(PI/4);c.fillRect(-10,-10,20,20);c.restore();
+      }
+      c.restore();
+    }
+  });
+  const pos=[],uv=[];
+  halls.forEach((h,i)=>{
+    const center=h.x===0,x=h.x/2,z=center?h.z+h.sign*8:h.z;
+    for(const sign of sides) {
+      for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+        const d=(u-.5)*2.72*sign,off=.021*sign;
+        pos.push(x+(center?d:off),5.12+(v-.5)*1.02,z+(center?off:-d));
+        uv.push(((i>2?1:0)+.004+u*.992)/2,1-((i%3)+.007+(1-v)*.986)/3);
+      }
+    }
+  });
+  const letters=new T.BufferGeometry();
+  letters.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  letters.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  root.add(new T.Mesh(letters,new T.MeshBasicMaterial({map:atlas,toneMapped:false})));
+
+  // A kinetic brass orrery over the shared crossing, safely above head height.
+  const crown=new T.Group();crown.position.set(0,5.34,24);root.add(crown);
+  const hoop=new T.TorusGeometry(1,.017,5,64);
+  const goldMat=new T.MeshStandardMaterial({color:0xffc067,metalness:.41,roughness:.35});
+  for(let j=0;j<3;j++){
+    const ring=new T.Mesh(hoop,goldMat);ring.scale.setScalar(1.25+j*.409);
+    ring.rotation.set(.38+j*.48,j*1.046,.3);crown.add(ring);
+  }
+  crown.add(new T.Mesh(new T.IcosahedronGeometry(.68,1),
+    new T.MeshBasicMaterial({color:0xffe2a1,toneMapped:false})));
+  const orbs=new T.InstancedMesh(gem,lit,23);
+  for(let i=0;i<23;i++){
+    const a=i*TAU/23;
+    pose.position.set(2.054*cos(a),.7*sin(a*2),2.054*sin(a));
+    pose.rotation.set(.2,a,.1);pose.scale.set(.079,.18,.079);pose.updateMatrix();
+    orbs.setMatrixAt(i,pose.matrix);orbs.setColorAt(i,new T.Color(i%2?amber:ice));
+  }
+  crown.add(orbs);
+  for(const {geo,mat,items} of groups.values()){
+    const mesh=new T.InstancedMesh(geo,mat,items.length);
+    items.forEach(([m,col],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(col))});
+    mesh.computeBoundingSphere();root.add(mesh);
+  }
+  return seconds=>{crown.rotation.y=seconds*.162;crown.position.y=5.34+.13*sin(seconds*.91)};
+}
+
+export function buildPavilion(scene){
+  const templates=[buildHall(false),buildHall(true)];
+  const lods=halls.map((h,i)=>{
+    const source=templates[i<3?0:1];
+    const full=i%3===0?source.root:source.root.clone();
+    const far=i%3===0?source.distant:source.distant.clone();
+    for(const group of [full,far]){
+      group.position.set(h.x,0,h.z);
+      group.scale.z=h.sign;
+      scene.add(group);
+    }
+    // Mesh clones share vertex data, materials and textures, including the
+    // animated halo materials. Do not tick every chair in every room.
+    return {full,far,h};
+  });
+  const animateWalkway=promenade(scene);
+  return function update(seconds,focus=halls[0]){
+    for(const {h,full,far} of lods){
+      const d=Math.hypot(focus.x-h.x,focus.z-h.z);
+      full.visible=d<14.4;
+      far.visible=!full.visible;
+    }
+    for(const t of templates)t.update(seconds);
+    animateWalkway(seconds);
   };
 }

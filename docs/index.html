@@ -13,6 +13,12 @@
 <link rel="stylesheet" href="cafe.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="campus.css">
+<link rel="stylesheet" href="course.css">
+<link rel="stylesheet" href="lessons.css">
+<link rel="stylesheet" href="rewards.css">
+<link rel="stylesheet" href="radio.css">
+<link rel="stylesheet" href="ask.css">
 </head>
 <body>
 <main id="cafe" aria-label="등불 카페">
@@ -38,7 +44,7 @@
  <div id="hud">
   <button id="crowd" class="shell" aria-label="카페에 있는 학생 보기">
    <img src="lantern.svg" width="34" height="40" alt="">
-   <span><strong>등불 카페</strong><span class="info"><i id="online"></i><span id="liveText">연결 중</span></span></span>
+   <span><strong id="venueName">등불 카페</strong><span class="info"><i id="online"></i><span id="liveText">연결 중</span></span></span>
    <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <div id="actions" class="shell">
@@ -48,6 +54,14 @@
    <button id="help" title="이용 방법" aria-label="이용 방법"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.2 2.9c-1 .6-1.2 1-1.2 2M12 17h.01"/></svg></button>
   </div>
  </div>
+ <div id="campButtons">
+  <button class="shell" id="talk" title="상태와 대화"><span id="talkLabel">방해 금지</span><b id="unread" hidden></b></button>
+  <button class="shell" id="board" title="종이배와 공동 노트" aria-label="종이배와 공동 노트"><svg class="ic" viewBox="0 0 24 24"><path d="M2 13h20l-4 6H6Zm3 0 6-9v9m2-6 5 6m-8 8h10"/></svg><span>공동 노트</span></button>
+ </div>
+ <button id="halls" class="shell" aria-label="카페와 홀 선택"><span id="hallName">서가홀</span><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+ <button id="atlas" class="shell"><svg class="ic" viewBox="0 0 24 24"><path d="M12 6 Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14"/></svg><span id="atlasLabel">학습 지도</span></button>
+ <button id="homeDesk" class="shell" aria-label="내 공간과 과제"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg><span>내 공간</span></button>
+ <button id="rewards" class="shell" aria-label="레벨과 코인, 음료 주문과 랭킹" title="마이 레벨 · 음료 주문 · 랭킹"><span id="rankLevel">Lv.1</span><span class="coin">C</span><span id="balance">0</span><svg class="ic" viewBox="0 0 24 24"><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-3M2 21h18M8 2q-2 2 0 4m4-4q-2 2 0 4"/></svg></button>
  <button id="profile" class="shell" aria-label="내 캐릭터 그리기 및 이름 바꾸기">
   <span class="portrait"><img id="myPic" alt=""></span><span class="profileText"><small id="myName">나</small><b>캐릭터 그리기</b></span>
   <svg class="ic" viewBox="0 0 24 24"><path d="m16 4 4 4M4 16 17 3q3-2 4 2L8 19l-5 2z"/></svg>
@@ -55,7 +69,7 @@
  <div id="coach" class="shell">바닥을 눌러 이동<span>·</span>빈 의자를 눌러 공부하기</div>
  <div id="focusBar" class="shell" hidden>
    <div><small id="deskName"></small><b>공부 중 <time id="elapsed">00:00</time></b></div>
-   <button id="stand">일어나기</button>
+   <button id="resumeStudy">학습 목록</button><button id="stand">일어나기</button>
  </div>
  <button id="seats" class="shell" title="좌석 선택" aria-label="좌석 선택">
   <svg class="ic" viewBox="0 0 24 24"><path d="M6 13V6q0-3 3-3h6q3 0 3 3v7M4 12h16v4H4zm2 4-1 5m13-5 1 5"/></svg>
@@ -64,6 +78,41 @@
  <div id="toast" role="status" hidden></div>
  <div id="loading"><img src="lantern.svg" width="64" height="74" alt=""><span>등불을 켜는 중…</span></div>
 </main>
+<dialog id="course" aria-labelledby="courseTitle">
+ <div class="courseHeader"><h2 id="courseTitle">내 공간</h2><button class="x" id="closeCourse" aria-label="닫기">×</button></div>
+ <nav id="courseNav" class="seg" aria-label="학습 공간">
+  <button data-tab="room">내 공간</button><button data-tab="missions">과제 미션</button>
+  <button data-tab="notes">HTML 자료</button><button data-tab="gallery">그림관</button>
+ </nav>
+ <div id="courseBody"></div>
+ <footer id="courseFoot"><span id="storeNotice" role="status">이 브라우저에만 저장됩니다.</span><button id="backAtlas">학습 지도로 돌아가기</button></footer>
+</dialog>
+<dialog id="commons" aria-labelledby="commonsTitle">
+ <div class="heading"><h2 id="commonsTitle">친구와 대화</h2><button class="x" id="closeCommons" aria-label="닫기">×</button></div>
+ <section id="conversation">
+  <div class="seg" id="modes">
+   <button data-mode="focus">방해 금지</button><button data-mode="question">질문 모드</button><button data-mode="chat">일상 대화</button>
+  </div>
+  <p id="modeTip"></p>
+  <div id="talkStream" role="log" aria-live="polite"></div>
+  <form id="say"><input id="sayText" autocomplete="off" maxlength="160" aria-label="대화 내용" placeholder="메시지를 적어 주세요"><button class="major">보내기</button></form>
+  <small>두 카페가 함께 듣는 대화입니다. 개인정보를 적지 마세요. 대화는 새로고침하면 사라집니다.</small>
+ </section>
+ <section id="notebook" hidden>
+  <div id="boardList"></div>
+  <form id="writeNote">
+   <label for="noteText" id="noteLabel">새 풀이 또는 반례</label>
+   <textarea id="noteText" rows="3" maxlength="160" required placeholder="친구의 풀이에 조건을 더하거나 반례를 설명해 보세요."></textarea>
+   <details id="sketchPad"><summary>그림으로 설명하기</summary>
+    <canvas id="scribble" width="600" height="320" aria-label="반례 그리기"></canvas>
+    <button type="button" id="wipe">그림 지우기</button>
+   </details>
+   <small>공유할 때만 별명과 글, 그림을 이 방에 남깁니다. 최신 15건을 최대 7일 동안 보관합니다. 개인정보를 적지 마세요.</small>
+   <div class="noteActions"><button type="button" id="cancelNote">새 글 쓰기</button><button class="major">노트에 공유</button></div>
+  </form>
+ </section>
+ <p id="postFeedback" role="status"></p>
+</dialog>
 <dialog id="sheet" aria-labelledby="sheetTitle">
  <div class="heading"><h2 id="sheetTitle"></h2><button class="x" aria-label="닫기" id="closeSheet">×</button></div>
  <div id="sheetBody"></div>
@@ -72,5 +121,11 @@
 <script src="editor.js"></script>
 <script src="ambience.js"></script>
 <script src="controls.js"></script>
+<script src="ask.js"></script>
+<script src="lessons.js"></script>
+<script src="course.js"></script>
+<script src="commons.js"></script>
+<script src="rewards.js"></script>
+<script src="radio.js"></script>
 <script src="cafe.js"></script>
 </body></html>

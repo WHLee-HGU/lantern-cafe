@@ -1,18 +1,22 @@
 import * as T from './vendor/three.module.min.js';
-import {tables,seats,blocks,buildPavilion} from './pavilion.js';
+import {tables,seats,blocks,buildPavilion,halls,hallFor} from './pavilion.js';
+export {hallFor} from './pavilion.js';
 import {islandBlocks,buildArchipelago} from './archipelago.js';
 import {buildWhale} from './leviathan.js';
 import {buildNight} from './night.js';
-import {createTrails} from './trails.js';
+import {createTrails,lessonProps} from './trails.js';
 
 const clamp=T.MathUtils.clamp;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const sites=[{x:-31,z:.35},{x:0,z:2.3},{x:31,z:.35}];
 const positions=new Map(seats.map(s=>[s.id,s]));
+const tallBlocks=blocks.filter((_,i)=>i%8!==7);
+const landing=hall=>({x:halls[hall].x,z:halls[hall].z+2.3*halls[hall].sign});
+const paintedHall=p=>Number.isInteger(p.hall)&&halls[p.hall]?p.hall:0;
 const $=id=>document.getElementById(id);
 const approach=id=>{const s=positions.get(id);return {x:s.ax,z:s.az}};
 
-export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
+export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback,extraIslands=[],buildIsles}){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.075,280);
  scene.background=new T.Color(0x262646);
@@ -20,16 +24,19 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
  const ambient=new T.HemisphereLight(0xfff2e0,0xb28fc9,1.65);
  const moon=new T.DirectionalLight(0xd9e4ff,1.8);moon.position.set(7,15,-8);
  scene.add(ambient,moon);
+ const localLights=[];
  for(const x of [-4.6,4.6]){
   const light=new T.PointLight(0xffa351,32,12,2);
-  light.position.set(x,3.5,-2.25);scene.add(light);
+  light.position.set(x,3.5,-2.25);scene.add(light);localLights.push(light);
  }
- const trails=createTrails(tables,seats,blocks,islandBlocks);
- const updates=[buildNight(scene,camera),buildPavilion(scene),buildArchipelago(scene),buildWhale(scene)];
+ const trails=createTrails(tables,seats,blocks,islandBlocks,extraIslands);
+ const landscape=[...islandBlocks,...lessonProps(extraIslands)];
+ const pavilion=buildPavilion(scene);
+ const updates=[buildNight(scene,camera),buildArchipelago(scene),buildWhale(scene),buildIsles?.(scene)||(()=>{})];
  const tokens=new Map(),viewPoint=new T.Vector3(),ndc=new T.Vector3();
  const marker=new T.Mesh(new T.RingGeometry(.28,.325,36),new T.MeshBasicMaterial({color:0xffdf83,side:T.DoubleSide,transparent:true}));
  marker.rotation.x=-Math.PI/2;marker.visible=false;scene.add(marker);
- const dots=new T.InstancedMesh(new T.CircleGeometry(.045,8),new T.MeshBasicMaterial({color:0xffdda1}),155);
+ const dots=new T.InstancedMesh(new T.CircleGeometry(.045,8),new T.MeshBasicMaterial({color:0xffdda1}),260);
  dots.count=0;dots.frustumCulled=false;scene.add(dots);
  const dot=new T.Object3D();dot.rotation.x=-Math.PI/2;
  const geo=new T.PlaneGeometry(1,1),disc=new T.CircleGeometry(1,32);
@@ -37,11 +44,11 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
  const players=new T.Group();scene.add(players);
  let width=1,height=1,clock=0,heading=0,tilt=.29,zoom=6,actualZoom=6;
  let path=[],activeSite=1,frameMs=16,quality=1,target=new T.Vector3(0,1.36,2.3);
- let firstFrame=true;
+ let firstFrame=true,turnTo=null,currentHall=0;
  const navButtons=[...$('trail').querySelectorAll('button')];
  const visited=new Set([1]);
  function home(){
-  heading=0;tilt=.29;zoom=6;
+  turnTo=null;heading=currentHall>=3?Math.PI:0;tilt=.29;zoom=6;
  }
  function resize(w,h){
   width=Math.max(w,1);height=Math.max(h,1);
@@ -50,16 +57,25 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   camera.aspect=width/height;camera.fov=width<height?68:59;
   camera.updateProjectionMatrix();
  }
- function cancel(){path=[];marker.visible=false;dots.count=0}
+ function cancel(){path=[];turnTo=null;marker.visible=false;dots.count=0}
  function route(me,goal){
-  const destination=goal.seat?approach(goal.seat.id):goal;
+  const hall=goal.cafe==='A'?0:goal.cafe==='B'?3:goal.hall;
+  const destination=goal.seat?approach(goal.seat.id):halls[hall]?landing(hall):goal;
+  if(!Number.isFinite(destination.x)||!Number.isFinite(destination.z))return false;
+  if(!me.world)me.world=landing(paintedHall(me));
   path=trails.path(me.world,destination);
   if(!path.length)return false;
+  // Turn toward the requested room, leaving ordinary floor taps under the
+  // visitor's camera control. Any drag or movement key takes over immediately.
+  const navigate=halls[hall]||distance(me.world,destination)>14;
+  turnTo=navigate?Math.atan2(me.world.x-destination.x,me.world.z-destination.z):null;
+  if(hall===0||hall===3)turnTo=hall===3?Math.PI:0;
+  if(reduced.matches&&turnTo!==null){heading=turnTo;turnTo=null}
   const last=path.at(-1);marker.position.set(last.x,.048,last.z);marker.visible=true;
   return true;
  }
  function advance(p,dt,x,y){
-  const pos=p.world||(p.world={...sites[1]}),start={...pos};
+  const pos=p.world||(p.world=landing(paintedHall(p))),start={...pos};
   const step=dt*4.9;
   let arrived=false;
   if(x||y){
@@ -77,7 +93,9 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   }
   const moving=distance(start,pos)>.001;
   if(moving||arrived){
-   const flat=nav.nearest(847+clamp(pos.x,-9.8,9.8)*51,555+pos.z*34);
+   p.hall=hallFor(pos);
+   const h=halls[p.hall];
+   const flat=nav.nearest(847+clamp(pos.x-h.x,-9.8,9.8)*51,555+clamp((pos.z-h.z)*h.sign,-7,7)*34);
    p.x=flat.x;p.y=flat.y;
    if(Math.abs(pos.x-start.x)>.003)p.dir=Math.sign(pos.x-start.x);
   }
@@ -85,16 +103,21 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   return {walking:moving,arrived};
  }
  function spawn(p,previous){
-  cancel();home();firstFrame=true;
+  cancel();firstFrame=true;
   const saved=previous||p.world;
-  p.world=saved&&trails.canWalk(saved.x,saved.z)?{...saved}:{x:(p.x-575)/110,z:2.3+(p.y-650)/90};
-  if(!trails.canWalk(p.world.x,p.world.z)||Math.abs(p.world.x)>1.9)p.world={...sites[1]};
+  const i=paintedHall(p),h=halls[i];
+  const initial={x:h.x+clamp((p.x-575)/110,-1.8,1.8),z:h.z+h.sign*(2.3+(p.y-650)/90)};
+  p.world=saved&&trails.canWalk(saved.x,saved.z)?{x:saved.x,z:saved.z}:
+   p.seat&&positions.has(p.seat)?approach(p.seat):
+   trails.canWalk(initial.x,initial.z)&&hallFor(initial)===i?initial:landing(i);
+  currentHall=p.hall=hallFor(p.world);home();
  }
  function position(p){
-  if(p.seat)return positions.get(p.seat);
+  if(p.seat&&positions.has(p.seat))return positions.get(p.seat);
   if(p.world)return p.world;
   // A friend walking in the painted café appears inside the pavilion.
-  return {x:clamp((p.x-824)/62,-7,7),z:clamp((p.y-542)/46,-6,6)};
+  const h=halls[paintedHall(p)];
+  return {x:h.x+clamp((p.x-824)/62,-7,7),z:h.z+h.sign*clamp((p.y-542)/46,-6,6)};
  }
  function addToken(p){
   const material=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,alphaTest:.12,depthWrite:false});
@@ -124,9 +147,16 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   }
  }
  function drawPlayer(p,me,dt){
+  const v=position(p);
+  if(p!==me&&distance(v,target)>24){
+   const t=tokens.get(p.id);
+   if(t)t.shadow.visible=t.cutout.visible=false;
+   p.tag.hidden=true;return;
+  }
   const t=tokens.get(p.id)||addToken(p);
   if(p.sprite.pic&&t.asset!==p.sprite)setArt(t,p.sprite);
-  const v=position(p),d=distance(v,t);
+  t.cutout.visible=!!t.asset;
+  const d=distance(v,t);
   const snap=p===me||t.seat!==p.seat||d>5.5;
   const f=snap?1:1-Math.exp(-dt*14),dx=(v.x-t.x)*f,dz=(v.z-t.z)*f;
   t.x+=dx;t.z+=dz;t.seat=p.seat;
@@ -156,7 +186,7 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   let at=p,n=0;
   for(const goal of path){
    const d=distance(at,goal),count=Math.ceil(d/.43);
-   for(let i=1;i<count&&n<155;i++){
+   for(let i=1;i<count&&n<260;i++){
     dot.position.set(at.x+(goal.x-at.x)*i/count,.042,at.z+(goal.z-at.z)*i/count);
     dot.updateMatrix();dots.setMatrixAt(n++,dot.matrix);
    }
@@ -166,6 +196,11 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   marker.scale.setScalar(1+.12*Math.cos(clock*4));marker.material.opacity=.75+.2*Math.cos(clock*4);
  }
  function follow(v,dt){
+  if(turnTo!==null){
+   const delta=Math.atan2(Math.sin(turnTo-heading),Math.cos(turnTo-heading));
+   heading+=delta*(1-Math.exp(-dt*5));
+   if(Math.abs(delta)<.003)turnTo=null;
+  }
   viewPoint.set(v.x,1.43,v.z);
   target.lerp(viewPoint,firstFrame?1:1-Math.exp(-dt*12));
   const dx=Math.sin(heading)*Math.cos(tilt), dz=Math.cos(heading)*Math.cos(tilt);
@@ -173,8 +208,8 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   let limit=zoom;
   for(let n=.65;n<zoom;n+=.18){
    const x=target.x+dx*n,z=target.z+dz*n,h=target.y+Math.sin(tilt)*n;
-   if((h<7.45&&blocks.slice(0,-1).some(([l,t,r,b])=>x>=l&&x<=r&&z>=t&&z<=b))||
-      (h<5&&islandBlocks.some(([cx,cz,r])=>(x-cx)**2+(z-cz)**2<r*r*.79))){
+   if((h<7.45&&tallBlocks.some(([l,t,r,b])=>x>=l&&x<=r&&z>=t&&z<=b))||
+      (h<5&&landscape.some(([cx,cz,r])=>(x-cx)**2+(z-cz)**2<r*r*.79))){
     limit=clamp(n-.24,1.55,zoom);break;
    }
   }
@@ -182,8 +217,8 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   camera.position.set(target.x+dx*actualZoom,target.y+Math.sin(tilt)*actualZoom,target.z+dz*actualZoom);
   camera.lookAt(target);camera.updateMatrixWorld();firstFrame=false;
  }
- function discover(x){
-  const i=x<-24?0:x>24?2:Math.abs(x)>10?-1:1;
+ function discover(x,z){
+  const i=z>8?(Math.abs(x)>30?-1:1):x<-24?0:x>24?2:Math.abs(x)>10?-1:1;
   if(i===activeSite)return;
   activeSite=i;
   navButtons.forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current')});
@@ -193,13 +228,22 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
  }
  function draw(now,dt,people,me){
   if(!me){clearGone(people);return}
-  const p=position(me);follow(p,dt);discover(p.x);
+  const p=position(me);follow(p,dt);discover(p.x,p.z);
+  currentHall=hallFor(p);
+  const h=halls[currentHall];
+  for(const [i,light] of localLights.entries()){
+   light.position.set(h.x+(i?4.6:-4.6),3.5,h.z-2.25*h.sign);
+   light.color.setHex(h.sign>0?0xffa351:0x74deff);
+   light.intensity=32*clamp((15-distance(p,h))*.2,0,1);
+  }
   if(!reduced.matches)clock+=dt;
+  pavilion(clock,p);
   for(const fn of updates)fn(clock);
   for(const s of seats){
-   const btn=chairs.get(s.id).btn;
+   const btn=chairs.get(s.id)?.btn;
+   if(!btn)continue;
+   if(btn.dataset.busy==='yes'||distance(s,p)>12.5){if(!btn.hidden)btn.hidden=true;continue}
    project(btn,s.x,1.03,s.z,16,false);
-   if(btn.dataset.busy==='yes')btn.hidden=true;
   }
   clearGone(people);for(const guest of people.values())drawPlayer(guest,me,dt);
   renderRoute(me.world);
@@ -221,7 +265,7 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   t.x=e.clientX;t.y=e.clientY;
   if(last)zoom=clamp(zoom*last/Math.max(gap(),1),2.6,11);
   else if(t.total>4){
-   heading-=dx*.006;tilt=clamp(tilt+dy*.004,-.09,1.07);
+   turnTo=null;heading-=dx*.006;tilt=clamp(tilt+dy*.004,-.09,1.07);
   }
  });
  canvas.addEventListener('pointerup',e=>{
@@ -230,12 +274,12 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback}){
   const r=canvas.getBoundingClientRect();
   ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},camera);
   const p=ray.ray.intersectPlane(floor,new T.Vector3());
-  if(p&&Math.abs(p.x)<42&&Math.abs(p.z)<11)walk({x:p.x,z:p.z});
+  if(p&&Math.abs(p.x)<150&&p.z>-11&&p.z<60)walk({x:p.x,z:p.z});
  });
  for(const event of ['pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>touches.delete(e.pointerId));
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.001),2.6,11)},{passive:false});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback();announce('그래픽 연결이 끊겨 2D 화면으로 전환했어요.')});
  navButtons.forEach((b,i)=>b.onclick=()=>{b.blur();walk(sites[i])});
  $('look').onclick=()=>{home();$('look').blur()};
- return {resize,spawn,draw,advance,cancel,route,approach,distance:(p,id)=>distance(position(p),approach(id))};
+ return {resize,spawn,draw,advance,cancel,route,approach,floor:hallFor,distance:(p,id)=>distance(position(p),approach(id))};
 }

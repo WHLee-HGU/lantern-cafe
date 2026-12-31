@@ -137,7 +137,7 @@ test('base link creates distinct rooms, an invitation reopens the same room',asy
 test('click to walk around furniture, then sit and stand at each chair',async () => {
   const {ids,me,chair,label,click,sent,advance,receive,nav} = await client();
   assert.equal(ids.loading.hidden,true);
-  assert.equal(ids.seatTargets.children.length,10);
+  assert.equal(ids.seatTargets.children.length,60);
   assert.equal(ids.liveText.textContent,'접속 1 · 공부 중 0');
   const tag = label(me.name);
   assert.ok(tag.classList.contains('mine'));
@@ -170,7 +170,7 @@ test('click to walk around furniture, then sit and stand at each chair',async ()
     assert.equal(ids.deskName.textContent,seat.name);
     assert.ok(tag.classList.contains('studying'));
     assert.equal(tag.lastChild.textContent,'공부 중');
-    assert.equal(ids.free.textContent,'빈자리 9 / 10');
+    assert.equal(ids.free.textContent,'빈자리 59 / 60');
     ids.stand.onclick();
     const stand = sent.at(-1);
     assert.equal(stand.type,'stand');
@@ -181,7 +181,7 @@ test('click to walk around furniture, then sit and stand at each chair',async ()
     assert.equal(button.dataset.busy,'no');
     assert.equal(ids.focusBar.hidden,true);
     assert.equal(tag.classList.contains('studying'),false);
-    assert.equal(ids.free.textContent,'빈자리 10 / 10');
+    assert.equal(ids.free.textContent,'빈자리 60 / 60');
   }
 });
 
@@ -208,21 +208,21 @@ test('remote movement animates, study label appears, occupied chair clears on le
   assert.ok(tag.classList.contains('studying'));
   assert.equal(tag.lastChild.textContent,'공부 중');
   assert.equal(ids.liveText.textContent,'접속 2 · 공부 중 1');
-  assert.equal(ids.free.textContent,'빈자리 9 / 10');
+  assert.equal(ids.free.textContent,'빈자리 59 / 60');
   assert.equal(button.dataset.busy,'yes');
   assert.match(button['aria-label'],/바다별 · 공부 중/);
   button.onclick();
   advance(100);
   assert.equal(sent.length,0,'do not walk to an occupied chair');
   ids.crowd.onclick();
-  assert.equal(ids.sheetBody.children.length,2);
+  assert.equal(ids.sheetBody.children.length,3);
   receive({type:'leave',id:other.id});
   advance(1);
   assert.equal(label(other.name),undefined);
   assert.equal(ids.labels.children.length,1);
-  assert.equal(ids.sheetBody.children.length,1);
+  assert.equal(ids.sheetBody.children.length,2);
   assert.equal(ids.liveText.textContent,'접속 1 · 공부 중 0');
-  assert.equal(ids.free.textContent,'빈자리 10 / 10');
+  assert.equal(ids.free.textContent,'빈자리 60 / 60');
   assert.equal(button.dataset.busy,'no');
   assert.equal(button['aria-label'],seat.name+' 앉기');
 });

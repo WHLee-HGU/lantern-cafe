@@ -1,0 +1,53 @@
+#course{width:min(96vw,900px);max-height:94dvh;display:none;font-size:15px;line-height:1.6}
+#course[open]{display:flex;flex-direction:column;overflow:hidden;gap:13px}
+.courseHeader,#courseFoot{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.courseHeader h2{font:700 23px/1.45 Batang,serif;margin:0}
+#courseBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 5px 5px 0;scrollbar-width:thin}
+#courseBody .intro,#courseFoot{color:#735843;font-size:13px;margin:5px 0 13px}
+#courseFoot{margin:0}
+#courseFoot button{font-weight:700;color:#255954}
+.courseRow{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:9px 0 12px}
+#course .pill{border-radius:11px;color:#30544a;background:#38665011;border:1px solid #38665040;padding:8px 13px;font-size:14px;font-weight:700;text-decoration:none;line-height:1.35}
+#course .prime,#course .pill[aria-pressed=true]{color:#fff0d4;background:#255954}
+#course .pill:hover{box-shadow:inset 0 0 0 1px #d5a673}
+#course .lessonFrame{display:block;width:100%;height:56dvh;border:1px solid #ba9a6f75;border-radius:16px;background:white}
+.courseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#course .courseTile{display:flex;align-items:stretch;overflow:hidden;min-height:135px;text-align:left;background:#fffdf5;border-radius:16px;border:1px solid #d8bc8a}
+#course .courseTile:hover{background:#fff1c5;border-color:#a37747}
+.courseTile img{width:35%;object-fit:cover;min-height:100%}
+.courseTile div{padding:14px;display:grid;align-content:center;gap:6px}
+.courseTile b{font-size:17px;line-height:1.4}
+.courseTile small{color:#86553b}
+.courseTile span{font-size:13px;color:#286259;font-weight:700}
+.missionSheet{padding:2px 10px}
+.missionSheet h3{font-family:Batang,serif;font-size:24px;line-height:1.4;margin:20px 0 8px}
+.missionSheet p{margin:8px 0 14px}
+.missionSheet label{display:flex;gap:9px;align-items:center;margin:5px 0}
+.missionSheet input[type=checkbox]{height:19px;width:19px;flex-shrink:0;accent-color:#27675e}
+.missionSheet textarea{margin-top:16px}
+.myScene{position:relative;aspect-ratio:2.38;min-height:200px;overflow:hidden;border-radius:18px;background:#1b1730;touch-action:none;cursor:move;user-select:none}
+.myScene>img:first-child{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;pointer-events:none}
+.myScene .deskAvatar{position:absolute;width:18%;height:37%;object-fit:contain;pointer-events:none;transform:translate(-50%,-80%);filter:drop-shadow(2px 6px 4px #27151366)}
+.roomCaption{position:absolute;top:15px;left:15px;padding:12px 18px;display:grid;border-radius:13px;color:#fff3d4;background:#1e192dde;pointer-events:none}
+.roomCaption b{font:700 18px/1.6 Batang,serif}.roomCaption span{font-size:13px;color:#ffd48c}
+.refArt{display:block;position:relative;border-radius:16px;overflow:hidden;margin:12px 0;background:#1b1730}
+.refArt img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.refArt b{position:absolute;left:14px;bottom:13px;color:#fff3d4;background:#251822da;border-radius:20px;padding:6px 16px}
+@media(max-width:660px){
+ #course{padding:13px}
+ #course[open]{gap:9px}
+ .courseGrid{grid-template-columns:1fr;gap:9px}
+ #course .courseTile{min-height:102px}
+ .courseTile img{width:29%}
+ .courseTile div{gap:3px;padding:10px}
+ .courseTile b{font-size:15px}
+ .courseHeader h2{font-size:20px}
+ #course .seg button{font-size:12px;padding:3px}
+ #course .pill{font-size:12px;padding:8px 9px}
+ .roomCaption{padding:7px 10px;left:9px;top:10px}
+ .roomCaption b{font-size:15px}
+ #course textarea,#commons textarea,#commons input{font-size:16px}
+ #courseFoot{font-size:11px}
+ .missionSheet{padding:0}
+ .missionSheet h3{font-size:20px}
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>같은 크기라면 누구부터? · 두 물길의 축제</title>
+  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="../ask.css">
+  <link rel="stylesheet" href="reading-ask.css">
+  <script defer src="merge.js"></script>
+  <script defer src="../ask.js"></script>
+  <script defer src="reading-ask.js"></script>
+  <style>
+    .banks { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:1em 0 .5em }
+    .banks section+section { border-left:1px solid #ffffff30; padding-left:10px }
+    .lights { display:grid; grid-auto-columns:1fr; grid-auto-flow:column; gap:3px; padding-top:14px; margin:0 0 12px;
+      border-bottom:1px solid #9f91d26e; background:linear-gradient(0deg,#91b5cf16,transparent 50%); text-align:center }
+    .light {
+      --body:#ffbc83; --edge:#e47c57; --shine:#f88d4d66;
+      display:flex; align-items:center; justify-content:center; margin:0 auto 10px; position:relative;
+      color:#431b33; width:90%; max-width:46px; aspect-ratio:1 / 1.1; border-radius:45%;
+      background:repeating-linear-gradient(0deg,#aa552715 0 1px,transparent 1px 5px),
+        radial-gradient(ellipse,#fff3ce 12%,var(--body) 48%,var(--edge) 84%);
+      box-shadow:0 0 13px var(--shine),inset 0 0 2px #fdf9dc;
+      font:800 1.1rem var(--sans);
+    }
+    .blue { --body:#95e6e8; --edge:#419bae; --shine:#4bdce059; color:#153550 }
+    .light::before,.light::after { content:""; position:absolute; width:57%; height:5px; border-radius:4px;
+      background:#a46342; border-top:1px solid #ffdc9a }
+    .light::before { top:-3px }
+    .light::after { bottom:-3px; box-shadow:0 4px 0 -2px #ff9c50 }
+    .lights b { font-size:.86rem; color:#ffe3ac }
+    .lights .blue+b { color:#abedff }
+    .lights .front { outline:1px dashed #fff6bc; outline-offset:4px }
+    .empty { min-height:68px; border-top:1px dashed #ffeacf38; margin-top:6px }
+    .tag { font-size:.88rem; color:#ffd89c; font-weight:700 }
+    .tag.right { color:#a3eeef }
+    #compare { font-size:.86rem; color:#e3e7f8 }
+    .rule { margin:.8em 0 }
+    @media (max-width:390px) {
+      .banks { gap:5px }
+      .banks section+section { padding-left:5px }
+      .light { width:86%; font-size:1rem }
+      .rule button { font-size:.85rem }
+    }
+  </style>
+</head>
+<body class="merge" data-unit="merge">
+<header class="hero">
+  <img src="../art/merge.png" alt="">
+  <div><span>03　두 물길의 축제</span><h1>같은 크기라면 누구부터?</h1><p>병합 정렬　·　안정성과 동점 처리</p></div>
+</header>
+<main>
+  <p class="intro">축제에 등불 여섯 개가 <strong>A부터 F까지</strong> 차례로 접수됐어요. 크기를 작은 것부터 정렬하되, 같은 크기끼리는 먼저 접수한 등불이 앞서도록 물길을 합쳐 주세요.</p>
+  <div class="spread">
+    <section class="lab" aria-label="두 물길 병합 실험">
+      <div class="row"><h2>수문 열기</h2>
+        <select id="set" aria-label="입력 선택">
+          <option>동점 한 쌍</option><option>동점 세 개</option><option>동점 없이 교차</option><option>한쪽이 모두 작음</option>
+        </select>
+      </div>
+      <div class="banks">
+        <section><span class="tag">왼쪽 · 먼저 접수</span><div id="left" class="lights" role="img"></div></section>
+        <section><span class="tag right">오른쪽 · 나중 접수</span><div id="right" class="lights" role="img"></div></section>
+      </div>
+      <div class="buttons rule" role="group" aria-label="동점 처리 규칙">
+        <button id="preferL" aria-pressed="true">동점은 왼쪽 먼저</button>
+        <button id="preferR" aria-pressed="false">동점은 오른쪽 먼저</button>
+      </div>
+      <div class="row"><span class="tag">합쳐진 물길</span><output id="compare"></output></div>
+      <div class="lights" id="out" role="img"></div>
+      <div class="buttons">
+        <button id="start">처음</button><button id="prev">이전</button>
+        <button id="next" class="primary">한 번 비교</button><button id="finish">끝까지</button>
+      </div>
+      <div class="readout" role="status"><strong id="status"></strong><p id="reason"></p></div>
+    </section>
+    <article>
+      <h2>앞의 등불 두 개만 비교해요</h2>
+      <p>두 줄은 이미 각각 크기순이에요. 그래서 각 줄의 맨 앞, 점선으로 표시된 두 등불 중 작은 등불이 남은 전체에서 가장 작아요. 한 줄이 비면 다른 줄의 나머지를 순서대로 옮기면 돼요.</p>
+      <p>입력을 반씩 나누고 각 절반을 정렬한 뒤, 이 방식으로 두 줄을 합치는 과정을 반복하는 알고리즘이 <strong>병합 정렬</strong>이에요.</p>
+      <h2>숫자가 같아도 글자는 달라요</h2>
+      <p>정렬 기준이 같은 항목끼리 원래의 상대 순서를 유지하는 성질을 <strong>안정성</strong>이라고 해요. 이 실험에선 접수 글자 순서를 보고 확인할 수 있어요.</p>
+      <div class="formula">왼쪽 크기 ≤ 오른쪽 크기 → 왼쪽을 먼저</div>
+      <p>두 줄의 끝까지 진행한 뒤 동점 규칙을 바꿔 보세요. 같은 비교 횟수에서도 글자 순서가 달라질 수 있어요. 동점이 없는 입력에서도 차이가 날까요?</p>
+      <details><summary>여섯 개를 합치려면 몇 번 비교할까요?</summary>
+        <p>세 개씩 두 줄이면 한쪽이 비기까지 최소 3번, 최대 5번 비교해요. 다섯 번 비교하면 이미 다섯 개를 옮겼으니 마지막 한 개는 비교할 상대가 없어요. 두 줄의 전체 길이가 n이면 이 병합 한 번은 O(n) 시간이 걸려요.</p>
+      </details>
+    </article>
+  </div>
+  <p class="prompt"><strong>축제 운영진에게 남길 질문</strong>원래 순서가 두 물길에 뒤섞여 있다면 한쪽을 항상 먼저 보내는 것만으로 충분할까요? 추가로 기록할 정보를 정해 보세요.</p>
+</main>
+</body>
+</html>

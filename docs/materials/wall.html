@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>한 번에 가면 늘 더 빠를까? · 살아 있는 여백</title>
+  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="../ask.css">
+  <link rel="stylesheet" href="reading-ask.css">
+  <script defer src="wall.js"></script>
+  <script defer src="../ask.js"></script>
+  <script defer src="reading-ask.js"></script>
+  <style>
+    .tune { grid-template-columns:4.6em minmax(0,1fr) 2.5em }
+    .tracks { background:#11142870; border-radius:10px; padding:12px 14px; margin:.85rem 0; font-size:.9rem }
+    .track { position:relative; height:22px; margin:7px 2px 12px; display:flex; align-items:center }
+    .track::before { content:""; position:absolute; inset:50% 0 auto; border-top:1px dashed #8992a9 }
+    .track i { height:8px; position:relative; background:currentColor; border-radius:6px }
+    .track i::after { content:""; position:absolute; right:-5px; top:-2px; width:10px; height:10px;
+      background:#222847; border:1.5px solid; border-radius:100%; z-index:1 }
+    #direct { color:#ffb8a9 }
+    #first { color:#8bdcec }
+    #second { color:#99ecc4 }
+    .bird { position:absolute; width:34px; height:30px; top:-4px; margin-left:-18px; z-index:2;
+      filter:drop-shadow(0 2px 3px #0b1127); overflow:visible }
+    .tracks b { color:#ffe9b9 }
+    .tracks output { color:#ffedcb }
+    .clock { font-size:.9rem; border-top:1px solid #ffffff26; padding-top:.7em }
+    .clock input { display:block; width:100% }
+    .stack { display:flex; gap:6px; align-items:center; justify-content:center; margin:1em 0; font-size:.92rem }
+    .stack i { display:block; padding:.55em .65em; border:1px solid #d9b7a5; border-radius:10px;
+      font-style:normal; text-align:center; background:#f8ecdb }
+    .stack b { display:block; color:var(--forest) }
+  </style>
+</head>
+<body class="wall" data-unit="wall">
+<header class="hero">
+  <img src="../art/wall.png" alt="">
+  <div><span>02　살아 있는 여백</span><h1>한 번에 가면 늘 더 빠를까?</h1><p>반례와 충분조건　·　너비 우선 탐색</p></div>
+</header>
+<main>
+  <p class="intro">벽화에 이런 문장이 적혀 있어요. <strong>“다리를 가장 적게 건너는 길은 항상 최단 시간 경로다.”</strong> 두 종이제비를 동시에 날려서 이 말이 틀리는 경우를 찾아보세요.</p>
+  <div class="spread">
+    <section class="lab" aria-label="도착 시간 비교">
+      <div class="row"><h2>종이제비 경주</h2><button id="equal">모두 2분</button></div>
+      <label class="tune">직통 다리<input id="d" type="range" min="1" max="9" value="3"><output for="d" id="dv"></output></label>
+      <label class="tune">우회 첫째<input id="a" type="range" min="1" max="4" value="1"><output for="a" id="av"></output></label>
+      <label class="tune">우회 둘째<input id="b" type="range" min="1" max="4" value="2"><output for="b" id="bv"></output></label>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="swallow" viewBox="0 0 40 32">
+          <path d="M1 6L39 13L12 22L9 30L8 18Z" fill="#fff4d7"/>
+          <path d="M8 18L39 13L12 22L9 30Z" fill="#efaa79"/>
+          <path d="M14 20L39 13L19 30Z" fill="#ffe4b8"/>
+        </symbol>
+      </svg>
+      <div class="tracks">
+        <div class="row"><span>직통 · 다리 1개</span><b id="one"></b></div>
+        <div class="track" aria-hidden="true">
+          <i id="direct"></i><svg class="bird" id="swift"><use href="#swallow"/></svg>
+        </div>
+        <div class="row"><span>우회 · 다리 2개</span><b id="two"></b></div>
+        <div class="track" aria-hidden="true">
+          <i id="first"></i><i id="second"></i><svg class="bird" id="tern"><use href="#swallow"/></svg>
+        </div>
+        <div class="clock">
+          <div class="row"><label for="clock">경과 시간　<output id="now" for="clock"></output></label><button id="race" class="primary">경주 시작</button></div>
+          <input type="range" min="0" max="3" step=".1" value="0" id="clock">
+          <small>막대가 끝나는 곳이 도착점이에요. 막대의 길이는 소요 시간에 비례해요.</small>
+        </div>
+      </div>
+      <div class="readout" role="status"><strong id="result"></strong><p id="verdict"></p></div>
+    </section>
+    <article>
+      <h2>너비 우선 탐색은 무엇을 셀까요?</h2>
+      <p><strong>너비 우선 탐색(BFS)</strong>은 출발점에서 한 다리로 갈 수 있는 곳을 먼저 발견하고, 그다음 두 다리로 갈 수 있는 곳을 발견해요. 먼저 발견한 순서로 꺼내는 대기열을 사용해요.</p>
+      <div class="stack" aria-label="다리를 건넌 횟수별 최초 발견"><i><b>0개</b>출발점</i>→<i><b>1개</b>도착점과 경유지</i>→<i><b>2개</b>새 지점 없음</i></div>
+      <p>이 지도에선 직통 다리로 도착점을 한 번에 발견해요. 경유지를 거쳐 도착점에 닿으면 이미 발견한 곳이라 경로를 바꾸지 않아요. 각 다리가 몇 분 걸리는지는 이 과정에 쓰이지 않아요.</p>
+      <h2>‘항상’을 깨려면</h2>
+      <p>직통과 우회의 시간이 같으면 직통도 가장 빠른 길 중 하나예요. 직통이 <strong>단 1분이라도 더 오래 걸리는</strong> 예를 찾으면 원래 주장에 대한 반례가 돼요.</p>
+      <details><summary>‘모두 2분’에서 찾을 수 있는 증명</summary>
+        <p>모든 다리가 같은 양의 시간 c를 쓴다면 다리 k개를 건너는 시간은 k × c예요. 다리 수가 늘 때마다 시간이 늘어나니 다리 수를 최소화하면 시간도 최소가 돼요. 이 조건은 충분하지만, 시간이 서로 달라도 우연히 직통이 빠른 지도도 있어요.</p>
+      </details>
+    </article>
+  </div>
+  <p class="prompt"><strong>벽화의 여백에 남길 질문</strong>“모든 다리를 양방향으로 건널 수 있다”라는 조건만 추가해도 주장이 참일까요? 경주 결과로 설명해 보세요.</p>
+</main>
+</body>
+</html>

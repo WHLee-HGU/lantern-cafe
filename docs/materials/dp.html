@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>별빛이 지나간 길은 몇 개일까? · 기억의 천문대</title>
+  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="../ask.css">
+  <link rel="stylesheet" href="reading-ask.css">
+  <script defer src="dp.js"></script>
+  <script defer src="../ask.js"></script>
+  <script defer src="reading-ask.js"></script>
+  <style>
+    .tools { margin-top:.9em }
+    .sky { max-width:332px; margin:.6rem auto .9rem }
+    .marker { font-size:.85rem; color:#ffe1a9; font-weight:700 }
+    .marker:first-child { text-align:right }
+    #grid {
+      display:grid; grid-template-columns:repeat(var(--w), minmax(0,1fr));
+      gap:clamp(6px,1.8vw,12px); padding:4px 0;
+    }
+    #grid button {
+      position:relative; width:100%; aspect-ratio:1; max-height:63px; padding:0;
+      border-radius:15px; font-size:1.08rem; border:1px solid #acb1e886;
+      background:radial-gradient(ellipse at 50% 30%,#585b98,#2d3059);
+      box-shadow:inset 0 0 10px #b1c4ed22;
+      font-variant-numeric:tabular-nums;
+    }
+    #grid button::before { content:"✦"; position:absolute; font-size:10px; top:0; left:6px; color:#ffdfb5 }
+    #grid button:disabled { opacity:1 }
+    #grid .source { color:#a2ffe5; border:2px solid #80dfd0 }
+    #grid .pick { border:2px solid var(--brass); background:#735336; color:#fff9dd; box-shadow:0 0 15px #ffcf9955 }
+    #grid .cloud { background:#211c34; border:2px dashed #d9bef7; color:#efcfff }
+    #grid .cloud::before { content:"☁"; color:#ded3ff; font-size:14px; top:-4px; left:2px }
+    #grid .changed { color:#ffda9e }
+    .sky+.row { font-size:.9rem }
+    .net { border-left:1px solid #bda9ed55; padding-left:10px; color:#ffe5b3 }
+    #math { color:#adf2df; margin-top:.5em; font-size:.87rem }
+    @media (max-width:355px) {
+      #grid button { min-height:36px; border-radius:11px }
+      #grid button::before { font-size:7px; left:3px }
+      #grid .cloud::before { font-size:11px }
+    }
+  </style>
+</head>
+<body class="dp" data-unit="dp">
+<header class="hero">
+  <img src="../art/dp.png" alt="">
+  <div><span>04　기억의 천문대</span><h1>별빛이 지나간 길은 몇 개일까?</h1><p>동적 계획법　·　격자 경로 세기</p></div>
+</header>
+<main>
+  <p class="intro">왼쪽 아래에서 출발한 별빛은 <strong>오른쪽 또는 위로 한 칸씩</strong>만 움직여요. 먹구름이 가린 별은 지날 수 없어요. 별을 하나 가리면 어느 칸의 숫자가 달라질까요?</p>
+  <div class="spread">
+    <section class="lab" aria-label="별밭에서 경로 수 세기">
+      <div class="row">
+        <h2>별빛 관측판</h2>
+        <select id="size" aria-label="별밭 크기">
+          <option>3 × 3</option><option>4 × 3</option><option selected>4 × 4</option><option>5 × 5</option>
+        </select>
+        <button id="clear">맑게</button>
+      </div>
+      <div class="buttons tools" role="group" aria-label="관측 방법">
+        <button id="move" aria-pressed="true">구름 옮기기</button>
+        <button id="sum" aria-pressed="false">덧셈 보기</button>
+      </div>
+      <div class="sky">
+        <div class="marker">↗　도착</div>
+        <div id="grid" role="group" aria-label="별빛 경로의 수"></div>
+        <div class="marker">출발　↗</div>
+      </div>
+      <div class="row"><span id="cloud"></span><b class="net" id="lost"></b></div>
+      <div class="readout" role="status">
+        <strong id="answer"></strong><p id="hint"></p><p id="math"></p>
+      </div>
+    </section>
+    <article>
+      <h2>마지막 한 걸음에서 시작해요</h2>
+      <p>어떤 별에 도착하는 길을 마지막 걸음에 따라 나눠 보세요. 왼쪽에서 오거나 아래에서 오는 두 경우는 서로 겹치지 않아요. 그래서 각 경우의 수를 더하면 돼요.</p>
+      <div class="formula">현재 칸의 길 수 = 왼쪽 칸의 길 수 + 아래 칸의 길 수</div>
+      <p>출발점은 움직이지 않고 머무는 길 하나로 세요. 격자 밖과 먹구름은 0이에요. 맨 아래 줄부터 왼쪽에서 오른쪽 순서로 표를 채우면 덧셈에 필요한 두 값이 이미 준비돼 있어요.</p>
+      <h2>계산이 겹치면 기억해요</h2>
+      <p>이웃한 여러 칸의 계산에 같은 별이 필요할 수 있어요. 작은 문제의 답을 저장하고 다시 쓰는 <strong>동적 계획법</strong>으로 각 칸을 한 번씩만 채워요. 가로 w칸, 세로 h칸인 표를 채우는 연산 횟수는 O(w × h)예요.</p>
+      <details><summary>사라진 길만 따로 세는 법</summary>
+        <p>맑은 하늘에서 그 별까지 오는 길이 a가지, 그 별에서 도착점까지 가는 길이 b가지라고 해 봐요. 앞부분 하나와 뒷부분 하나를 잇는 모든 조합이 서로 다른 길이에요. 먹구름이 그 별을 가리면 a × b개의 길이 사라져요.</p>
+      </details>
+    </article>
+  </div>
+  <p class="prompt"><strong>천문대에 남길 질문</strong>먹구름을 대각선 반대편에 놓았을 때 같은 수의 길이 사라지는 위치를 찾아보세요. 경로를 거꾸로 읽으면 어떤 대응이 보이나요?</p>
+</main>
+</body>
+</html>

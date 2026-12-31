@@ -231,9 +231,9 @@ export function buildWhale(scene) {
   // delayed reversal of the fluke angle, as in a real cetacean upstroke.
   function update(t) {
     const orbit = .019*t, beat = .83*t-.34;
-    whale.position.set(65*sin(orbit), 8+.57*sin(.33*t)+.26*sin(.64*t), -29*cos(orbit));
+    whale.position.set(65*sin(orbit), 8+.57*sin(.33*t)+.26*sin(.64*t), 16-45*cos(orbit));
     halo.opacity = .56+.19*cos(1.42*t);
-    whale.rotation.set(.17+.14*sin(.38*t), -Math.atan2(29*sin(orbit),65*cos(orbit)),
+    whale.rotation.set(.17+.14*sin(.38*t), -Math.atan2(45*sin(orbit),65*cos(orbit)),
       .077*cos(.33*t)+.027*sin(beat), 'YZX');
     let previous = 0;
     for (let i = 0; i < spine.length; i++) {

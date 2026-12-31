@@ -1,0 +1,168 @@
+#lessonBook{
+  --sea:#18494e;--copper:#8d4b21;--paper:#fff7e6;--rule:#e2cfaf;
+  width:min(1060px,95vw);max-width:none;max-height:min(92vh,900px);max-height:min(92dvh,900px);
+  margin:auto;padding:0;border:1px solid #c9a265;border-radius:24px;
+  color:#36281f;background:var(--paper);box-shadow:0 26px 90px #0c09206b;
+  overflow:hidden;font:15px/1.56 "Noto Sans KR","Malgun Gothic",sans-serif;
+  letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere;color-scheme:light;
+}
+#lessonBook[open]{display:flex;flex-direction:column}
+#lessonBook::backdrop{background:#130e2499;backdrop-filter:blur(5px)}
+#lessonBook :is(h2,h3,p){margin:0}
+#lessonBook :is(h2,h3){font-family:"Noto Serif KR",Batang,serif;letter-spacing:-.05em;line-height:1.33}
+#lessonBook h2{font-size:clamp(23px,2.3vw,31px)}
+#lessonBook h3{font-size:clamp(21px,1.9vw,26px)}
+#lessonBook small{font-size:13px}
+#lessonBook button{font-weight:700;letter-spacing:-.025em;transition:background .16s,border-color .16s,box-shadow .16s}
+#lessonBook button:disabled{cursor:default;opacity:.59}
+#lessonBook :is(button,select,textarea):focus-visible{outline:3px solid #db751b;outline-offset:2px}
+#lessonBook .aw-body{overflow:auto;overscroll-behavior:contain;scrollbar-color:#bb9f78 var(--paper);outline:none}
+.aw-nav,.aw-line,.aw-tools,.aw-desk-link,.aw-readout,.aw-extras{display:flex;align-items:center;gap:9px}
+.aw-line,.aw-desk-link,.aw-readout{justify-content:space-between}
+.aw-nav{padding:9px 16px;flex-shrink:0;background:linear-gradient(100deg,#192535,#182838 58%,#1d313d);color:#fff3d5}
+.aw-nav button{font-size:14px;border-radius:18px;padding:8px 15px;min-height:38px}
+.aw-nav button:hover,.aw-nav button[aria-current]{background:#fff3ce22;color:#ffda91}
+.aw-nav .aw-seat{margin-left:auto;font-size:13px;color:#f1d5aa;max-width:35%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.aw-nav [data-act="stand"]{border:1px solid #ffffff4a}
+#lessonBook [data-act="close"]{padding:0;width:38px;height:38px;font:26px/1 sans-serif}
+.aw-announce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.aw-home,.aw-practice{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(380px,1fr)}
+.aw-cover{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:415px;background:#163957;color:#fff5da}
+.aw-cover img,.aw-art>img,.aw-cover:after,.aw-art>svg,.aw-atlas svg,.aw-art:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.aw-cover:after,.aw-regatta:after,.aw-sky:after,.aw-wall:after{content:"";z-index:-1;background:linear-gradient(0deg,#101424fc,#152840c9 23%,transparent 61%)}
+.aw-story{padding:clamp(22px,3vw,40px);text-shadow:0 1px 5px #101729}
+.aw-story>span,.aw-eyebrow{color:#ffdc99;font-size:13px;font-weight:700;letter-spacing:.01em}
+#lessonBook .aw-story h2{font-size:clamp(27px,2.65vw,36px);margin:7px 0}
+.aw-atlas{position:absolute;inset:6% 3% 37%}
+.aw-atlas polyline{fill:none;stroke:#ffe592;stroke-width:2;stroke-dasharray:5 4;filter:drop-shadow(0 1px 2px #202039)}
+.aw-pin{position:absolute;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#162d45e8;color:#fff4d1;border:2px solid #ffdda1;box-shadow:0 0 0 5px #f6ca692d,0 2px 15px #221405a6}
+.aw-pin:hover,.aw-pin.lit{background:#ffdb80;color:#472111;box-shadow:0 0 18px #ffdf74}
+.aw-list,.aw-stage,.aw-panel{padding:clamp(18px,2.3vw,31px);min-width:0}
+.aw-list{background:linear-gradient(135deg,#fffaf0,#fff2d9)}
+.aw-total,.aw-shelf small{font-weight:700;color:var(--sea)}
+.aw-progress{display:flex;gap:4px;margin:13px 0 8px}
+.aw-progress i{flex:1;height:4px;border-radius:4px;background:#eadcc6}
+.aw-progress i.lit{background:#16877a}
+.aw-item{display:flex;align-items:center;gap:14px;width:100%;padding:11px 4px;text-align:left;border-bottom:1px solid var(--rule)}
+.aw-item:hover,.aw-item:focus-visible{background:#ffebbc80}
+.aw-item img{width:clamp(78px,8.5vw,110px);aspect-ratio:1.58;object-fit:cover;border-radius:10px;background:var(--sea)}
+.aw-item b{display:block;font:700 clamp(17px,1.6vw,21px)/1.4 "Noto Serif KR",Batang,serif;margin-top:3px;letter-spacing:-.04em}
+.aw-eyebrow{color:var(--copper);font-size:12px}
+.aw-item small{margin-left:auto;color:var(--sea)}
+.aw-desk-link{width:100%;padding:15px 4px 0;color:var(--sea)}
+.aw-desk-link:hover,.aw-text:hover{text-decoration:underline;text-underline-offset:4px}
+.aw-extras{margin-top:17px}
+.aw-extras button{flex:auto}
+.aw-shelf{border-top:1px solid var(--rule);margin-top:13px;padding-top:12px}
+.aw-shelf .aw-tools{margin-top:7px}
+.aw-text{font-size:17px}
+.aw-practice{grid-template-columns:minmax(0,1.42fr) minmax(365px,1fr)}
+.aw-panel{background:#fffdf6;border-left:1px solid var(--rule);display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.aw-ask-row{margin-bottom:-4px;flex-wrap:wrap}
+.aw-ask{margin-left:auto;padding:7px 13px;min-height:38px;border:1px solid #a4cfc5;border-radius:20px;background:#e3f3eb;color:#144d4c;font-size:13px}
+.aw-ask:hover{border-color:#388378;background:#ccebdc}
+.aw-stage{background:linear-gradient(120deg,#fff7e6,#f9eacb);align-self:start;position:sticky;top:0}
+.aw-stage .aw-line{margin-bottom:15px}
+.aw-art{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;overflow:hidden;user-select:none;border-radius:14px;background:#172b40;box-shadow:0 4px 14px #55381d1f;container-type:inline-size}
+.aw-stage .aw-adjust{margin-top:15px}
+.aw-visit{margin-top:10px;padding:5px 0;color:var(--sea);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.aw-tools{flex-wrap:wrap}
+.aw-tools label,.aw-adjust label,.aw-actions label{font-weight:700;color:var(--sea);font-size:14px}
+#lessonBook select{font:inherit;min-height:37px;color:var(--sea);padding:5px 9px;background:#fffdf4;border:1px solid #c5b597;border-radius:9px;cursor:pointer;max-width:100%}
+.aw-light,.aw-dark,.aw-gold{border-radius:11px;padding:9px 13px;font-size:14px;min-height:40px}
+.aw-light,.aw-choice{background:#fffaf0;color:#48321c;border:1px solid #d9c6a7}
+.aw-choice{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:9px 12px;border-radius:11px;text-align:left;font-size:14px}
+.aw-choice:hover:not(:disabled),.aw-light:hover:not(:disabled){background:#ffedc5;border-color:#9f683e}
+#lessonBook .aw-choice[aria-pressed="true"],.aw-light[aria-pressed="true"],.aw-light[aria-expanded="true"]{border-color:#1c6b63;background:#dff4e9;color:#124843;opacity:1}
+.aw-dark{color:#fff6d9;background:var(--sea)}
+.aw-gold{color:#462b18;background:#f5cc80}
+.aw-dark:hover{background:#286a68}
+.aw-gold:hover{background:#ffe6a1}
+.aw-num{font:700 13px/1 Georgia,serif;color:#85653c}
+.aw-actions{display:grid;gap:8px}
+#lessonBook .aw-note,#lessonBook .aw-pencil{font-size:13px;color:#685339;margin-top:10px}
+#lessonBook .aw-pencil{font-weight:700;color:var(--sea)}
+#lessonBook .aw-feedback,#lessonBook .aw-tip,#lessonBook .aw-claim,.aw-letter{padding:12px 14px;border-radius:11px;font-size:14px;background:#fff0cb;color:#673619}
+#lessonBook .aw-feedback.win,#lessonBook .aw-tip{background:#dfefe5;color:#134843}
+#lessonBook .aw-claim{font:700 17px/1.45 "Noto Serif KR",Batang,serif}
+.aw-letter textarea{display:block;resize:vertical;font:inherit;color:#3b291d;border:1px solid var(--rule);background:#fffaf1;border-radius:8px;padding:7px 10px;width:100%;margin:8px 0}
+.aw-win{display:grid;gap:9px;padding:17px 18px;border-radius:14px;color:#fff9df;background:linear-gradient(145deg,#123c42,#1d3249);font-size:14px;scroll-margin-bottom:8px}
+.aw-win strong{color:#ffdb8f;font-size:17px}
+.aw-win p+p{border-top:1px solid #fff2; padding-top:10px}
+.aw-readout{padding:11px 13px;background:#193743;color:#ffefd4;border-radius:11px;font-variant-numeric:tabular-nums}
+.aw-numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.aw-numbers button{justify-content:center;font-size:19px}
+.aw-art .aw-paths,.aw-art .aw-triangle,.aw-art #aw-ink{z-index:0}
+.aw-paths path{stroke-width:17;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.aw-paths .shadow{stroke:#522706}
+.aw-paths .pencil{stroke:#312c46;stroke-width:10;stroke-dasharray:16 13}
+.aw-paths .stitch{stroke:#ffdc52;stroke-width:10;stroke-dasharray:1}
+@media(prefers-reduced-motion:no-preference){.aw-paths .stitch{animation:aw-stitch .72s ease-out}}
+@keyframes aw-stitch{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.aw-map-label{position:absolute;transform:translate(-50%,-50%);background:#112f3c;color:white;white-space:nowrap;font-weight:700;line-height:1.4;font-size:clamp(10px,2.65cqw,15px);padding:.16em .52em;border:1px solid #fff9;border-radius:3em;box-shadow:0 2px 4px #122c3973}
+.aw-weight{background:#fff7db;color:#45250e;border-color:#764f35;padding:.05em .4em}
+.aw-weight.lit{background:#ffdf56}
+.aw-wall:after{background:#fff1d8b8}
+.aw-triangle{fill:#ffcd67;stroke:#173447;stroke-width:8}
+.aw-triangle path{fill:none;stroke-dasharray:18 11}
+.aw-triangle path.best{stroke:#086357;stroke-width:12;stroke-dasharray:none}
+.aw-triangle text{stroke:#fff1d3;paint-order:stroke;fill:#10394b;text-anchor:middle;font-size:45px;font-weight:800}
+#aw-ink{stroke:#c7341b;fill:none;stroke-width:8;stroke-linejoin:round;stroke-linecap:round}
+#aw-ink.drawing{cursor:crosshair;touch-action:none;box-shadow:inset 0 0 0 4px #c65e27}
+.aw-regatta:after{background:linear-gradient(#08162a9e,transparent 40%,#071126da)}
+.aw-channel{display:flex;justify-content:space-around;padding-top:4cqw}
+.aw-channel>div,.aw-dock>div{display:flex;align-items:center;justify-content:center;gap:1.7cqw;color:#fff2cb}
+.aw-channel>div{flex-wrap:wrap;align-content:start;width:46%;min-height:24cqw;border-radius:2cqw;background:#0e1628ab;padding:1cqw 0 2cqw}
+.aw-channel strong,.aw-dock>span{width:100%;text-align:center;color:#fff4cc;font-size:clamp(11px,2.8cqw,16px);font-weight:700}
+.aw-dock{position:absolute;bottom:3cqw;width:100%;text-align:center;text-shadow:0 2px 4px #151322}
+.aw-dock>div{min-height:16cqw}
+.aw-boat{display:grid;place-items:center;width:10cqw;font-size:clamp(10px,2.3cqw,14px);--glow:#ffc360}
+.aw-boat.lane-1{--glow:#8ce6d3}
+.aw-boat b{display:grid;place-items:center;width:8.3cqw;height:8.3cqw;background:radial-gradient(ellipse at 45% 27%,white,var(--glow) 69%);color:#102831;text-shadow:none;border-radius:50% 50% 45% 45%;font-size:4.6cqw}
+.aw-boat.lead b{box-shadow:0 0 0 2px #fffdd7,0 0 16px var(--glow)}
+.aw-boat i{font-style:normal;font-weight:700}
+.aw-sky:after{background:#080e2566}
+.aw-grid{position:absolute;inset:6% 0;margin:auto;display:grid;grid-template-columns:repeat(var(--w),1fr);grid-template-rows:repeat(var(--h),1fr);aspect-ratio:var(--w)/var(--h);height:88%;gap:1cqw}
+.aw-grid span{display:grid;place-items:center;border:1px solid #f4de9791;border-radius:1.5cqw;font:700 5cqw/1 Georgia,serif;background:#071537d9;color:#f9f4d8}
+.aw-grid .known{background:#214776d6}
+.aw-grid .source{background:#ffe8ad;color:#4a2c13;box-shadow:0 0 18px #ffd384}
+.aw-grid .active{background:#17675e;border:2px solid #fff9d9;box-shadow:inset 0 0 10px #93f6eb81}
+.aw-count{position:absolute;right:2%;bottom:3%;font-size:clamp(10px,2.7cqw,14px);background:#12213fdf;color:#ffe2ae;border-radius:1em;padding:.25em .7em}
+@media(max-width:850px){
+  .aw-home{grid-template-columns:minmax(0,1fr) minmax(340px,1.16fr)}
+  .aw-practice{grid-template-columns:1fr}
+  .aw-stage{position:static;align-self:stretch}
+  .aw-stage .aw-art{max-width:570px;margin:auto}
+  .aw-panel{border-top:1px solid var(--rule);border-left:0}
+  .aw-list,.aw-stage,.aw-panel{padding:18px}
+  .aw-item{gap:10px}
+  .aw-item img{width:69px}
+}
+@media(max-width:685px){
+  #lessonBook{width:96vw;max-height:94dvh;border-radius:17px;font-size:14px}
+  .aw-nav{padding:7px 8px;gap:2px}
+  .aw-nav button{font-size:13px;padding:7px 10px}
+  .aw-nav .aw-seat{width:1px;color:transparent}
+  .aw-home{grid-template-columns:1fr}
+  .aw-cover{min-height:212px}
+  .aw-story{padding:15px 18px}
+  .aw-story p{font-size:13px}
+  .aw-story>span{display:none}
+  .aw-atlas{inset:2% 2% 49%}
+  .aw-pin{width:33px;height:33px}
+  .aw-cover:after{background:linear-gradient(0deg,#121627fa,#152840b5 41%,transparent 73%)}
+  .aw-list,.aw-stage,.aw-panel{padding:14px}
+  .aw-item{gap:9px;padding:10px 1px}
+  .aw-item img{width:21%}
+  .aw-item .aw-eyebrow{font-size:11px}
+  #lessonBook .aw-item small{font-size:12px}
+  .aw-extras,.aw-tools{gap:6px}
+  .aw-extras button{padding:8px 5px;font-size:12px}
+  .aw-light,.aw-dark,.aw-gold{padding:8px 10px;font-size:13px}
+  .aw-stage .aw-line{margin-bottom:10px}
+  .aw-stage .aw-adjust{margin-top:10px}
+  .aw-panel{gap:9px}
+  .aw-choice{font-size:13px;padding:9px}
+  .aw-count{font-size:10px;padding:2px 3px}
+}
+@media(max-height:605px){.aw-stage{position:static;align-self:stretch}}

@@ -1,0 +1,42 @@
+.hero, main { -webkit-user-select: text; user-select: text }
+button.reading-ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .48em;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin: .62rem 0 0 auto;
+  padding: .44em 1em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffdf7;
+  color: var(--forest);
+  font: 700 .84rem/1.45 var(--sans);
+  letter-spacing: -.02em;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button.reading-ask::before { content: "✦"; font-size: 1.18em; line-height: 1 }
+button.reading-ask:not(:disabled):hover { filter: none; border-color: currentColor }
+.lab .reading-ask { color: var(--brass); background: #12182e; border-color: #efbe7b8c }
+button.reading-selection {
+  position: fixed;
+  z-index: 10;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  margin: 0;
+  max-width: calc(100vw - 24px);
+  min-height: 44px;
+  background: #1a1e38;
+  color: #ffda96;
+  border-color: #e6bc78;
+  box-shadow: 0 4px 18px #15112640;
+}
+button.reading-selection.reading-top {
+  top: max(12px, env(safe-area-inset-top));
+  bottom: auto;
+}
+button.reading-ask[hidden] { display: none !important }
+@media print { button.reading-ask { display: none !important } }
