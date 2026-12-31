@@ -46,3 +46,23 @@ test('Clipboard denial selects full Markdown and reading cannot include a draft'
  assert.ok(preview.selected&&preview.focused);
  assert.deepEqual(preview.range,[0,preview.value.length]);
 });
+test('New course sections can define a contextual question without a custom experiment or an external service',()=>{
+ const seen=[];
+ const node=()=>({children:[],dataset:{},classList:{add(){}},setAttribute(){},addEventListener(){},closest(){return null},
+  append(child){this.children.push(child)}});
+ const chapter=node();chapter.dataset.ask='후보에 가운데 등불도 포함해야 하나요?';
+ chapter.cloneNode=()=>({
+  textContent:'공개 문단과 입력값',
+  querySelector(){return {textContent:'등불 찾기'}},
+  querySelectorAll(selector){
+   return selector.includes('textarea')&&selector.includes('[data-private]')?[{remove:()=>{this.textContent='공개 문단'}}]:[];
+  }
+ });
+ const document={body:node(),title:'이진 탐색',createElement:node,querySelector:()=>null,
+  querySelectorAll:sel=>sel==='[data-ask]'?[chapter]:[],addEventListener(){}};
+ const window={cafeAsk:{open:q=>seen.push(q)},getSelection:()=>null};window.parent=window;
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../docs/materials/reading-ask.js'),'utf8'),{document,window});
+ assert.equal(seen.length,0);chapter.children[0].onclick();
+ assert.equal(seen[0].question,chapter.dataset.ask);
+ assert.equal(seen[0].content,'공개 문단');assert.equal(seen[0].context,'등불 찾기');
+});

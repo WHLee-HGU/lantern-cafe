@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>처음으로 켜진 등불 찾기</title>
+  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="../ask.css">
+  <link rel="stylesheet" href="reading-ask.css">
+  <script defer src="../ask.js"></script>
+  <script defer src="reading-ask.js"></script>
+</head>
+<body>
+  <header class="hero"><p>알고리즘 월드 · 이진 탐색</p><h1>처음으로 켜진 등불 찾기</h1></header>
+  <main>
+    <section class="intro" data-ask="가운데 등불이 켜졌다면 왼쪽과 오른쪽 중 어디를 더 확인해야 할까요?">
+      <h2>계단 위의 등불</h2>
+      <p>등불 7개에 왼쪽부터 1번에서 7번까지 번호를 붙였습니다. 어느 지점부터는 모두 켜져 있고 그 앞은 전부 꺼져 있습니다. 한 번에 등불 하나만 확인할 수 있어요.</p>
+      <p>먼저 4번을 확인했더니 켜져 있습니다. 켜진 첫 등불의 후보는 몇 번부터 몇 번까지일까요?</p>
+    </section>
+    <article data-ask="꺼진 등불을 확인한 경우와 켜진 등불을 확인한 경우에 후보 구간을 서로 다르게 줄이는 이유가 뭔가요?">
+      <h2>후보를 남기는 규칙</h2>
+      <p>가운데 등불이 꺼져 있다면 그 등불까지 후보에서 뺄 수 있어요. 켜져 있다면 그 등불 자체가 첫 등불일 수 있어요. 등불이 하나라도 켜져 있다는 조건에서 이 차이가 중요합니다.</p>
+      <p>후보가 두 개 남았습니다. 둘 중 어느 곳을 먼저 확인하면 한 번의 관찰로 답을 고를 수 있을까요?</p>
+    </article>
+  </main>
+</body>
+</html>

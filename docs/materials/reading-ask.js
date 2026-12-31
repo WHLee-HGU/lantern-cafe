@@ -68,7 +68,8 @@
       prompt: '경로를 거꾸로 따라가면 허용된 이동 방향이 바뀌어요. 어느 변환을 더 적용해야 같은 개수의 경로를 짝지을 수 있을까요? 답을 내기 전에 첫 힌트만 주세요.'
     }
   };
-  const lesson = lessons[unit];
+  const custom = [...document.querySelectorAll('[data-ask]')];
+  const lesson = custom.length ? {state:()=>[]} : lessons[unit];
   if (!lesson) return;
   const main = document.querySelector('main');
   const hero = document.querySelector('.hero');
@@ -107,31 +108,48 @@
     else nodes.at(-1).after(button);
     return part;
   }
-  const intro = main.querySelector('.intro');
-  owner.set(hero, chapter('시작 질문',[intro],lesson.intro,intro));
-  const lab = main.querySelector('.lab');
-  chapter(lab.querySelector('h2').textContent,[lab],lesson.experiment,lab,lesson.lab);
-  const article = main.querySelector('article');
-  const paragraphs = [...article.children];
-  let concept = 0;
-  for (let i=0; i<paragraphs.length; i++) {
-    const node = paragraphs[i];
-    if (node.tagName === 'H2') {
-      const nodes = [node];
-      while (paragraphs[i+1] && !['H2','DETAILS'].includes(paragraphs[i+1].tagName))
-        nodes.push(paragraphs[++i]);
-      chapter(node.textContent,nodes,lesson.concepts[concept++],null,nodes.slice(1).map(n=>clean(n.textContent)).join('\n'));
-    } else if (node.tagName === 'DETAILS') {
-      chapter(node.querySelector('summary').textContent,[node],lesson.details,node,clean(node.querySelector('p').textContent));
+  const excluded = 'input, textarea, select, option, button, dialog, [contenteditable], script, style, [hidden], [data-private]';
+  if (custom.length) {
+    // New reading pages can opt in with a single data-ask section.
+    for (const section of custom) {
+      if (section.closest(excluded)) continue;
+      const safe = section.cloneNode(true);
+      safe.querySelectorAll(excluded).forEach(el=>el.remove());
+      const heading = clean(safe.querySelector('h1,h2,h3,h4')?.textContent || document.title);
+      safe.querySelectorAll('p,li,pre,h1,h2,h3,h4').forEach(el=>el.append('\n'));
+      const content = safe.textContent.trim();
+      if (!content) continue;
+      const question = section.dataset.ask || '이 부분에서 가장 먼저 이해해야 할 개념을 작은 예로 알려 주세요.';
+      chapter(heading,[section],question,section,content);
     }
+    if (!sections.length) return;
+  } else builtins();
+  function builtins(){
+    const intro = main.querySelector('.intro');
+    owner.set(hero, chapter('시작 질문',[intro],lesson.intro,intro));
+    const lab = main.querySelector('.lab');
+    chapter(lab.querySelector('h2').textContent,[lab],lesson.experiment,lab,lesson.lab);
+    const article = main.querySelector('article');
+    const paragraphs = [...article.children];
+    let concept = 0;
+    for (let i=0; i<paragraphs.length; i++) {
+      const node = paragraphs[i];
+      if (node.tagName === 'H2') {
+        const nodes = [node];
+        while (paragraphs[i+1] && !['H2','DETAILS'].includes(paragraphs[i+1].tagName))
+          nodes.push(paragraphs[++i]);
+        chapter(node.textContent,nodes,lesson.concepts[concept++],null,nodes.slice(1).map(n=>clean(n.textContent)).join('\n'));
+      } else if (node.tagName === 'DETAILS') {
+        chapter(node.querySelector('summary').textContent,[node],lesson.details,node,clean(node.querySelector('p').textContent));
+      }
+    }
+    const prompt = main.querySelector('.prompt');
+    chapter(prompt.querySelector('strong').textContent,[prompt],lesson.prompt,prompt,
+      clean(prompt.lastChild.textContent));
   }
-  const prompt = main.querySelector('.prompt');
-  chapter(prompt.querySelector('strong').textContent,[prompt],lesson.prompt,prompt,
-    clean(prompt.lastChild.textContent));
 
   // Ignore any selection in a dialog, editor or other user-editable control.
   // Preserve browser-selected text verbatim if it contains no UI controls.
-  const excluded = 'input, textarea, select, option, button, dialog, [contenteditable], script, style';
   function selection() {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount !== 1 || sel.isCollapsed) return null;
@@ -172,10 +190,11 @@
       question = (quote.length<=65 ? '“'+quote+'”의 뜻을' : '선택한 대목을') +
         ' 이 실험에 맞춰 쉽게 풀어 주세요. ' + question;
     }
+    const values=lesson.state();
     const payload = {
       title:document.title+' · '+part.heading, unit, kind:'HTML 자료',
       content:passage || part.content,
-      context:[part.heading,passage ? part.content : '', '현재 실험',...lesson.state()].filter(Boolean).join('\n'),
+      context:[part.heading,passage ? part.content : '', values.length?'현재 실험':'',...values].filter(Boolean).join('\n'),
       question
     };
     if (embedded && /^https?:$/.test(location.protocol)) {
