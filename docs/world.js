@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {tables,seats,blocks,buildPavilion,halls,hallFor} from './pavilion.js';
-export {hallFor} from './pavilion.js';
-import {islandBlocks,buildArchipelago} from './archipelago.js';
-import {buildWhale} from './leviathan.js';
+import {tables,seats,blocks,buildPavilion,halls,hallFor} from './pavilion.js?v=paper1';
+export {hallFor};
+import {islandBlocks,buildArchipelago} from './archipelago.js?v=paper1';
+import {buildWhale} from './leviathan.js?v=paper1';
 import {buildNight} from './night.js';
 import {createTrails,lessonProps} from './trails.js';
 
@@ -15,18 +15,30 @@ const landing=hall=>({x:halls[hall].x,z:halls[hall].z+2.3*halls[hall].sign});
 const paintedHall=p=>Number.isInteger(p.hall)&&halls[p.hall]?p.hall:0;
 const $=id=>document.getElementById(id);
 const approach=id=>{const s=positions.get(id);return {x:s.ax,z:s.az}};
+// A soft contact shadow keeps the edge of each drawn character legible on
+// pale paper. All players reuse the same tiny texture and material.
+function paperShadow(){
+ const size=64,bytes=new Uint8Array(size*size*4).fill(255);
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const d=Math.hypot(i+.5-size/2,j+.5-size/2)*2/size;
+  bytes[(i+j*size)*4+3]=Math.round(255*(1-T.MathUtils.smoothstep(d,.2,.99)));
+ }
+ const map=new T.DataTexture(bytes,size,size);
+ map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
+ return new T.MeshBasicMaterial({map,color:0x27172d,opacity:.53,transparent:true,depthWrite:false});
+}
 
 export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback,extraIslands=[],buildIsles}){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.075,280);
  scene.background=new T.Color(0x262646);
  scene.fog=new T.FogExp2(0x64619b,.014);
- const ambient=new T.HemisphereLight(0xfff2e0,0xb28fc9,1.65);
- const moon=new T.DirectionalLight(0xd9e4ff,1.8);moon.position.set(7,15,-8);
+ const ambient=new T.HemisphereLight(0xfff2e6,0xc3a6cb,1.82);
+ const moon=new T.DirectionalLight(0xdce4ff,1.38);moon.position.set(7,15,-8);
  scene.add(ambient,moon);
- const localLights=[];
+ const localLights=[],lampPower=18;
  for(const x of [-4.6,4.6]){
-  const light=new T.PointLight(0xffa351,32,12,2);
+  const light=new T.PointLight(0xffbd86,lampPower,12,2);
   light.position.set(x,3.5,-2.25);scene.add(light);localLights.push(light);
  }
  const trails=createTrails(tables,seats,blocks,islandBlocks,extraIslands);
@@ -40,7 +52,7 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback,ex
  dots.count=0;dots.frustumCulled=false;scene.add(dots);
  const dot=new T.Object3D();dot.rotation.x=-Math.PI/2;
  const geo=new T.PlaneGeometry(1,1),disc=new T.CircleGeometry(1,32);
- const contact=new T.MeshBasicMaterial({color:0x190d25,opacity:.42,transparent:true,depthWrite:false});
+ const contact=paperShadow();
  const players=new T.Group();scene.add(players);
  let width=1,height=1,clock=0,heading=0,tilt=.29,zoom=6,actualZoom=6;
  let path=[],activeSite=1,frameMs=16,quality=1,target=new T.Vector3(0,1.36,2.3);
@@ -123,7 +135,7 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback,ex
   const material=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,alphaTest:.12,depthWrite:false});
   const cutout=new T.Mesh(geo,material);
   const shadow=new T.Mesh(disc,contact);
-  shadow.rotation.x=-Math.PI/2;shadow.scale.set(.49,.29,1);
+  shadow.rotation.x=-Math.PI/2;shadow.scale.set(.64,.38,1);
   cutout.visible=false;players.add(cutout,shadow);
   const v=position(p);
   const token={cutout,shadow,x:v.x,z:v.z,step:0,dir:p.dir,asset:null,seat:p.seat};
@@ -233,8 +245,8 @@ export function createWorld({canvas,chairs,walk,announce,nav,reduced,fallback,ex
   const h=halls[currentHall];
   for(const [i,light] of localLights.entries()){
    light.position.set(h.x+(i?4.6:-4.6),3.5,h.z-2.25*h.sign);
-   light.color.setHex(h.sign>0?0xffa351:0x74deff);
-   light.intensity=32*clamp((15-distance(p,h))*.2,0,1);
+   light.color.setHex(h.sign>0?0xffbd86:0xa4d9fb);
+   light.intensity=lampPower*clamp((15-distance(p,h))*.2,0,1);
   }
   if(!reduced.matches)clock+=dt;
   pavilion(clock,p);

@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {paper} from './paper.js';
 
 // Seats stay in the central café. These six grounded plinths occupy the outer islands.
 export const islandBlocks = [
@@ -41,15 +42,14 @@ function palette(random) {
   });
   const stone = texture((u, v) => [217 + 16 * sin(45 * u + 3 * cos(30 * v)) + random() * 32 - 84 * random() ** 9]);
   stone.repeat.set(5, 5);
-  const lit = opts => new T.MeshLambertMaterial(opts);
   const unlit = opts => new T.MeshBasicMaterial({ toneMapped: false, ...opts });
   return {
-    rock: lit({ flatShading: true }), wood: lit({ map: grain }),
-    stone: lit({ map: stone }), paint: lit({}),
-    alloy: new T.MeshStandardMaterial({ metalness: .25, roughness: .37, emissive: 0x281208 }),
+    rock: paper({ flatShading: true, lift: .085 }), wood: paper({ map: grain, depth: .78 }),
+    stone: paper({ map: stone, depth: .72 }), paint: paper(),
+    alloy: paper({ lift: .08, emissive: 0x221309 }),
     line: unlit({ side: T.DoubleSide }), glow: unlit({}),
     shade: unlit({ map: falloff, transparent: true, depthWrite: false, opacity: .68 }),
-    pool: unlit({ map: falloff, transparent: true, depthWrite: false, opacity: .55, blending: T.AdditiveBlending }),
+    pool: unlit({ map: falloff, transparent: true, depthWrite: false, opacity: .34, blending: T.AdditiveBlending }),
   };
 }
 
@@ -191,7 +191,7 @@ export function buildArchipelago(scene) {
   };
   const b = batch(root, mat, shapes);
   const { add, rod, disk, ring, bead, wash } = b;
-  const stone = painter(root, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 'Basalt strata');
+  const stone = painter(root, paper({ vertexColors: true, side: T.DoubleSide, lift: .08 }), 'Basalt strata');
   const decor = painter(root, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 'Inlay and flowers');
   const petalMat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   petalMat.onBeforeCompile = shader => {

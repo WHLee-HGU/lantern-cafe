@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {paper} from './paper.js';
 
 // A humpback made from cross sections. Local +X points at the rostrum, +Y at
 // the back. A single spine carries the skin, dorsal fin, flukes and starmap.
@@ -22,8 +23,8 @@ export function buildWhale(scene) {
   }
   whale.updateMatrixWorld(true);
   const skeleton = new T.Skeleton(spine);
-  const skin = new T.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.77, metalness: 0.06, emissive: 0x091132
+  const skin = paper({
+    vertexColors: true, lift: .075, scale: .17, emissive: 0x091132
   });
   const ink = new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide, toneMapped: false});
   const halo = new T.MeshBasicMaterial({

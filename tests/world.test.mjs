@@ -92,6 +92,14 @@ test('real 3D scene, walking, orbit, approach, and sit with a stubbed GPU and ca
  draw();
  assert.equal(p.tag.hidden,false);
  assert.equal(ticks,1);
+ const materials=new Set();
+ globalThis.rendered.traverse(o=>{
+  if(o.material)for(const m of [o.material].flat())materials.add(m);
+ });
+ const paint=[...materials].filter(m=>m.isMeshLambertMaterial);
+ assert.ok(paint.length>0&&paint.every(m=>m.name==='Pastel on paper'));
+ assert.ok(![...materials].some(m=>m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshPhysicalMaterial));
+ assert.ok([...materials].some(m=>m.isMeshBasicMaterial&&m.map?.image===p.sprite.pic));
  const isles=globalThis.rendered.getObjectByName('네 개의 학습 섬');
  assert.ok(isles.children.length>8&&isles.children.length<35);
  isles.traverse(mesh=>{if(mesh.instanceMatrix)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))});

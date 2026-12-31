@@ -1,10 +1,11 @@
 import * as T from './vendor/three.module.min.js';
+import {paper} from './paper.js';
 
 const TAU=Math.PI*2, {sin,cos}=Math;
-const gold=0xdba156, bronze=0x9e5731, wood=0x793e2a, ink=0x27213e, cream=0xffe6b7;
+const gold=0xe0ad74, bronze=0xac6a50, wood=0x885242, ink=0x302941, cream=0xfbe4bd;
 const styles={
- routes:[0x54f1f7,0x265b68], wall:[0xffbe83,0x8a4139],
- merge:[0xffdf64,0x165e65], dp:[0xb9acff,0x39276d]
+ routes:[0x93dedd,0x366774], wall:[0xf6bb93,0x99544b],
+ merge:[0xf8d68b,0x316769], dp:[0xc4b8f2,0x4e4078]
 };
 const sides=[-1,1], V=(x,y,z)=>new T.Vector3(x,y,z);
 
@@ -56,7 +57,7 @@ export function buildIsles(scene,islands){
  const root=new T.Group();root.name='네 개의 학습 섬';scene.add(root);
  let seed=391523;
  const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
- const normal=new T.MeshStandardMaterial({roughness:.59,metalness:.12});
+ const normal=paper({lift:.105});
  const shine=new T.MeshBasicMaterial({toneMapped:false});
  const cube=new T.BoxGeometry(),post=new T.CylinderGeometry(1,1,1,8);
  const cliff=new T.CylinderGeometry(1,.7,1,16);

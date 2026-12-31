@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import {paper} from './paper.js';
 
 // World coordinates in metres. The four tables follow the order of the
 // bookshelves, the window, the big table, and the upholstered bench.
@@ -43,10 +44,10 @@ export const blocks = halls.flatMap(h=>localBlocks.map(([l,t,r,b])=>[
   l+h.x,h.z+(h.sign===1?t:-b),r+h.x,h.z+(h.sign===1?b:-t)
 ]));
 const PI = Math.PI, TAU = PI*2, {sin,cos} = Math;
-const oak = 0x91482a, cedar = 0xb26436, walnut = 0x552535, dark = 0x321926;
-const bronze = 0x9b512a, brass = 0xe29a43, gold = 0xffcf76, cream = 0xffdfad;
-const teal = 0x126366, wine = 0xa63839, blue = 0x2d426a, pine = 0x315e4d;
-const bindings = [wine,0x69334c,0x9b4424,blue,0x29556c,teal,pine,0x9c6b32,0x57385a];
+const oak = 0x985e48, cedar = 0xc4815a, walnut = 0x573342, dark = 0x352032;
+const bronze = 0x985941, brass = 0xd39558, gold = 0xf1c680, cream = 0xffe2bb;
+const teal = 0x377979, wine = 0xb35354, blue = 0x40567a, pine = 0x406e5e;
+const bindings = [wine,0x874761,0xb75c3e,blue,0x3e6a79,teal,pine,0xb88044,0x755172];
 const sides = [-1,1];
 
 function texture(w,h,draw) {
@@ -59,12 +60,14 @@ function texture(w,h,draw) {
   return tex;
 }
 
-// Board grain, gilded marquetry, woven rugs and contact shadows share a single
+// Paper grain, compass, cutout rugs and contact shadows share a single
 // floor atlas. Deck world coordinates run from its top left (-10,-8).
 function parquet(random,star) {
   return texture(2048,1638,(c,w,h) => {
     c.scale(w/20,h/16); c.translate(10,8);
-    c.fillStyle='#361c25'; c.fillRect(-10,-8,20,16);
+    const seam=star?'#78698c':'#9d6e5b', paper=star?'#e7ddec':'#f3ddbc';
+    const ink=star?'#544d72':'#70504a', shadow=star?'#342c48':'#462b33';
+    c.fillStyle=seam; c.fillRect(-10,-8,20,16);
     function stroke(color,width) { c.strokeStyle=color; c.lineWidth=width; c.stroke(); }
     function ring(r,color,width) {
       c.beginPath(); c.arc(0,0,r,0,TAU); stroke(color,width);
@@ -75,93 +78,118 @@ function parquet(random,star) {
     function haze(x,z,rx,rz,color) {
       c.save(); c.translate(x,z); c.scale(rx,rz);
       const g=c.createRadialGradient(0,0,0,0,0,1);
-      g.addColorStop(0,color); g.addColorStop(1,'rgba(34,11,8,0)');
+      g.addColorStop(0,color); g.addColorStop(1,color.slice(0,7)+'00');
       c.fillStyle=g; c.fillRect(-1,-1,2,2); c.restore();
     }
+    // Wide strips of apricot or lavender paper. Five wandering strokes use
+    // the same draws per board as before, keeping the seeded room intact.
     for(let row=0;row<32;row++) {
       const z=row*.5-8;
       for(let x=-10-random()*3.7;x<10;) {
         const length=3+random()*2.45;
-        const tone=27+random()*10;
+        const tone=(star?53:57)+random()*7;
         const grain=c.createLinearGradient(0,z,0,z+.5);
-        const hue=star?231:24;
-        grain.addColorStop(0,'hsl('+hue+',47%,'+(tone+12)+'%)');
-        grain.addColorStop(.07,'hsl('+hue+',48%,'+(tone+3)+'%)');
-        grain.addColorStop(.76,'hsl('+(hue-4)+',51%,'+tone+'%)');
-        grain.addColorStop(1,'hsl('+(hue-8)+',43%,'+(tone-6)+'%)');
-        c.fillStyle=grain; c.fillRect(x+.007,z+.007,length-.014,.486);
-        for(let j=0;j<15;j++){
-          const v=z+.068+random()*.36, start=x+random()*length*.51;
-          const len=(length+x-start)*(.23+random()*.75);
+        const hue=star?247:23, sat=star?24:46;
+        grain.addColorStop(0,'hsl('+hue+','+sat+'%,'+(tone+2)+'%)');
+        grain.addColorStop(1,'hsl('+(hue-3)+','+sat+'%,'+(tone-1)+'%)');
+        c.fillStyle=grain; c.fillRect(x+.006,z+.006,length-.012,.488);
+        for(let j=0;j<5;j++) {
+          const v=z+.062+(j+random()*.55)*.083;
+          const start=x+.06+random()*length*.35;
+          const step=(x+length-start-.06)*(.35+random()*.65)/5;
           c.beginPath(); c.moveTo(start,v);
-          c.bezierCurveTo(start+len*.34,v+random()*.075-.04,start+len*.67,v+random()*.09-.045,start+len,v);
-          stroke(j%3?'#491c1f33':'#ffc07c33',.005+random()*.008);
+          for(let k=0;k<5;k++) {
+            c.quadraticCurveTo(start+(k+.24+random()*.52)*step,v+(random()-.5)*.065,
+              start+(k+1)*step,v+(random()-.5)*.037);
+          }
+          stroke(j%2?ink+'28':paper+'3c',j%2?.013:.022);
         }
         if(random()<.5) {
           const u=x+random()*(length-1)+.5;
-          for(let i=1;i<5;i++){
-            c.beginPath(); c.ellipse(u,z+.26,.086*i,.018*i,0,0,TAU);
-            stroke('#602a1e44',.009);
-          }
-        }
-        c.fillStyle='#4f2c29';
-        for(const v of [.11,.39]){
-          c.beginPath(); c.arc(x+.074,z+v,.016,0,TAU); c.fill();
+          c.beginPath(); c.ellipse(u,z+.26,.14,.029,0,0,TAU);
+          stroke(ink+'21',.012);
         }
         x+=length;
       }
     }
-    haze(0,-7.5,12,5,'#20164480');
-    for (const side of sides) {
-      haze(side*9.6,0,2,9,'#37111fa8');
-      for(const z of [-2.4,2.4]) haze(9.35*side,z,2.9,3,'#ffad425e');
+    haze(0,-7.5,13,6,shadow+'79');
+    for(const side of sides){
+      haze(side*9.6,0,3.2,9,shadow+'83');
+      for (const z of [-2.23,2.36]) haze(side*8.7,z,2.7,3.4,star?'#b3ddf64f':'#ffd08f60');
+    }
+
+    // Each rug stacks a scalloped cutout, a paper border and a field of
+    // folded petals. The lower layers peek out on the shadow side.
+    const rugs=star?['#567997','#a06882','#766291','#518589']:
+                    ['#b36254','#46817c','#b57846','#546f87'];
+    function scallop(r,n,color) {
+      c.beginPath(); c.moveTo(r,0);
+      for(let i=1;i<=n;i++) {
+        const a=i*TAU/n, mid=a-PI/n;
+        c.quadraticCurveTo((r+.13)*cos(mid),(r+.13)*sin(mid),r*cos(a),r*sin(a));
+      }
+      c.closePath(); c.fillStyle=color; c.fill();
     }
     for(const [i,t] of localTables.entries()) {
-      const r=t.r+1.03;
+      const r=t.r+1.03, count=[24,20,28,24][i];
       c.save(); c.translate(t.x,t.z);
-      disc(r+.04,'#321423bd');
-      disc(r,star?(i%2?'#69346a':'#165968'):(i%2?'#315456':'#842e34'));
-      ring(r-.085,'#e1ac67',.025); ring(r-.19,'#eca75e',.037);
-      ring(r-.29,'#efa96b',.012); ring(r-.5,'#ecb06c',.022);
-      for(let j=0;j<64;j++) {
-        c.rotate(TAU/64);
-        c.beginPath(); c.moveTo(0,r-.255); c.lineTo(.061,r-.394);
-        c.lineTo(0,r-.477); c.lineTo(-.061,r-.394); c.closePath();
-        c.fillStyle=j%2?'#e0a15da4':'#f9d8896b'; c.fill();
+      c.save(); c.translate(-.022,.05); scallop(r,count,shadow+'55'); c.restore();
+      scallop(r,count,rugs[i]); disc(r-.04,paper); disc(r-.105,rugs[i]);
+      ring(r-.14,ink+'62',.024); ring(r-.51,paper+'9a',.022);
+      for(let j=0;j<count;j++) {
+        c.rotate(TAU/count);
+        for(const side of sides) {
+          c.beginPath(); c.moveTo(0,r-.46);
+          c.quadraticCurveTo(.19*side,r-.34,0,r-.19);
+          c.closePath(); c.fillStyle=side<0?paper+'bf':paper+'6b'; c.fill();
+        }
+        c.save(); c.rotate(PI/count); c.translate(0,r-.34);
+        disc(.041,paper+'be'); c.restore();
       }
       c.restore();
-      haze(t.x,t.z,3.2,3.2,star?'#58e3f8aa':'#ffac43aa');
-      haze(t.x,t.z,t.r*1.45,t.r*1.44,'#190e20ee');
-      haze(t.x,t.z,.82,.82,'#150816f5');
+      haze(t.x,t.z-.23,3.5,3.5,star?'#bbdcf64f':'#ffca7f66');
+      haze(t.x-.09,t.z+.18,t.r*1.48,t.r*1.37,shadow+'ae');
+      haze(t.x,t.z,.86,.85,shadow+'dc');
     }
-    for(const s of localSeats) haze(s.x,s.z,.81,.67,'#1d0a17e8');
-    for(const [x,z,rx,rz] of [[-8.2,-4.4,1.7,3.7],[-8.94,4.4,1.8,3.6],[8.87,4.3,1.65,3.2],[8.2,-6.28,2.6,1.95]])
-      haze(x,z,rx,rz,'#210d19ed');
-    // Eight winds, compass ticks and the two eccentric orbits.
-    const foil=star?'#b5f6ff':'#f7c174';
-    disc(1.86,'#23192ba8'); disc(1.69,'#0d505777');
-    for(const r of [1.61,1.69,1.855,1.905,.47,.506]) ring(r,foil,r===1.855?.04:.019);
+    for(const s of localSeats.slice(0,8)) {
+      const t=localTables[s.id.charCodeAt(0)-97];
+      haze(s.x-.05,s.z+.06,.74,.65,shadow+'a6');
+      c.save(); c.translate(s.x,s.z); c.rotate(Math.atan2(s.x-t.x,s.z-t.z));
+      for(const dx of sides) for(const dz of sides)
+        haze(dx*.305,dz*.297,.16,.14,shadow+'a4');
+      c.restore();
+    }
+    for(const [x,z,rx,rz] of [[4.62,5.42,1.78,.82],[-8.2,-4.4,1.7,3.7],[-8.94,4.4,1.8,3.6],
+      [8.87,4.3,1.65,3.2],[8.2,-6.28,2.6,1.95]])
+      haze(x,z,rx,rz,shadow+'c9');
+
+    // Eight folded winds, compass ticks and the two eccentric orbits.
+    const face=star?'#54587e':'#426e70', fold=star?'#aaa8ce':'#d9a172';
+    c.save(); c.translate(-.025,.055); disc(1.89,shadow+'58'); c.restore();
+    disc(1.89,face); disc(1.71,ink+'3b');
+    for(const r of [1.61,1.69,1.855,.47]) ring(r,paper+'bf',r===1.855?.04:.023);
     for(let i=0;i<96;i++) {
       c.rotate(TAU/96);
       c.beginPath(); c.moveTo(0,1.82); c.lineTo(0,i%4?1.772:1.714);
-      stroke(foil,i%4?.012:.024);
+      stroke(paper+'d6',i%4?.016:.032);
     }
     for(let i=0;i<8;i++) {
       c.rotate(PI/4);
       for(const side of sides) {
         c.beginPath(); c.moveTo(0,0); c.lineTo(.197*side,.38);
         c.lineTo(0,i%2?1.77:1.18); c.closePath();
-        c.fillStyle=side<0?'#d58940':'#ffdb8f'; c.fill();
+        c.fillStyle=side<0?fold:paper; c.fill();
       }
-      c.save(); c.translate(0,1.88); disc(.082,foil); disc(.042,'#743728'); c.restore();
+      c.save(); c.translate(0,1.88); disc(.082,paper); disc(.042,face); c.restore();
     }
-    disc(.185,'#54212c'); ring(.175,foil,.035); disc(.091,'#f7cf82');
+    disc(.185,face); ring(.175,paper,.035); disc(.091,fold);
     for(const s of sides) {
       c.beginPath(); c.ellipse(0,0,3.18,1.70,s*.53,0,TAU);
-      stroke('#f2be778c',.014);
-      c.save(); c.rotate(s*.53); c.translate(3.18*s,0); disc(.075,foil); c.restore();
+      stroke(ink+'44',.05); stroke(paper+'b8',.024);
+      c.save(); c.rotate(s*.53); c.translate(3.18*s,0);
+      disc(.103,face); disc(.067,paper); c.restore();
     }
-    c.lineWidth=.025; c.strokeStyle=foil;
+    c.lineWidth=.033; c.strokeStyle=paper+'a6';
     c.strokeRect(-9.76,-7.76,19.52,15.52);
   });
 }
@@ -171,13 +199,14 @@ function buildHall(star) {
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const root=new T.Group();
   root.name=star?'별빛 카페':'등불 카페';
-  const palette=new Map([[oak,0x454578],[cedar,0x847299],[walnut,0x212241],
-    [bronze,0x63516d],[brass,0xd29c69],[gold,0xffd896],[wine,0x823b6f],
-    [teal,0x16657e],[0xffec9b,0x92faff],[0xffefad,0xc2f7ff],[0xa85d33,0x3c5078]]);
-  const std=(roughness,metalness)=>new T.MeshStandardMaterial({roughness,metalness});
-  const wood=std(.57,.04), metal=std(.33,.44), velvet=std(.92,.01);
+  const palette=new Map([[oak,0x555883],[cedar,0x92809e],[walnut,0x302e50],
+    [bronze,0x705d7b],[brass,0xcf9f7b],[gold,0xf1d59f],[wine,0x99587e],
+    [teal,0x39798b],[0xffec9b,0xb7ecf2],[0xffefad,0xd0f3fc],[0xa85d33,0x51678a]]);
+  // The frames are cut from ochre paper, even on the little metal fittings.
+  const wood=paper(), metal=paper({lift:.08,depth:.76,scale:.46}),
+    velvet=paper({lift:.14,depth:1.18,scale:.34});
   const lit=new T.MeshBasicMaterial({toneMapped:false});
-  const glass=new T.MeshBasicMaterial({color:0x7faee8,transparent:true,opacity:.072,depthWrite:false,side:T.DoubleSide});
+  const glass=new T.MeshBasicMaterial({color:0xbac5e2,transparent:true,opacity:.042,depthWrite:false,side:T.DoubleSide});
   const plane=new T.PlaneGeometry(), cube=new T.BoxGeometry();
   const bulb=new T.SphereGeometry(1,12,8), leaf=new T.SphereGeometry(1,7,5);
   const cylinder=new T.CylinderGeometry(1,1,1,24);
@@ -214,8 +243,8 @@ function buildHall(star) {
   const glows=[];
   const halo=texture(128,128,c=>{
     const g=c.createRadialGradient(64,64,0,64,64,64);
-    g.addColorStop(0,star?'#ebffffed':'rgba(255,245,189,.94)'); g.addColorStop(.13,star?'#79edff88':'rgba(255,190,77,.55)');
-    g.addColorStop(.39,star?'#669eff39':'rgba(255,129,29,.22)'); g.addColorStop(1,'rgba(255,98,21,0)');
+    g.addColorStop(0,star?'#d4efffb0':'#ffe4b6ad'); g.addColorStop(.17,star?'#9adcf961':'#ffc58b61');
+    g.addColorStop(.47,star?'#92acdf20':'#ffaa6624'); g.addColorStop(1,star?'#92acdf00':'#ffaa6600');
     c.fillStyle=g; c.fillRect(0,0,128,128);
   });
   function shine(x,y,z,size,strength=.65) {
@@ -225,8 +254,8 @@ function buildHall(star) {
     sprite.scale.set(size,size,1); root.add(sprite);
     glows.push({sprite,strength,phase:random()*TAU,size});
   }
-  const floor=new T.Mesh(new T.PlaneGeometry(20,16),new T.MeshStandardMaterial({
-    map:parquet(random,star),roughness:.69,metalness:.04
+  const floor=new T.Mesh(new T.PlaneGeometry(20,16),paper({
+    map:parquet(random,star),lift:.041,depth:.96,scale:.32
   }));
   floor.rotation.x=-PI/2; floor.receiveShadow=true; root.add(floor);
   box(0,-.25,0,20,.49,16,walnut);
@@ -565,7 +594,7 @@ function buildHall(star) {
     batch.receiveShadow = mat===wood || mat===velvet;
     root.add(batch);
   }
-  const simple=new T.MeshLambertMaterial();
+  const simple=paper({depth:.55});
   for(const [geo,mat,items] of [[cube,simple,shell],[new T.CylinderGeometry(1,1,1,7),simple,round],
                                [new T.SphereGeometry(1,7,5),lit,fire]]){
     const batch=new T.InstancedMesh(geo,mat,items.length);
@@ -591,7 +620,7 @@ function buildHall(star) {
 function promenade(scene){
   const root=new T.Group();root.name='별의 회랑';scene.add(root);
   const cube=new T.BoxGeometry(), rod=new T.CylinderGeometry(1,1,1,7), gem=new T.OctahedronGeometry(1);
-  const matte=new T.MeshStandardMaterial({roughness:.53,metalness:.18});
+  const matte=paper({scale:.34});
   const lit=new T.MeshBasicMaterial({toneMapped:false});
   const groups=new Map(), pose=new T.Object3D(), up=new T.Vector3(0,1,0);
   const amber=0xffcd72,ice=0x96f2ff,ink=0x30223b;
@@ -706,7 +735,7 @@ function promenade(scene){
   // A kinetic brass orrery over the shared crossing, safely above head height.
   const crown=new T.Group();crown.position.set(0,5.34,24);root.add(crown);
   const hoop=new T.TorusGeometry(1,.017,5,64);
-  const goldMat=new T.MeshStandardMaterial({color:0xffc067,metalness:.41,roughness:.35});
+  const goldMat=paper({color:0xe9b973,lift:.07});
   for(let j=0;j<3;j++){
     const ring=new T.Mesh(hoop,goldMat);ring.scale.setScalar(1.25+j*.409);
     ring.rotation.set(.38+j*.48,j*1.046,.3);crown.add(ring);

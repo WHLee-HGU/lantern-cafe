@@ -692,7 +692,7 @@ async function changeView(on){
  try{
   if(on&&!worldSession){
    $('changeView').lastChild.textContent='섬을 여는 중…';
-   const [module,art]=await Promise.all([import('./world.js'),import('./isles.js')]);
+   const [module,art]=await Promise.all([import('./world.js?v=paper1'),import('./isles.js?v=paper1')]);
    worldSession=module.createWorld({canvas:$('world'),chairs,walk,announce,nav,reduced,
     extraIslands:islands,buildIsles:scene=>art.buildIsles(scene,islands),
     fallback:()=>changeView(false)});
