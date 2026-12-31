@@ -141,6 +141,25 @@ test("hand-drawn avatars survive hibernation and are removed on leave or replace
   assert.equal(b.sent.length, count);
 });
 
+test("mixed views share the same visitor, location and study chair", async () => {
+  const f = fixture(), a = await f.join("여행자"), b = await f.join("관찰자");
+  const move = {type:"move", x:600, y:500, dir:1};
+  await f.message(a,{...move,world:{x:-31.123,z:1.2}});
+  assert.deepEqual(b.last.world,{x:-31.12,z:1.2});
+  f.wake();
+  const c = await f.join("친구");
+  assert.equal(c.last.players.find(p=>p.id===a.id).world.x,-31.12);
+  await f.message(a,{...move,world:{x:-1000,z:4}});
+  assert.equal(b.last.world,null);
+  const seat=room.seats[0];
+  await f.message(a,{...move,x:seat.ax,y:seat.ay,world:{x:-5,z:-4}});
+  await f.message(a,{type:"sit",seat:seat.id});
+  assert.equal(b.last.seat,seat.id);
+  assert.equal(c.last.world,null);
+  await f.message(a,{type:"stand",x:seat.ax,y:seat.ay,dir:1,world:{x:-5,z:-4}});
+  assert.deepEqual(b.last.world,{x:-5,z:-4});
+});
+
 test("simultaneous chair claims have one winner, stand and eviction release the seat", async () => {
   const f = fixture(), a = await f.join("A"), b = await f.join("B");
   const chair = room.seats[0];

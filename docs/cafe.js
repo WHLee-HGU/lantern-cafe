@@ -14,8 +14,11 @@ let scale=1,ox=0,oy=0,drag=null,viewWidth=0,viewHeight=0,follow=true;
 let me=null,sock,joined=false,closing=false,serverDelta=0,tries=0,retry,returnTo=null;
 const endpoint='wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev/ws';
 let roomId,inviteUrl,createdRoom=false;
+const stick=window.cafeStick||{x:0,y:0,reset(){}};
+let tour=null,worldSession=null,wantsTour=new URL(location.href).searchParams.get('view')==='3d',switching=false;
 function selectRoom(){
  const url=new URL('./',location.href);
+ if(wantsTour)url.searchParams.set('view','3d');
  if(!location.hash){
   roomId=crypto.randomUUID().replaceAll('-','');
   createdRoom=true;
@@ -51,7 +54,7 @@ function setTarget(s){
  if(goalSeat)goalSeat.btn.classList.remove('selected');
  goalSeat=s; if(s)s.btn.classList.add('selected');
 }
-function stopWalk(){path=[];setTarget(null);keys.clear();nextGoal=null}
+function stopWalk(){path=[];setTarget(null);keys.clear();nextGoal=null;tour?.cancel()}
 function send(data){
  if(sock?.readyState===WebSocket.OPEN){sock.send(JSON.stringify(data));return true}return false;
 }
@@ -83,6 +86,7 @@ function setStatus(){
   s.btn.lastChild.textContent=title;s.btn.setAttribute('aria-label',guest?s.name+' '+title:title);
  }
  $('focusBar').hidden=!me?.seat||!joined;
+ $('stick').hidden=!!me?.seat;
  if(me?.seat){$('deskName').textContent=getSeat(me.seat).name;clock()}
  if($('sheet').open&&refreshSheet)refreshSheet();
 }
@@ -101,15 +105,17 @@ function receive(m){
   for(const p of m.players)player(p);
   me=people.get(m.id);joined=true;tries=0;waiting='';stopWalk();remember(me);
   setStatus();resize(true);$('loading').hidden=true;
+  if(tour){tour.spawn(me,returnTo?.world);pushMove(true)}
   if(returnTo) {
    const r=returnTo;returnTo=null;
    if(r.seat&&!occupant(getSeat(r.seat)))goSeat(getSeat(r.seat));
-   else if(!r.seat){me.x=me.rx=r.x;me.y=me.ry=r.y;pushMove(true)}
+   else if(!r.seat&&!tour){me.x=me.rx=r.x;me.y=me.ry=r.y;pushMove(true)}
    announce('카페에 다시 연결했어요.');
   }else if(createdRoom){
    announce('새 카페를 열었어요. 오른쪽 위 초대 버튼으로 친구를 불러 보세요.',5600);
    createdRoom=false;
-  }else if(viewWidth<600)announce('빈 의자를 눌러 보세요. 화면은 좌우로 밀 수 있어요.',4400);
+  }else if(tour)announce('화면을 드래그해 둘러보세요. 위쪽 장소 이름을 누르면 걸어갑니다.',4700);
+  else if(viewWidth<600)announce('빈 의자를 눌러 보세요. 화면은 좌우로 밀 수 있어요.',4400);
   return;
  }
  if(m.type==='error'){
@@ -125,7 +131,7 @@ function receive(m){
  }else if(m.type==='leave'){unregister(m.id);setStatus()}
  else if(m.type==='move'||m.type==='state'){
   const p=people.get(m.id); if(!p)return;
-  p.x=m.x;p.y=m.y;p.dir=m.dir;
+  p.x=m.x;p.y=m.y;p.dir=m.dir;p.world=m.world||null;
   if(m.type==='state'){
    p.seat=m.seat;p.since=m.since;p.rx=p.x;p.ry=p.y;p.bounce=performance.now();p.walk=0;
    if(p===me){
@@ -149,7 +155,7 @@ function connect(){
  s.onmessage=e=>{if(s!==sock)return;const m=JSON.parse(e.data);if(m.type==='welcome')clearTimeout(start);receive(m)};
  s.onclose=()=>{
   clearTimeout(start);if(s!==sock||closing)return;
-  if(joined){returnTo={seat:me.seat,x:me.x,y:me.y};announce('연결이 끊겼어요. 다시 연결하고 있어요.',6000)}
+  if(joined){returnTo={seat:me.seat,x:me.x,y:me.y,world:me.world};announce('연결이 끊겼어요. 다시 연결하고 있어요.',6000)}
   joined=false;stopWalk();waiting='';
   for(const id of people.keys())unregister(id);me=null;setStatus();
   if(!$('loading').hidden)$('loading').lastChild.textContent=tries<2?'카페에 다시 연결하는 중…':'연결이 지연되고 있어요. 인터넷 연결을 확인해 주세요. 자동으로 다시 시도합니다.';
@@ -164,24 +170,26 @@ addEventListener('pageshow',e=>{if(e.persisted){closing=false;connect()}});
 function pushMove(force=false){
  if(!joined||me.seat)return;
  const now=performance.now();if(!force&&now-lastSent<105){dirty=true;return}
- lastSent=now;dirty=false;send({type:'move',x:Math.round(me.x*10)/10,y:Math.round(me.y*10)/10,dir:me.dir});
+ lastSent=now;dirty=false;send({type:'move',x:Math.round(me.x*10)/10,y:Math.round(me.y*10)/10,dir:me.dir,world:tour?me.world:undefined});
 }
 function stand(resume=null){
  if(!joined||waiting||!me.seat)return;
  nextGoal=resume;waiting='stand';const s=getSeat(me.seat);
- send({type:'stand',x:s.ax,y:s.ay,dir:s.ax>s.x?1:-1});
+ send({type:'stand',x:s.ax,y:s.ay,dir:s.ax>s.x?1:-1,world:tour?.approach(s.id)});
 }
 function walk(goal){
  if(!joined||waiting)return;
  if(me.seat){stand(goal);return}
  follow=true;keys.clear();$('coach').classList.add('hide');
  const s=goal.seat;setTarget(s||null);
+ if(tour){if(!tour.route(me,goal)){setTarget(null);announce('조금 더 가까운 바닥을 눌러 주세요.')}return}
  path=nav.path(me.x,me.y,s?s.ax:goal.x,s?s.ay:goal.y);
  if(!path.length&&s)arrive();
 }
 function arrive(){
  if(!goalSeat||waiting)return;
  if(occupant(goalSeat)){announce('이미 누군가 앉아 있어요.');setTarget(null);return}
+ if(tour){me.x=goalSeat.ax;me.y=goalSeat.ay}
  pushMove(true);waiting='sit';send({type:'sit',seat:goalSeat.id});
 }
 function goSeat(s){
@@ -193,12 +201,24 @@ function goSeat(s){
 function move(dt){
  if(!me||!joined||waiting||me.seat)return;
  let dx=0,dy=0;
+ const held=(a,b)=>Number(keys.has(a)||keys.has(b));
+ const ix=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+stick.x;
+ const iy=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')+stick.y;
+ const magnitude=Math.max(1,Math.hypot(ix,iy));
+ const manual=!!(ix||iy);
+ if(manual){
+  if(path.length||goalSeat){path=[];setTarget(null)}
+  follow=true;$('coach').classList.add('hide');
+ }
+ if(tour){
+  const moved=tour.advance(me,dt,ix/magnitude,iy/magnitude);
+  if(goalSeat&&moved.arrived){arrive();return}
+  if(moved.walking||dirty||moved.arrived)pushMove();
+  return;
+ }
  const step=dt*318*(.68+.00064*me.y);
- if(keys.size){
-  const held=(a,b)=>Number(keys.has(a)||keys.has(b));
-  dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft');
-  dy=held('KeyS','ArrowDown')-held('KeyW','ArrowUp');
-  const d=Math.hypot(dx,dy)||1;dx*=step/d;dy*=step*.84/d;
+ if(manual){
+  dx=ix*step/magnitude;dy=iy*step*.84/magnitude;
   if(!nav.canWalk(me.x+dx,me.y+dy)){
    if(nav.canWalk(me.x+dx,me.y))dy=0;
    else if(nav.canWalk(me.x,me.y+dy))dx=0;
@@ -224,7 +244,7 @@ addEventListener('keydown',e=>{
  }else if(e.code==='KeyE' || (e.code==='Space'&&e.target===document.body)){
   e.preventDefault();if(e.repeat)return;
   if(me.seat){stand();return}
-  const dist=s=>Math.hypot(s.ax-me.x,s.ay-me.y);
+  const dist=s=>tour?tour.distance(me,s.id):Math.hypot(s.ax-me.x,s.ay-me.y);
   const nearest=[...chairs.values()].filter(s=>!occupant(s)).sort((a,b)=>dist(a)-dist(b))[0];
   if(nearest)goSeat(nearest);else announce('지금은 빈자리가 없어요.');
  }else if(e.key==='Escape')stopWalk();
@@ -237,6 +257,10 @@ function setCamera(x){
 }
 function resize(center=false){
  viewWidth=$('cafe').clientWidth;viewHeight=$('cafe').clientHeight;
+ if(tour){
+  stage.style.width=viewWidth+'px';stage.style.height=viewHeight+'px';
+  stage.style.left=stage.style.top='0px';tour.resize(viewWidth,viewHeight);return;
+ }
  const portrait=viewHeight>viewWidth;
  scale=portrait?Math.min(viewHeight*.83/H,viewWidth/592):Math.min(viewWidth/W,viewHeight/H);
  oy=(viewHeight-H*scale)/2;
@@ -383,6 +407,7 @@ function frame(now){
  if(now-then<15)return;
  const dt=Math.min(.075,(now-then)/1000);then=now;
  move(dt);
+ if(tour){tour.draw(now,dt,people,me);return}
  if(follow&&me&&scale*W>viewWidth+.1&&!drag){
   const x=me.x*scale+ox,edge=.23*viewWidth;
   if(x<edge||x>viewWidth-edge)setCamera(ox+clamp(x,edge,viewWidth-edge)-x);
@@ -404,7 +429,7 @@ function frame(now){
 let refreshSheet=null;
 const sheet=$('sheet'),body=$('sheetBody');
 function panel(title,render,live=false){
- keys.clear();$('sheetTitle').textContent=title;
+ keys.clear();stick.reset();$('sheetTitle').textContent=title;
  refreshSheet=live?render:null;body.replaceChildren();render();
  if(!sheet.open)sheet.showModal();
 }
@@ -416,7 +441,7 @@ sheet.addEventListener('click',e=>{if(e.target===sheet){
 }});
 $('profile').onclick=()=>{
  if(!joined)return announce('카페에 연결한 뒤에 그릴 수 있어요.');
- keys.clear();
+ keys.clear();stick.reset();
  window.paperEditor.open({...profile,first:false,onSave:next=>{
   if(joined)send({type:'profile',...next});else{remember(next,true);announce('다시 연결하면 새 모습으로 입장합니다.')}
  }});
@@ -426,7 +451,8 @@ $('crowd').onclick=()=>panel('함께 있는 친구들',()=>{
  body.replaceChildren();
  for(const p of [...people.values()].sort((a,b)=>Number(b===me)-Number(a===me))){
   const row=el('div','guest'),img=el('img');img.src=skin(p.avatar);img.alt='';
-  row.append(img,el('b','',p.name+(p===me?' (나)':'')),el('span','',p.seat?getSeat(p.seat).name+' · 공부 중':'산책 중'));
+  const place=p.world?.x<-24?'달빛 정원':p.world?.x>24?'별 관측소':Math.abs(p.world?.x)>10?'별빛 다리':'산책 중';
+  row.append(img,el('b','',p.name+(p===me?' (나)':'')),el('span','',p.seat?getSeat(p.seat).name+' · 공부 중':place));
   body.append(row);
  }
  if(!joined)body.append(el('p','','카페에 다시 연결하고 있어요.'));
@@ -468,11 +494,50 @@ $('help').onclick=()=>panel('등불 카페 이용 방법',()=>{
  for(const [title,desc] of [
  ['함께 공부하기','오른쪽 위 초대 버튼으로 링크를 복사해 친구와 나눠요. 기본 주소를 열면 매번 새 방이 생겨요.'],
  ['나만의 캐릭터','왼쪽 아래의 캐릭터 그리기에서 별명을 바꾸거나 빈 종이에 그림을 그려 보세요. 저장한 그림은 이 브라우저에 남아요.'],
- ['산책하기','바닥을 누르거나 방향키와 WASD로 걸어요. 세로 화면에서는 좌우로 밀어 카페를 둘러보세요.'],
+ ['산책하기','바닥을 누르거나 방향키, WASD, 터치 조이스틱으로 걸어요.'],
+ ['3D 월드 투어','화면을 드래그해 시점을 돌리고 휠 또는 두 손가락으로 거리를 조절하세요. 나침반을 누르면 처음 시점으로 돌아와요. 위쪽 장소 이름을 누르면 다리를 건너 걸어가요.'],
  ['공부하기','반짝이는 의자나 빈자리 목록을 누르세요. E 키를 누르면 가까운 빈자리로 갑니다. 공부 시간은 내 화면에만 보여요.'],
  ['자리 비우기','일어나기 버튼이나 E 키를 누르세요. 다른 곳을 눌러 바로 이동할 수도 있어요. 창을 닫으면 자리도 비워져요.']
  ])body.append(el('b','',title),el('p','',desc));
 });
+async function changeView(on){
+ if(switching)return;
+ switching=true;stopWalk();stick.reset();
+ let failed=false;
+ try{
+  if(on&&!worldSession){
+   $('changeView').lastChild.textContent='섬을 여는 중…';
+   const module=await import('./world.js');
+   worldSession=module.createWorld({canvas:$('world'),chairs,walk,announce,nav,reduced,
+    fallback:()=>changeView(false)});
+  }
+ }catch(error){console.error(error);failed=true;on=false}
+ tour=on?worldSession:null;
+ $('cafe').classList.toggle('touring',on);
+ for(const id of ['world','trail','look'])$(id).hidden=!on;
+ const label=on?'2D 카페로':'3D 월드 투어';
+ $('changeView').lastChild.textContent=label;
+ $('changeView').setAttribute('aria-label',label);$('changeView').setAttribute('aria-pressed',String(on));
+ $('coach').textContent=on?'방향키로 이동 · 드래그로 회전 · 휠로 확대':'바닥을 눌러 이동 · 빈 의자를 눌러 공부하기';
+ $('coach').classList.toggle('hide',!!me?.seat);
+ const url=new URL('./',location.href);
+ if(on)url.searchParams.set('view','3d');
+ url.hash='room='+roomId;
+ inviteUrl=url.href;history.replaceState(null,'',inviteUrl);
+ resize(true);
+ if(on){
+  if(me)tour.spawn(me);
+ }else{
+  for(const s of chairs.values()){s.btn.hidden=false;s.btn.style.left=100*s.x/W+'%';s.btn.style.top=100*s.y/H+'%'}
+  for(const p of people.values()){p.tag.hidden=false;p.tag.style.top='';p.tag.style.left='';p.rx=p.x;p.ry=p.y}
+  if(me)me.world=null;
+ }
+ if(me&&!me.seat)pushMove(true);
+ if(failed)announce('이 기기에서는 3D를 열지 못했어요. 2D 카페에서 계속할 수 있어요.',6000);
+ else if(on&&joined)announce('위쪽 장소 이름을 누르거나 양쪽 다리를 따라 걸어 보세요.',4200);
+ switching=false;
+}
+$('changeView').onclick=()=>{if(joined&&!waiting)changeView(!tour)};
 async function boot(){
  if(location.protocol==='file:')throw Error('브라우저에서 등불 카페 초대 링크를 열어 주세요.');
  if(!selectRoom()){
@@ -481,6 +546,7 @@ async function boot(){
  }
  const [room]=await Promise.all([fetch('room.json').then(r=>r.json()),$('room').decode()]);
  mountSeats(room);sprite(profile.avatar);
+ if(wantsTour)await changeView(true);
  connect();requestAnimationFrame(frame);
 }
 boot().catch(err=>{$('loading').lastChild.textContent=location.protocol==='file:'?err.message:'카페를 불러오지 못했어요. 창을 새로고침해 주세요.';console.error(err)});

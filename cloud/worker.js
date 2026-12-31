@@ -94,6 +94,15 @@ function validPosition({ x, y, dir }) {
     Number.isFinite(y) && y >= 0 && y <= room.height && (dir === 1 || dir === -1);
 }
 
+// Each movement always carries a position on the illustrated floor. A second,
+// bounded position lets the 3D visitors travel beyond the edge of the painting.
+function worldPosition(data) {
+  const w = data.world;
+  if (!w || !Number.isFinite(w.x) || !Number.isFinite(w.z) ||
+      Math.abs(w.x) > 39 || Math.abs(w.z) > 8) return null;
+  return { x: Math.round(w.x * 100) / 100, z: Math.round(w.z * 100) / 100 };
+}
+
 function take(session, key, rate, burst) {
   const now = Date.now();
   const [time, left] = session.limits[key] ?? [now, burst];
@@ -221,9 +230,10 @@ export class CafeRoom extends DurableObject {
       if (p.seat || !take(session, "moves", 12, 18)) return;
       if (!validPosition(data)) return error(ws, "invalid");
       const { x, y, dir } = data;
-      Object.assign(p, { x, y, dir });
+      const world = worldPosition(data);
+      Object.assign(p, { x, y, dir, world });
       ws.serializeAttachment(session);
-      return this.broadcast({ type: "move", id: p.id, x, y, dir }, ws);
+      return this.broadcast({ type: "move", id: p.id, x, y, dir, world }, ws);
     }
     if (!take(session, "actions", 4, 8)) return error(ws, "invalid");
     // No await between testing occupancy and committing the chair.
@@ -232,15 +242,15 @@ export class CafeRoom extends DurableObject {
       if (!seat || p.seat) return error(ws, "invalid");
       for (const c of this.clients.values()) if (c.player?.seat === seat.id) return error(ws, "taken");
       if (Math.hypot(p.x - seat.x, p.y - seat.y) > REACH) return error(ws, "distance");
-      Object.assign(p, { seat: seat.id, x: seat.x, y: seat.y, dir: seat.dir, since: Date.now() });
+      Object.assign(p, { seat: seat.id, x: seat.x, y: seat.y, dir: seat.dir, since: Date.now(), world: null });
     } else if (kind === "stand") {
       if (!p.seat || !validPosition(data)) return error(ws, "invalid");
       if (Math.hypot(p.x - data.x, p.y - data.y) > REACH) return error(ws, "distance");
-      Object.assign(p, { seat: null, since: null, x: data.x, y: data.y, dir: data.dir });
+      Object.assign(p, { seat: null, since: null, x: data.x, y: data.y, dir: data.dir, world: worldPosition(data) });
     } else return error(ws, "invalid");
     ws.serializeAttachment(session);
-    const { id, seat, since, x, y, dir } = p;
-    this.broadcast({ type: "state", id, seat, since, x, y, dir });
+    const { id, seat, since, x, y, dir, world } = p;
+    this.broadcast({ type: "state", id, seat, since, x, y, dir, world });
   }
 
   drop(ws) {

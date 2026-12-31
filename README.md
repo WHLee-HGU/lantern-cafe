@@ -1,8 +1,17 @@
 # 등불 카페
 
-[새 카페 열기](https://whlee-hgu.github.io/lantern-cafe/)
+[3D 월드 투어 시작](https://whlee-hgu.github.io/lantern-cafe/?view=3d) · [그림 속 카페 열기](https://whlee-hgu.github.io/lantern-cafe/)
 
 비 내리는 밤, 유리창 너머로 별고래가 지나갑니다. 종이에 그린 캐릭터로 카페를 산책하고 친구들과 나란히 앉아 공부하세요.
+
+## 세 섬을 잇는 산책길
+
+왼쪽 위의 전환 버튼으로 일러스트와 3D를 오갈 수 있습니다. 방 번호, 참석자, 앉은 자리와 공부 시간은 그대로 유지됩니다. 그림 화면에서는 바깥 섬에 있는 친구의 위치를 왼쪽 위 참가자 목록에서 확인하세요.
+
+- 방향키, WASD, 화면 왼쪽의 조이스틱으로 걷습니다. 바닥을 누르면 장애물을 돌아 목적지까지 갑니다.
+- 화면을 드래그해서 카메라를 돌립니다. 마우스 휠 또는 두 손가락으로 거리를 조절하고, 나침반으로 시점을 되돌립니다.
+- 왼쪽 다리를 건너면 달빛 정원, 오른쪽에는 별 관측소가 있습니다. 화면 위쪽의 장소 이름을 누르면 그곳까지 자동으로 걸어갑니다. 다시 등불 카페를 눌러 카페로 돌아오세요.
+- 3D 그래픽은 기기에서 WebGL 2로 그립니다. 지원하지 않는 환경에서는 2D 카페를 이용할 수 있습니다.
 
 ## 친구와 같은 방에서 만나기
 
@@ -23,5 +32,6 @@
 - GitHub Pages는 `main` 브랜치의 `/docs`에서 게임을 제공합니다. 이 폴더의 수정 사항은 푸시 후 Pages 빌드가 끝나면 반영됩니다.
 - `cloud/worker.js`는 방별 WebSocket 연결과 좌석을 관리합니다. 서버 변경 시 Cloudflare 계정에서 Wrangler 4로 `npx wrangler deploy`를 별도로 실행합니다. SQLite 기반 Durable Objects를 사용하며 [무료 플랜의 사용량 제한](https://developers.cloudflare.com/durable-objects/platform/pricing/)이 적용될 수 있습니다.
 - 로컬 화면 확인은 `python -m http.server 8080 --bind 127.0.0.1 --directory docs` 실행 후 `http://127.0.0.1:8080/`에서 할 수 있습니다. 기본 설정에서는 실시간 서버에 연결되므로 테스트용 새 방을 사용하세요.
-- Node.js 24에서 `node --test tests/client.test.cjs tests/worker.test.mjs`로 브라우저와 서버의 동작을 모의 테스트합니다.
+- Node.js 24에서 `node --test tests/client.test.cjs tests/worker.test.mjs tests/world.test.mjs`로 브라우저와 서버의 동작을 모의 테스트합니다.
+- 3D 엔진은 [Three.js r180](docs/vendor/three-LICENSE.txt)을 사용합니다. 외부 스크립트 서버에 연결하지 않고 게임과 함께 제공합니다.
 - 다른 계정에서 운영할 경우 `wrangler.jsonc`의 Worker 이름, `cloud/worker.js`의 허용 출처, `docs/cafe.js`의 서버 주소와 `docs/index.html`의 연결 허용 주소를 함께 수정하세요.

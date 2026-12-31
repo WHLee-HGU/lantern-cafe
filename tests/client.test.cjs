@@ -72,12 +72,13 @@ async function client(href=baseUrl) {
     send(json) { sent.push(JSON.parse(json)); }
     close() { this.readyState = 3; this.onclose(); }
   }
+  const listeners={};
   const globals = {
     document, WebSocket, URL, console, location, crypto:require('node:crypto').webcrypto,
     history:{replaceState:(_a,_b,target)=>location.href=target},
     performance:{now:() => now}, requestAnimationFrame:fn => {frame = fn;},
     fetch:async file => { assert.equal(file,'room.json'); return {json:async () => JSON.parse(read(file))}; },
-    addEventListener:noop, setInterval:noop, setTimeout:noop, clearTimeout:noop,
+    addEventListener:(k,fn)=>listeners[k]=fn, setInterval:noop, setTimeout:noop, clearTimeout:noop,
     matchMedia:() => ({matches:false}),
     Path2D:class { moveTo() {} lineTo() {} closePath() {} },
     Image:class {
@@ -109,8 +110,18 @@ async function client(href=baseUrl) {
   const chair = seat => ids.seatTargets.children[room.seats.indexOf(seat)];
   const label = name => ids.labels.children.find(tag => tag.firstChild.textContent === name);
   advance(1);
-  return {ids,me,chair,label,click,sent,advance,receive,nav:globals.cafeNav,location};
+  return {ids,me,chair,label,click,sent,advance,receive,nav:globals.cafeNav,location,listeners};
 }
+
+test('arrow and WASD controls start and stop walking',async()=>{
+  const {listeners,sent,advance}=await client();
+  listeners.keydown({code:'ArrowRight',preventDefault:noop});
+  advance(10);listeners.keyup({code:'ArrowRight'});advance(12);
+  const start=sent.at(-1).x;assert.ok(start>room.spawn.x);
+  advance(12);assert.equal(start,sent.at(-1).x);
+  listeners.keydown({code:'KeyA',preventDefault:noop});advance(9);listeners.blur();advance(12);
+  assert.ok(sent.at(-1).x<start);
+});
 
 test('base link creates distinct rooms, an invitation reopens the same room',async()=>{
   const a=await client(),b=await client();
