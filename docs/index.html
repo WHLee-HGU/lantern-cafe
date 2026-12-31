@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#201621">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="나만의 캐릭터를 그려 친구들과 함께 공부하는 등불 카페. 같은 초대 링크로 만나요.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>등불 카페 · 알고리즘 월드</title>
+<link rel="icon" href="lantern.svg">
+<link rel="preload" as="image" href="cafe.png">
+<link rel="stylesheet" href="cafe.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<main id="cafe" aria-label="등불 카페">
+ <div id="stage">
+  <img id="room" src="cafe.png" width="1672" height="941" draggable="false" alt="별고래가 지나는 비 내리는 밤. 왼쪽은 커피 바, 오른쪽은 큰 유리창, 가운데에는 나침반 모양 마룻바닥이 있습니다.">
+  <canvas id="scene" width="1672" height="941" aria-label="바닥을 누르면 이동하고, 의자를 누르면 공부합니다."></canvas>
+  <div id="seatTargets" aria-label="카페 좌석"></div>
+  <div id="labels"></div>
+ </div>
+ <div id="vignette"></div>
+ <div id="hud">
+  <button id="crowd" class="shell" aria-label="카페에 있는 학생 보기">
+   <img src="lantern.svg" width="34" height="40" alt="">
+   <span><strong>등불 카페</strong><span class="info"><i id="online"></i><span id="liveText">연결 중</span></span></span>
+   <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <div id="actions" class="shell">
+   <button id="invite" title="친구 초대" aria-label="친구 초대"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21c0-9 14-9 14 0m3-14v6m-3-3h6"/></svg><span>초대</span></button>
+   <button id="sound" title="빗소리 켜기" aria-label="빗소리 켜기" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="soundMark" d="m16 10 5 5m0-5-5 5"/></svg></button>
+   <button id="wide" title="전체 화면" aria-label="전체 화면"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9V4h5M3 15v5h5M16 4h5v5m0 6v5h-5"/></svg></button>
+   <button id="help" title="이용 방법" aria-label="이용 방법"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.2 2.9c-1 .6-1.2 1-1.2 2M12 17h.01"/></svg></button>
+  </div>
+ </div>
+ <button id="profile" class="shell" aria-label="내 캐릭터 그리기 및 이름 바꾸기">
+  <span class="portrait"><img id="myPic" alt=""></span><span class="profileText"><small id="myName">나</small><b>캐릭터 그리기</b></span>
+  <svg class="ic" viewBox="0 0 24 24"><path d="m16 4 4 4M4 16 17 3q3-2 4 2L8 19l-5 2z"/></svg>
+ </button>
+ <div id="coach" class="shell">바닥을 눌러 이동<span>·</span>빈 의자를 눌러 공부하기</div>
+ <div id="focusBar" class="shell" hidden>
+   <div><small id="deskName"></small><b>공부 중 <time id="elapsed">00:00</time></b></div>
+   <button id="stand">일어나기</button>
+ </div>
+ <button id="seats" class="shell" title="좌석 선택" aria-label="좌석 선택">
+  <svg class="ic" viewBox="0 0 24 24"><path d="M6 13V6q0-3 3-3h6q3 0 3 3v7M4 12h16v4H4zm2 4-1 5m13-5 1 5"/></svg>
+  <span id="free">빈자리</span>
+ </button>
+ <div id="toast" role="status" hidden></div>
+ <div id="loading"><img src="lantern.svg" width="64" height="74" alt=""><span>등불을 켜는 중…</span></div>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+ <div class="heading"><h2 id="sheetTitle"></h2><button class="x" aria-label="닫기" id="closeSheet">×</button></div>
+ <div id="sheetBody"></div>
+</dialog>
+<script src="nav.js"></script>
+<script src="editor.js"></script>
+<script src="ambience.js"></script>
+<script src="cafe.js"></script>
+</body></html>

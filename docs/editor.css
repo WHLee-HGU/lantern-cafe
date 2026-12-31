@@ -1,0 +1,160 @@
+/* Small paper studio. All rules stay inside its modal. */
+.pe-dialog {
+  --pe-ink:#203b3c; --pe-soft:#626257; --pe-teal:#17605c; --pe-orange:#b34825; --pe-line:#dfd3b9;
+  box-sizing:border-box; color-scheme:light; color:var(--pe-ink);
+  width:min(712px,calc(100vw - 24px)); max-width:none;
+  max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+  position:fixed; inset:0; margin:auto; padding:0;
+  border:1px solid #f3dfb9; border-radius:22px;
+  background:radial-gradient(ellipse at 6% 0,#fffdf6,transparent 72%),#fbf3e4;
+  box-shadow:0 32px 92px #0c102c75,0 4px 15px #391f1f40;
+  font:15px/1.45 'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;
+  text-align:left; letter-spacing:-.02em; overflow:auto; overscroll-behavior:contain;
+  word-break:keep-all; -webkit-tap-highlight-color:transparent;
+}
+.pe-dialog::backdrop {background:rgba(10,17,34,.66); backdrop-filter:blur(5px)}
+.pe-dialog * {box-sizing:border-box}
+.pe-dialog [hidden] {display:none!important}
+.pe-dialog h2,.pe-dialog h3,.pe-dialog p {margin:0; padding:0; color:inherit}
+.pe-dialog button,.pe-dialog input {
+  margin:0; padding:0; appearance:none; border:none; color:inherit; font:inherit;
+  background:none; outline-offset:3px; touch-action:manipulation; min-width:0;
+}
+.pe-dialog button {
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+  gap:5px; border-radius:9px; font-weight:650; color:var(--pe-ink); white-space:nowrap;
+  box-shadow:none; letter-spacing:-.025em; transition:background-color .14s,box-shadow .14s;
+}
+.pe-dialog :focus-visible {outline:2px solid var(--pe-teal)}
+.pe-dialog button:hover:not(:disabled) {background-color:#ebdfc9}
+.pe-dialog button:active:not(:disabled) {transform:translateY(1px)}
+.pe-dialog button:disabled {opacity:.36; cursor:default}
+.pe-dialog button svg,.pe-dialog .pe-stamp svg {width:17px; height:17px; flex:none}
+.pe-dialog .pe-head,.pe-dialog .pe-footer {display:flex; align-items:center; gap:14px; padding:19px 27px}
+.pe-dialog .pe-head h2 {font:750 25px/1.35 'Noto Serif KR',Batang,serif; letter-spacing:-.055em}
+.pe-dialog .pe-head p,.pe-dialog .pe-footer p {font-size:13px; line-height:1.55; color:var(--pe-soft); margin-top:4px}
+.pe-dialog .pe-stamp {
+  flex:none; width:44px; height:44px; display:grid; place-items:center;
+  border-radius:50%; color:#fff6d6; background:#bd512b; transform:rotate(-10deg);
+  box-shadow:inset 0 0 0 3px #bd512b,inset 0 0 0 4px #ffd88e9e,0 2px 2px #8b422524;
+}
+.pe-dialog .pe-stamp svg {width:21px; height:21px}
+.pe-dialog .pe-close {width:36px; height:36px; margin-left:auto; flex:none; border-radius:50%; border:1px solid var(--pe-line)}
+.pe-dialog .pe-grid {display:grid; grid-template-columns:1.21fr 1fr; gap:26px; padding:0 27px 17px}
+.pe-dialog .pe-work,.pe-dialog .pe-side {min-width:0; display:flex; flex-direction:column; gap:10px}
+.pe-dialog .pe-tools,.pe-dialog .pe-colors,.pe-dialog .pe-nib {display:flex; align-items:center; gap:3px}
+.pe-dialog .pe-tools button,.pe-dialog .pe-clear {font-size:13px; height:35px; padding:0 9px}
+.pe-dialog .pe-tools button[aria-pressed=true] {color:#fff9e9; background:var(--pe-teal)}
+.pe-dialog .pe-spacer {flex:1}
+.pe-dialog .pe-sheet {
+  position:relative; width:100%; aspect-ratio:1; background-color:#fffcf5;
+  background-image:radial-gradient(#decbaf93 .85px,transparent 1px); background-size:15px 15px;
+  background-position:center; border-radius:12px; border:1px solid #cabc9e;
+  box-shadow:inset 0 2px 9px #8353260d,0 2px 0 #cfb88959;
+}
+.pe-dialog .pe-sheet canvas {
+  display:block; position:absolute; inset:0; width:100%; height:100%;
+  touch-action:none; user-select:none; -webkit-touch-callout:none; border-radius:12px;
+}
+.pe-dialog .pe-hint {
+  position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+  color:#937f63; font-size:15px; font-weight:500;
+}
+.pe-dialog .pe-colors {justify-content:space-between; gap:0; padding:0 1px}
+.pe-dialog .pe-colors button,.pe-dialog .pe-custom {
+  width:9.5%; height:35px; position:relative; display:grid; place-items:center; cursor:pointer;
+}
+.pe-dialog .pe-colors button:hover:not(:disabled){background:transparent}
+.pe-dialog .pe-colors button:before,.pe-dialog .pe-custom:before {
+  content:''; width:78%; max-width:25px; aspect-ratio:1; border-radius:50%; background:var(--pe-chip);
+  box-shadow:inset 0 0 0 1px #5b38252c,0 2px 2px #70462014;
+}
+.pe-dialog .pe-custom:before {background:conic-gradient(#fa8780,#ffd76d,#89c397,#7299d2,#b484ed,#fa8780)}
+.pe-dialog .pe-colors button[aria-pressed=true]:before,.pe-dialog .pe-custom.pe-picked:before {
+  background:var(--pe-chip); box-shadow:0 0 0 2px #fff8e8,0 0 0 4px var(--pe-ink),inset 0 0 0 1px #4f462733;
+}
+.pe-dialog .pe-custom input {position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer}
+.pe-dialog .pe-custom:focus-within {outline:2px solid var(--pe-teal); border-radius:10px}
+.pe-dialog .pe-nib {gap:11px; font-size:13px; font-weight:650; padding-left:4px}
+.pe-dialog #pe-size {appearance:auto; flex:1; width:70px; height:30px; accent-color:var(--pe-teal); cursor:pointer}
+.pe-dialog .pe-nib output {text-align:center; font-variant-numeric:tabular-nums; width:18px}
+.pe-dialog .pe-clear {border:1px solid var(--pe-line); background:#fffaf0}
+.pe-dialog .pe-side {gap:17px}
+.pe-dialog .pe-stage {
+  position:relative; min-height:162px; flex:1; display:flex; flex-direction:column; align-items:center;
+  justify-content:flex-end; border-radius:14px; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 56%,#457077,transparent 69%),
+    linear-gradient(145deg,#152d44 12%,#214a50 75%); color:#fff4d3;
+  box-shadow:inset 0 0 0 1px #092d3399,inset 0 2px 10px #071d283d;
+}
+.pe-dialog .pe-stage:before {
+  position:absolute; content:''; bottom:22%; width:38%; height:7%;
+  background:#08212b80; border-radius:50%; filter:blur(3px); z-index:-1;
+}
+.pe-dialog .pe-stage:after {
+  content:'✦'; position:absolute; left:16%; top:51%; color:#ffda88; z-index:-1;
+  font-size:13px; text-shadow:172px -51px #fcd89d,191px 5px #fff3d585,36px -38px #ffe5a681;
+}
+.pe-dialog .pe-kicker {position:absolute; left:14px; top:11px; font-size:12px; color:#ffefca}
+.pe-dialog .pe-stage canvas {
+  display:block; width:115px; height:115px; filter:drop-shadow(0 3px 1px #132b3c55);
+}
+.pe-dialog .pe-sign {font-size:14px; line-height:1.5; font-weight:650; padding:4px 0 11px}
+.pe-dialog .pe-options h3,.pe-dialog .pe-name>span {
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:14px; font-weight:700; margin:0 0 8px;
+}
+.pe-dialog .pe-friends {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px}
+.pe-dialog .pe-friends button {
+  position:relative; border-radius:11px; height:71px; background:#f0e6d3;
+  border:1px solid #e6d7bd; overflow:hidden;
+}
+.pe-dialog .pe-friends img {height:86%; width:90%; object-fit:contain; pointer-events:none}
+.pe-dialog .pe-friends [aria-pressed=true] {
+  border-color:var(--pe-teal); box-shadow:inset 0 0 0 1px var(--pe-teal); background:#e2eee3;
+}
+.pe-dialog .pe-friends [aria-pressed=true]:after {
+  content:'✓'; position:absolute; bottom:3px; right:3px; width:17px; line-height:17px;
+  font-size:12px; border-radius:50%; background:var(--pe-teal); color:#fff;
+}
+.pe-dialog .pe-name small {font-size:12px; font-weight:500; color:var(--pe-soft)}
+.pe-dialog .pe-name input {
+  width:100%; padding:10px 12px; border:1px solid #d2c29f; border-radius:10px;
+  background:#fffdf7; font-size:16px; letter-spacing:-.015em;
+}
+.pe-dialog .pe-footer {
+  padding-block:14px 17px; justify-content:space-between;
+  background:#f5ecda; border-top:1px solid var(--pe-line);
+}
+.pe-dialog .pe-footer p {margin:0}
+.pe-dialog .pe-footer .pe-warning {color:#a33618; font-weight:600}
+.pe-dialog .pe-save {
+  flex:none; min-width:152px; height:45px; gap:12px; font-size:16px; background:var(--pe-orange); color:#fff9ed;
+  border:1px solid #a94625; box-shadow:0 2px 0 #8b3315; border-radius:12px;
+}
+.pe-dialog .pe-save:hover:not(:disabled) {background-color:#9e3f1f}
+@media(max-width:690px) {
+  .pe-dialog {width:min(417px,calc(100vw - 14px)); border-radius:17px}
+  .pe-dialog .pe-head {padding:15px 15px 12px; gap:10px}
+  .pe-dialog .pe-stamp {display:none}
+  .pe-dialog .pe-head h2 {font-size:21px}
+  .pe-dialog .pe-head p {font-size:12px}
+  .pe-dialog .pe-grid {display:flex; flex-direction:column; padding:0 15px 13px; gap:12px}
+  .pe-dialog .pe-work {gap:7px}
+  .pe-dialog .pe-sheet {max-width:310px; align-self:center}
+  .pe-dialog .pe-tools button {font-size:12px; padding-inline:6px}
+  .pe-dialog .pe-side {display:grid; grid-template-columns:78px minmax(0,1fr); gap:12px; align-items:center}
+  .pe-dialog .pe-options {grid-row:1; grid-column:1/-1}
+  .pe-dialog .pe-options h3,.pe-dialog .pe-stage .pe-kicker,.pe-dialog .pe-stage .pe-sign {display:none}
+  .pe-dialog .pe-friends {grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px}
+  .pe-dialog .pe-friends button {height:52px}
+  .pe-dialog .pe-stage {min-height:77px; justify-content:center}
+  .pe-dialog .pe-stage canvas {width:65px; height:65px}
+  .pe-dialog .pe-footer {padding:12px 15px; gap:10px}
+  .pe-dialog .pe-footer p {font-size:12px}
+  .pe-dialog .pe-save {min-width:107px; font-size:14px; gap:5px}
+}
+@media(max-width:355px) {
+  .pe-dialog .pe-tools button {gap:3px; padding-inline:4px}
+  .pe-dialog .pe-tools button svg {width:15px}
+}
