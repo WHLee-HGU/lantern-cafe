@@ -3,7 +3,7 @@ import {optimization} from './lessons-optimization.js';
 import {graphs} from './lessons-graphs.js';
 import {ordering} from './lessons-ordering.js';
 import {simulate,code} from './lessons-tools.js';
-import {teachingPane} from './lab-guide.js?v=8';
+import {teachingPane} from './lab-guide.js?v=9';
 
 export const labs=[...foundations,...optimization,...graphs,...ordering];
 // Keep the most recent trace only. Students following a live presentation
@@ -118,6 +118,8 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   prev.disabled=reset.disabled=!step;
   nextButton.disabled=finish.disabled=step===end;
   const checkpoint=teaching.update(trace,step,saved);
+  if(playing&&checkpoint&&pauseAt.checked&&next>0&&globalThis.matchMedia?.('(max-width:720px)')?.matches)
+   teaching.pane.scrollIntoView?.({block:'start'});
   if(!playing||step===end||(checkpoint&&pauseAt.checked&&next>0))pause();
   if(notify)sendState(snapshot());
  }

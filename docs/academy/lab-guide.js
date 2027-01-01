@@ -34,7 +34,10 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
  const indexButtons=[];
  const questions=control('Questions','실행 단계별 질문과 해설',()=>select(-1));
  const concepts=control('Concepts','개념, 증명, 예제 그림 모아 보기',()=>select(0));
- const reveal=control('Show why','해설 펼치기',()=>{shown=!shown;display();share()});
+ function focusQuestion(){
+  if(globalThis.matchMedia?.('(max-width:720px)')?.matches)pane.scrollIntoView?.({block:'start'});
+ }
+ const reveal=control('Show why','해설 펼치기',()=>{shown=!shown;display();share();focusQuestion()});
  const previous=control('‹','앞 질문으로 이동',()=>seek((current<0?next:current)-1));
  previous.setAttribute('aria-label','Previous question');
  const advance=control('Next question →','다음 질문의 예제와 실행 단계로 이동',()=>seek(next<stops.length?next:0),'alc-main');
@@ -44,6 +47,7 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
   if(i<0||i>=stops.length||following)return;
   const [sample,frame]=stops[i];topic=-1;shown=false;
   jump(def.samples[sample],frame);
+  focusQuestion();
  }
  function select(i,notify=true){
   topic=Number.isInteger(i)&&i>=0&&i<notes.length?i:-1;
@@ -104,10 +108,12 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
   update(trace,step,snapshot){
    const loc=locateQuestion(guide,def.samples,trace,step);
    if(!snapshot&&current===loc.current&&next===loc.next&&example===loc.example&&mark.textContent)return false;
+   const moved=loc.current!==current||!!snapshot?.reveal!==shown;
    current=loc.current;next=loc.next;example=loc.example;
    shown=!!snapshot?.reveal&&current>=0;
    if(snapshot&&snapshot.topic!==topic)select(snapshot.topic,false);
    display();
+   if(following&&moved&&current>=0&&topic===-1)focusQuestion();
    return current>=0&&topic===-1;
   }};
 }

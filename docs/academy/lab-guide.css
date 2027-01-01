@@ -132,11 +132,10 @@
  .alc-lab .lab-edit{display:block;min-height:34px;font-size:12px;border-radius:9px;padding:5px 8px;font-weight:600;background:#e0ebde}
  #body .alc-lab .lab-fields[data-open=no] label,#body .alc-lab .lab-fields[data-open=no] .alc-main{display:none}
  #body .lab-fields[data-open=no] .lab-summary{display:block;width:100%;font:500 12px/1.4 system-ui;color:#455e55;overflow-wrap:anywhere}
- .alc-lab .lab-controls .lab-track{flex:1 1 calc(100% - 85px)}
- .alc-lab .lab-controls button{order:1}
- .alc-lab .lab-controls .lab-speed{order:2}
- .alc-lab .lab-controls .lab-count{min-width:0;flex:0 0 79px}
- .alc-lab .lab-controls .lab-track,.alc-lab .lab-controls .lab-count{order:0}
+ .alc-lab .lab-controls{display:grid;grid-template-columns:1fr 1fr 1.9fr 1fr 1fr 1.85fr;gap:5px}
+ .alc-lab .lab-controls .lab-track{grid-area:1/1/2/6;margin:0;width:100%;min-width:0}
+ .alc-lab .lab-controls .lab-count{grid-area:1/6/2/7;min-width:0;font-size:12px}
+ .alc-lab .lab-controls button,.alc-lab .lab-controls button.alc-main,.alc-lab .lab-controls select.lab-speed{width:100%;min-width:0;padding-inline:3px}
  .alc-lab .guide-walk{scroll-margin-block:38px 105px}
  .alc-lab .lab-diagram>.alc-art{gap:8px}
 }
