@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {benches,keepsakes,noticeBoard} from './valley.js';
 import {paper} from '../paper.js';
 import {seed,paths,water,inPatio,facade,buildings,courtyards,desks,seats,trees,poles} from './land-map.js';
 
@@ -95,6 +96,8 @@ export function lawn(root,mobile){
   for(let i=0;i<20;i++)oval(x+1.36*cos(i*PI/10),z+.99*sin(i*PI/10),.032,.03,'#fff1ba');
   wash(x+.4,z-.23,1.62,1.25,'#372a33c3');
  }
+ for(const {x,z} of benches)wash(x+.12,z,2.5,1.06,'#342b38d9');
+ for(const {x,z} of [...keepsakes,noticeBoard])wash(x,z,.87,.75,'#253b36d0');
  for(const p of seats)wash(p.x+.13,p.z-.04,.78,.66,'#332332c2');
  for(const [x,z,w,d] of buildings){
   wash(x,z,w*.92,d*1.06,'#4c3239d6');wash(x+w*.3,z-d*.33,w*.87,d*1.15,'#25254b7b');
@@ -173,6 +176,7 @@ export function windflowers(root,clock,mobile){
   bands.push([a.x,a.z,dx,dz,1/(dx*dx+dz*dz),(width+.09)**2]);
  }
  function clear(x,z){
+  if(benches.some(b=>Math.abs(b.x-x)<1.55&&Math.abs(b.z-z)<.65))return false;
   if(water(x,z)||facade(x,z,-.15)||inPatio(x,z))return false;
   for(let j=0;j<bands.length;j++){
    const a=bands[j],u=x-a[0],v=z-a[1];
@@ -219,5 +223,5 @@ export function windflowers(root,clock,mobile){
    root.add(mesh);
   }
  }
- return f=>instant.color.setHex(0xffffff).lerp(new T.Color(0xc89495),f);
+ return phase=>instant.color.setHex(phase===2?0x7484b4:phase?0xc89495:0xffffff);
 }

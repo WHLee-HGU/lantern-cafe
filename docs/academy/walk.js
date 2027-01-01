@@ -1,16 +1,18 @@
 import * as T from '../vendor/three.module.min.js';
 import {buildInn} from './inn.js';
-import {buildGlade} from './glade.js';
+import {buildGlade} from './glade.js?v=14';
 import {lanterns,gateways} from './lanterns.js';
 import {units} from './lessons.js?v=13';
-import {statusBadge} from './play.js';
+import {statusBadge} from './play.js?v=14';
+import {restAngle,resting,restSeats,benches,nearby,noticeBoard,keepsakes} from './valley.js';
 import {level} from './economy.js';
 import {roomAt,indoorWalk,indoorCamera,indoorSeats} from './inn-map.js';
-import {buildLand} from './land.js';
+import {lapRug} from './valley-art.js';
+import {buildLand} from './land.js?v=14';
 import {sites,seats,walkable,cameraRoom} from './land-map.js';
 import {threshold} from './districts.js';
 import {toast} from './ui.js';
-import {portrait,sticker,roles} from './art.js?v=3';
+import {portrait,sticker,roles} from './art.js?v=14';
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const clamp=(s,a,b)=>Math.max(a,Math.min(b,s));
@@ -22,7 +24,7 @@ const shadows=()=>{
  g.fillStyle=r;g.fillRect(0,0,64,64);
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false});
 };
-export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons,near,evening,unlocked,blocked,onLost}){
+export function start({state,me,send,seat,rest,inspect,board,contact,visit,openPortal,exitRoom,desk,lessons,near,evening,unlocked,blocked,onLost}){
  const canvas=document.getElementById('field'),labels=document.getElementById('tags');
  const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<740;
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -49,13 +51,17 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=h>w?68:58;camera.updateProjectionMatrix();
  }
  size();addEventListener('resize',size);
+ const quilt=lapRug(T);
  const figures=new Map(),shadow=shadows(),plane=new T.PlaneGeometry(1,1);
  function label(cl){
   const tag=document.createElement('span');tag.className=cl;labels.append(tag);return tag;
  }
  const portals=gateways(outdoor,sites,units,{reduced,screen,label,open:openPortal});
  const placards=[];
- const stepAllowed=(x,z)=>state.quest?Math.hypot(x,z)<8.7:room?indoorWalk(x,z):walkable(x,z);
+ const boardSign=label('spot');boardSign.textContent='Post-its';boardSign.dataset.ko='포스트잇 게시판';boardSign.onclick=board;
+ const clearOfProps=(x,z)=>!(Math.abs(x-noticeBoard.x)<1.3&&Math.abs(z-noticeBoard.z)<.39)
+   &&!benches.some(b=>Math.abs(x-b.x)<1.54&&Math.abs(z-b.z)<.52);
+ const stepAllowed=(x,z)=>state.quest?Math.hypot(x,z)<8.7:room?indoorWalk(x,z):walkable(x,z)&&clearOfProps(x,z);
  function showRoom(pos){
   const next=state.quest?null:roomAt(pos.x,pos.z);
   if(next===room)return;
@@ -194,6 +200,10 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    const h=p.seat?1.32:p.role==='professor'?2.04:1.8;
    a.cut.scale.set(h*.857*p.dir,h,1);
    a.cut.position.set(a.x,h*.5+(p.seat?.42:.025)+lift+step,a.z);
+   if(resting(p.seat)){
+    if(!a.rug){a.rug=quilt.clone();a.group.add(a.rug)}
+    a.rug.visible=true;a.rug.position.set(a.x,0,a.z);
+   }else if(a.rug)a.rug.visible=false;
    a.buddy.visible=level(p.xp)>=15;
    if(a.buddy.visible){
     a.buddy.position.set(a.x+.87*Math.cos(yaw),a.cut.position.y+.54+(reduced?0:.12*Math.cos(t*.003)),a.z-.87*Math.sin(yaw));
@@ -203,12 +213,24 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    else a.cut.rotation.set(0,yaw,wave?Math.sin(t*.014)*.22:dance?Math.cos(t*.012)*.28:!reduced&&moving?Math.cos(a.t)*.06:0,'YXZ');
    a.shade.position.set(a.x,.047,a.z);a.shade.visible=!p.seat;
    const shadeScale=1-.29*lift;a.shade.scale.set(shadeScale*1.56,shadeScale,1);
-   const tagName=(wave?'👋 ':airborne?'✧ ':'')+(p.role==='student'&&level(p.xp)===30?'Scholar · ':'')+(p.role==='student'?'':roles[p.role]+' · ')+p.nick+(p.seat?' · Studying':'')+(p.drink?' ☕':'');
+   const tagName=(wave?'👋 ':airborne?'✧ ':'')+(p.role==='student'&&level(p.xp)===30?'Scholar · ':'')+(p.role==='student'?'':roles[p.role]+' · ')+p.nick+(resting(p.seat)?' · Resting':p.seat?' · Studying':'')+(p.drink?' ☕':'');
    if(a.name!==tagName||a.badgeMode!==p.mode){
     a.name=tagName;a.badgeMode=p.mode;
     a.tag.textContent=tagName;
     a.tag.append(statusBadge(p.mode||'focus',true));
     a.tag.dataset.self=self?'yes':'no';
+    const ask=p.mode==='question',reach=ask||(!self&&p.mode==='chat');
+    a.tag.tabIndex=reach?0:-1;a.tag.dataset.contact=reach?'yes':'no';
+    if(reach){
+     a.tag.setAttribute('role','button');
+     a.tag.setAttribute('aria-label',self?'Post a question':(ask?'Questions from ':'Message ')+p.nick);
+     a.tag.dataset.ko=self?'질문 올리기':p.nick+(ask?'님의 질문 보기':'님과 1:1 대화');
+     a.tag.onclick=()=>{if(!blocked())contact?.(p.id)};
+     a.tag.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();a.tag.onclick()}};
+    }else{
+     a.tag.removeAttribute?.('role');a.tag.removeAttribute?.('aria-label');
+     delete a.tag.dataset.ko;a.tag.onclick=a.tag.onkeydown=null;
+    }
    }
    const distance=player?dist(a,player):Infinity;
    a.tag.classList.toggle('distant',!self&&distance>10);
@@ -216,6 +238,8 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    else screen(a.tag,a.x,a.cut.position.y+h*.52,a.z,self?-1:distance,self?a.cut.position.y-h*.5:null);
   }
   portals.tick(player,state,t,yaw,scene===outdoor);
+  if(scene!==outdoor||!player||dist(player,noticeBoard)>10)boardSign.hidden=true;
+  else screen(boardSign,noticeBoard.x,2.44,noticeBoard.z,30);
   for(const {pos,tag} of placards)screen(tag,pos.x,2.24,pos.z);
   sites.forEach((s,i)=>{
    if(room||state.quest||!player||dist(s,player)>31)placeTags[i].hidden=true;
@@ -229,12 +253,19 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
  }
  const stick=window.cafeStick,keys=new Set(),pointers=new Map(),ray=new T.Raycaster();
  let lastGate=-4000,yaw=0,pitch=.075,radius=5.6,goal=null,lastMove=0,dirty=false,prev=0,lastSight=0,spent=0,frames=0;
- const reset=()=>{yaw=0;pitch=state.quest?.91:room?.16:.075;radius=state.quest?11:5.6;dirty=false;stop()};
+ const reset=()=>{yaw=restAngle(me()?.seat);pitch=state.quest?.91:room?.16:.075;radius=state.quest?11:5.6;dirty=false;stop()};
  function stop(){keys.clear();pointers.clear();goal=null;stick.reset()}
  addEventListener('blur',stop);
  addEventListener('keydown',e=>{
   if(!me()||blocked())return;
-  if(e.code==='KeyE'&&!e.repeat&&scene===outdoor&&portals.tryEnter(me())){e.preventDefault();return}
+  if(e.code==='KeyE'&&!e.repeat&&scene===outdoor){
+   const local=nearby(me());
+   if(local.egg)inspect(local.egg);
+   else if(local.board)board();
+   else if(local.bench)rest(local.bench);
+   else if(!portals.tryEnter(me()))return;
+   e.preventDefault();return;
+  }
   if(!taps.has(e.code))return;
   e.preventDefault();keys.add(e.code);goal=null;
  });
@@ -269,6 +300,12 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    const hit=pt&&state.quest.board.pads.find(p=>dist(p,pt)<1.22);
    if(hit){state.quest.choose(hit.id);return}
    state.quest.target=null;
+  }
+  if(scene===outdoor&&pt){
+   const seat=restSeats.find(s=>dist(s,pt)<.8&&dist(s,me())<12);
+   if(seat){rest(benches[seat.bench],seat);return}
+   const target=keepsakes.find(k=>dist(k,pt)<.8&&dist(me(),k)<2.2);
+   if(target){inspect(target);return}
   }
   const chair=!state.quest&&pt&&(room?indoorSeats:seats).find(q=>dist(q,pt)<.76&&dist(q,me())< (room?40:17));
   if(chair){seat(chair);return}
@@ -336,8 +373,10 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    offset=range*Math.cos(pitch);
   }
   const aim=state.quest?.65:player?1.4:2.35,height=player?offset*Math.tan(pitch):.65;
+  // Tilt the view up while keeping the avatar’s feet and path on screen.
+  const horizon=scene===outdoor&&sky===2?Math.min(offset*.166,resting(player?.seat)?.57:1):0;
   camera.position.set(pos.x+turn*offset,room?Math.min(5.4,aim+height):aim+height,pos.z+front*offset);
-  camera.lookAt(pos.x,aim,pos.z);camera.updateMatrixWorld();
+  camera.lookAt(pos.x,aim+horizon,pos.z);camera.updateMatrixWorld();
   spent+=dt;
   const view=state.quest?glade.art:room?halls.get(room.id).art:land;
   if(room?.id==='home'&&view.theme!==state.personal?.theme){

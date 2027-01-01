@@ -21,6 +21,23 @@ async function open(){
 }
 const failure=reason=>[{type:'error',reason}];
 
+test('resting settles study credit once and starts a fresh clock on the next study seat',async t=>{
+ let now=10000000;
+ t.mock.method(Date,'now',()=>now);
+ const {request,preview}=await open();
+ await request({type:'sit',seat:'c1'});now+=301000;
+ const rest=await request({type:'sit',seat:'b1'});
+ assert.equal(rest[0].player.seat,'b1');
+ assert.equal(rest[1].private.studyMinutes,5);
+ now+=900000;await request({type:'sit',seat:'b8'});now+=300000;
+ assert.equal((await request({type:'stand'})).length,1);
+ await request({type:'sit',seat:'b2'});now+=400000;
+ await request({type:'sit',seat:'c2'});now+=300001;
+ const stand=await request({type:'stand'});
+ assert.equal(stand[1].private.studyMinutes,10);
+ preview.dispose();
+});
+
 test('preview opens all public units with synthetic students and no credentials or visit data',async()=>{
  const {welcome:w,preview}=await open();
  assert.equal(w.type,'welcome');
@@ -161,4 +178,26 @@ test('snapshots do not alias local state and disposal cancels queued events',asy
  assert.equal(messages.length,count);
  assert.equal(demo.send({type:'ping'}),false);
  assert.equal(demo.start(),false);
+});
+
+test('the isolated class preview supports private conversations, sample questions and deliberate publication',async()=>{
+ const a=await open(),b=await open(),q=a.welcome.questions.at(-1);
+ assert.ok(q&&q.text&&a.welcome.players.find(p=>p.id===q.author)?.mode==='question');
+ assert.deepEqual(await a.request({type:'direct',to:'demo-1',text:'hello'}),failure('quiet'));
+ const [dm]=await a.request({type:'direct',to:q.author,text:'hello'});
+ assert.equal(dm.type,'direct');assert.equal(dm.to,q.author);assert.equal(dm.question,undefined);
+ assert.deepEqual(await a.request({type:'chat',to:q.author,text:'hello'}),failure('invalid'));
+ const question=q.id,text='BFS uses layers';
+ const [reply]=await a.request({type:'answer',question,text});
+ assert.equal(reply.type,'direct');assert.equal(reply.to,q.author);
+ const packet={type:'publishAnswer',question,text,audience:'class',answer:reply.answer,receipt:reply.receipt};
+ assert.deepEqual(await a.request({...packet,text:'hello'}),failure('forbidden'));
+ const [shared]=await a.request(packet);
+ assert.equal(shared.questions.at(-1).answers[0].text,text);
+ assert.deepEqual(await b.request(packet),failure('forbidden'));
+ const [mine]=await a.request({type:'ask',text:'What is a priority queue?'});
+ assert.equal(mine.questions.at(-1).author,a.welcome.id);
+ const [cleared]=await a.request({type:'removeQuestion',question:mine.questions.at(-1).id});
+ assert.deepEqual(cleared.questions,shared.questions);
+ a.preview.dispose();b.preview.dispose();
 });

@@ -21,7 +21,10 @@ export function architecture(kit,rand,mobile){
   const glass=rand()<.52?0x56777a:0xeebd7c;
   tile(umber,x,y,z,w+.19,h+.22,.12);
   tile(cream,x,y,z+.079,w+.083,h+.116,.067);
-  tile(glass,x,y,z+.131,w,h,.043);
+  if(glass===0xeebd7c){
+   tile(0xffdf9b,x,y,z+.131,w,h,.043,0,0,0,'light');
+   halo(x,y,z+.32,2.6*Math.max(w,h));
+  }else tile(glass,x,y,z+.131,w,h,.043);
   tile(cream,x,y,z+.165,.063,h+.1,.08);tile(cream,x,y+.13,z+.167,w+.07,.069,.082);
   for(const d of [-1,1])if(shutters){
    const q=x+d*(w*.685+.12);

@@ -1,12 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
+import { restSeats, resting } from "../docs/academy/valley.js";
 import { seats } from "../docs/academy/land-map.js";
 import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
 import { drinks, levels } from "../docs/academy/economy.js";
+import { directMessage, postQuestion, postAnswer, removePost } from "../docs/academy/question-board.js";
 import { completion } from "../docs/academy/study-steps.js";
 
 // This object never joins an anonymous /ws room. The admission secret belongs
 // in the Worker secret ACADEMY_CODES, never in wrangler.jsonc or a client URL.
 const chairs = new Map(seats.map(s => [s.id, { ...s, dir: Number(s.id.slice(1)) % 2 ? -1 : 1 }]));
+for (const chair of restSeats) chairs.set(chair.id, chair);
 for (const chair of indoorSeats) {
   const drawing = furniture[chair.site].chairs.find(c => c.id === chair.id);
   chairs.set(chair.id, { ...chair, dir: drawing.angle < 0 ? -1 : 1 });
@@ -114,6 +117,7 @@ export class AcademyRoom extends DurableObject {
     this.open = this.read("open") ?? [0];
     this.live = this.read("live") ?? null;
     this.notes = this.read("notes") ?? [];
+    this.questions = this.read("questions") ?? [];
     this.stats = this.read("stats");
     if (!this.stats) {
       // Existing users have made at least one visit. No historic login
@@ -130,7 +134,7 @@ export class AcademyRoom extends DurableObject {
         if (session.player && (session.version ?? 0) < 4) {
           // Older attachments may still carry null counters from a sharing preference.
           Object.assign(session.player, publicFields(this.member(session.player.id)));
-          if (!session.version && session.player.seat) session.studySince = Date.now();
+          if (!session.version && session.player.seat && !resting(session.player.seat)) session.studySince = Date.now();
           session.player.hovering ??= false;
           session.version = 4;
           ws.serializeAttachment(session);
@@ -257,7 +261,7 @@ export class AcademyRoom extends DurableObject {
     players.push(this.visible(s.player, true));
     this.expireNotes();
     send(ws, { type: "welcome", id, token, players, private: privateFields(member),
-      open: this.open, live: this.live, notes: this.notes, stats: this.stats });
+      open: this.open, live: this.live, notes: this.notes, questions: this.questions, stats: this.stats });
     for (const p of supplements) send(ws, { type: "player", player: this.visible(p) });
     this.publish(s, ws);
   }
@@ -507,7 +511,7 @@ export class AcademyRoom extends DurableObject {
     this.save(ws, s, member);
   }
   credit(s, end) {
-    if (!s.player?.seat || !Number.isFinite(s.studySince)) return;
+    if (!s.player?.seat || resting(s.player.seat) || !Number.isFinite(s.studySince)) return;
     const blocks = Math.floor((Math.min(end,s.expires) - s.studySince) / STUDY);
     if (blocks < 1) return;
     s.studySince += STUDY * blocks;
@@ -518,6 +522,10 @@ export class AcademyRoom extends DurableObject {
     return normalize(member);
   }
   expireNotes() {
+    if (this.questions.length && this.questions[0].at + WEEK <= Date.now()) {
+      this.questions = this.questions.filter(q => q.at + WEEK > Date.now());
+      this.#saveQuestions();
+    }
     if (this.notes.length && this.notes[0].at + WEEK <= Date.now()) {
       this.notes = this.notes.filter(n => n.at + WEEK > Date.now());
       this.saveNotes();
@@ -527,6 +535,89 @@ export class AcademyRoom extends DurableObject {
     this.write("notes", this.notes);
     this.broadcast({ type: "notes", notes: this.notes });
   }
+  #saveQuestions() {
+    this.write("questions", this.questions);
+    this.broadcast({ type: "questions", questions: this.questions });
+  }
+
+  // An author can later share the exact answer, never a whole conversation.
+  // Sign a receipt for the author only. No message or private answer is stored.
+  #receiptKey;
+  #getReceiptKey() {
+    if (!this.#receiptKey) {
+      let key = this.kv.get("answer-signing-key");
+      if (!key) {
+        key = random(32);
+        this.kv.put("answer-signing-key", key);
+      }
+      this.#receiptKey = crypto.subtle.importKey("raw", encoder.encode(key),
+        { name: "HMAC", hash: "SHA-256" }, false, ["sign","verify"]);
+    }
+    return this.#receiptKey;
+  }
+
+  async #conversation(ws, s, data, text) {
+    const p = s.player, type = data.type;
+    const q = this.questions.find(item => item.id === data.question);
+    if (type === "removeQuestion") {
+      if (!q) return fail(ws, "missingQuestion");
+      if (!removePost(this.questions, q, p, data.answer)) return fail(ws, "forbidden");
+      return this.#saveQuestions();
+    }
+    if (p.mode === "focus") return fail(ws, "focus");
+    if (!text) return fail(ws, "invalid");
+    if (type === "ask") {
+      postQuestion(this.questions, crypto.randomUUID(), p, text);
+      return this.#saveQuestions();
+    }
+    const answering = type === "answer" || type === "publishAnswer";
+    if (answering) {
+      if (!q) return fail(ws, "missingQuestion");
+      if (q.author === p.id || data.to !== undefined) return fail(ws, "invalid");
+    } else if (type !== "direct" || data.question !== undefined) return fail(ws, "invalid");
+
+    // Public answers require an explicit audience. Missing visibility is private.
+    if (type === "answer" && data.audience !== undefined && !["class","private"].includes(data.audience))
+      return fail(ws, "invalid");
+    const share = type === "publishAnswer";
+    const privateAnswer = type === "answer" && data.audience !== "class";
+    const answerId = share ? data.answer : crypto.randomUUID();
+    let receipt;
+    if (share || privateAnswer) {
+      if (share && (data.audience !== "class" || typeof answerId !== "string" ||
+          answerId.length !== 36 || typeof data.receipt !== "string" || !/^[0-9a-f]{64}$/.test(data.receipt)))
+        return fail(ws, "invalid");
+      const key = await this.#getReceiptKey();
+      const bytes = encoder.encode(JSON.stringify([p.id, q.id, answerId, text]));
+      if (share) {
+        const signature = Uint8Array.from(data.receipt.match(/../g), piece => parseInt(piece,16));
+        if (!await crypto.subtle.verify("HMAC", key, signature, bytes)) return fail(ws, "forbidden");
+      } else receipt = hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, bytes)));
+      if (!this.active(ws, s) || s.expires <= Date.now()) return;
+      if (p.mode === "focus") return fail(ws, "focus");
+      if (!this.questions.includes(q) || q.at + WEEK <= Date.now()) return fail(ws, "missingQuestion");
+    }
+    if (answering && !privateAnswer) {
+      if (!postAnswer(q, answerId, p, text)) return fail(ws, "invalid");
+      return this.#saveQuestions();
+    }
+
+    // Select the target from the public question when answering. A client
+    // cannot supply a recipient override, impersonate an author, or get a
+    // private acknowledgement echoed to a different connection.
+    const to = privateAnswer ? q.author : data.to;
+    if (typeof to !== "string" || !to || to === p.id) return fail(ws, "invalid");
+    for (const [remote, peer] of this.clients) {
+      if (peer.player?.id !== to || peer.expires <= Date.now() || remote.readyState !== 1) continue;
+      if (peer.player.mode === "focus") return fail(ws, "quiet");
+      const packet = directMessage(p, peer.player, text, privateAnswer ? q : null);
+      if (privateAnswer) packet.answer = answerId;
+      send(remote, packet);
+      return send(ws, privateAnswer ? { ...packet, receipt } : packet);
+    }
+    fail(ws, "away");
+  }
+
   social(ws, s, data) {
     const { id, nick, role, mode } = s.player;
     this.expireNotes();
@@ -540,9 +631,11 @@ export class AcademyRoom extends DurableObject {
     const text = this.guard.cleanText(data.text);
     if (data.type === "chat") {
       if (mode === "focus") return fail(ws, "focus");
-      if (!text) return fail(ws, "invalid");
+      // Never downgrade a targeted message to the class channel.
+      if (!text || Object.keys(data).some(k => k !== "type" && k !== "text")) return fail(ws, "invalid");
       return this.broadcast({ type: "chat", id, nick, text });
     }
+    if (data.type !== "note") return this.#conversation(ws, s, data, text);
     const sketch = this.guard.cleanSketch(data.sketch);
     if (!sketch || (!text && (!sketch.length || (data.text !== "" && data.text !== undefined)))) return fail(ws, "invalid");
     this.notes.push({ id: crypto.randomUUID(), author: id, nick, text, sketch, at: Date.now() });
@@ -604,7 +697,7 @@ export class AcademyRoom extends DurableObject {
     if (type === "buy") return this.buy(ws, s, data);
     if (type === "gift") return this.gift(ws, s, data);
     if (type === "home") return this.home(ws, s, data);
-    if (type === "chat" || type === "note" || type === "remove") {
+    if (["chat","direct","ask","answer","publishAnswer","removeQuestion","note","remove"].includes(type)) {
       if (!take(s, "social", 1, 5)) return fail(ws, "slow");
       ws.serializeAttachment(s);
       return this.social(ws, s, data);
@@ -644,8 +737,13 @@ export class AcademyRoom extends DurableObject {
       for (const other of this.clients.values()) {
         if (other.player?.seat === chair.id && other.expires > Date.now()) return fail(ws, "taken");
       }
-      if (!p.seat) s.studySince = Date.now();
+      // A study-to-study move keeps the timer. Rest settles completed
+      // blocks at the old seat and can never start or extend a study timer.
+      const earned = chair.rest && this.credit(s, Date.now());
+      if (chair.rest) delete s.studySince;
+      else if (!p.seat || resting(p.seat)) s.studySince = Date.now();
       Object.assign(p, { x: chair.x, z: chair.z, seat: chair.id, dir: chair.dir, hovering: false });
+      if (earned) return this.save(ws, s, earned, true);
     } else if (type === "stand") {
       // Standing up and travelling are one transition. A late chair echo
       // would otherwise pull the traveller back to the previous location.
@@ -700,7 +798,8 @@ export class AcademyRoom extends DurableObject {
   }
   schedule() {
     const noteExpiry = this.notes.length ? this.notes[0].at + WEEK : Infinity;
-    const next = Math.min(noteExpiry, this.clients.size ? Date.now() + 60000 : Infinity);
+    const questionExpiry = this.questions.length ? this.questions[0].at + WEEK : Infinity;
+    const next = Math.min(noteExpiry, questionExpiry, this.clients.size ? Date.now() + 60000 : Infinity);
     if (Number.isFinite(next)) return this.ctx.storage.setAlarm(next);
   }
   async alarm() {

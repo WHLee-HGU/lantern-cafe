@@ -1,3 +1,4 @@
+import {conversations} from './conversations.js';
 import {node,btn,tools,body,openPage,page,toast,row,desc,textField} from './ui.js';
 
 const tracks=[
@@ -44,8 +45,10 @@ function compact(points){
 }
 
 export function commons({state,me,send}){
- let draft='',memo='',sketch=[],view=null,pendingChat,pendingNote;
- let audio,index=0,single=false,autostart=true;
+ const talks=conversations({state,me,send,board});
+ const {chat,ask,direct,questions}=talks;
+ let memo='',sketch=[],view=null,pendingNote;
+ let audio,index,single=false,autostart=true;
  function autoplay(){
   if(!autostart||typeof Audio==='undefined'||audio&&!audio.paused)return;
   const a=player();
@@ -53,56 +56,12 @@ export function commons({state,me,send}){
   a.play().catch(()=>{});
  }
  for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{
-  if(me()&&autostart&&(!audio||audio.paused))autoplay();
+  // Do not start playback just before a Play click, which would toggle it off.
+  if(me()&&!page('music')&&autostart&&(!audio||audio.paused))autoplay();
  },true);
- function chat(){
-  openPage('chat',state.preview?'Chat preview':'Class chat','수업 공개 채팅');
-  tools.append(btn('Board','중앙 게시판',board));
-  const hint=node('p','line'),log=node('div'),form=node('form','bar');
-  const input=node('input','grow'),submit=node('button','solid','Send','보내기');
-  log.id='chatLog';log.setAttribute('role','log');log.setAttribute('aria-label','Class messages');
-  input.setAttribute('aria-label','Message to classmates');input.maxLength=160;
-  input.autocomplete='off';input.value=draft;input.style.fontSize='16px';
-  input.oninput=()=>{draft=input.value;updateMode()};
-  form.append(input,submit);
-  const audience=state.preview?
-   desc('Only you can see this practice chat. In class, messages go to both sections.','학생 체험에서는 나만 볼 수 있어요. 실제 수업 대화는 두 분반에 공개됩니다.'):
-   desc('Public to both sections and staff. Everyone in Question or Open to chat receives your messages.','두 분반과 교직원이 함께 쓰는 공개 대화입니다. 질문·일상 대화 상태인 모두에게 전달됩니다.');
-  body.append(audience,hint,log,form,node('p','micro','Messages are temporary. Keep personal details out of chat.','대화는 일시적입니다. 개인정보는 적지 마세요.'));
-  function updateMode(){
-   const muted=me()?.mode==='focus';
-   hint.hidden=!muted;
-   status(hint,'Focus is on. Close chat and use Status to allow messages.','방해 금지 중입니다. 채팅창을 닫고 Status 버튼으로 상태를 변경하세요.');input.disabled=muted;
-   input.placeholder=muted?'Focus is on':state.preview?'Try a message…':'Message both sections…';
-   submit.disabled=muted||!plain(input.value)||!!pendingChat;
-  }
-  function messages(first=false){
-   const follow=first||log.scrollHeight-log.scrollTop-log.clientHeight<50||state.chat.at(-1)?.id===me()?.id;
-   const scroll=log.scrollTop;
-   log.replaceChildren();
-   if(!state.chat.length)log.append(node('p','micro','No messages yet.','아직 대화가 없습니다.'));
-   for(const message of state.chat){
-    const item=node('p'),name=node('strong','',message.nick);
-    if(message.id===me()?.id)name.style.color='var(--gold)';
-    item.append(name,'  ',message.text);log.append(item);
-   }
-   log.scrollTop=follow?log.scrollHeight:scroll;
-  }
-  form.onsubmit=e=>{
-   e.preventDefault();if(submit.disabled)return;
-   const text=plain(input.value);
-   if(send({type:'chat',text})){
-    pendingChat={text,draft};updateMode();input.focus();
-    unlock('chat',pendingChat);
-   }
-  };
-  view={kind:'chat',input,messages,updateMode};
-  updateMode();messages(true);
- }
-
  function board(){
-  openPage('board','Notice board','중앙 게시판');
-  tools.append(btn('Chat','친구와 대화',chat));
+  openPage('board','Notice board','포스트잇 게시판');
+  tools.append(btn('Chat','친구와 대화',chat),btn('Questions','공개 질문을 보고 개별 답변 남기기',()=>ask()));
   const header=node('div','bar'),editor=node('form','card line'),list=node('div','grid line');
   const toggle=btn('New note','쪽지 쓰기',()=>showForm(editor.hidden),'solid');
   const input=node('textarea'),counter=node('small'),post=node('button','solid','Pin note','쪽지 붙이기');
@@ -215,24 +174,13 @@ export function commons({state,me,send}){
  // the meantime, or a drawing modified while a post is in flight.
  function unlock(kind,request){
   setTimeout(()=>{
-   if(kind==='chat'&&pendingChat===request){
-    pendingChat=null;if(page('chat'))view?.updateMode();
-   }else if(kind==='board'&&pendingNote===request){
+   if(kind==='board'&&pendingNote===request){
     pendingNote=null;if(page('board'))view?.updateForm();
    }
   },4000);
  }
  function refresh(type){
-  if(type==='chat'){
-   const msg=state.chat.at(-1);
-   if(pendingChat&&msg?.id===me()?.id&&msg.text===pendingChat.text){
-    if(draft===pendingChat.draft)draft='';
-    pendingChat=null;
-    if(page('chat')){view.input.value=draft;view.updateMode()}
-   }
-   if(page('chat'))view.messages();
-  }
-  if(type==='player'&&page('chat'))view.updateMode();
+  talks.refresh(type);
   if(type==='notes'){
    const last=state.notes.at(-1);
    if(pendingNote&&last?.author===me()?.id&&last.id!==pendingNote.prev&&
@@ -250,12 +198,15 @@ export function commons({state,me,send}){
 
  function player(){
   if(audio)return audio;
-  const a=new Audio();audio=a;a.preload='none';a.volume=.23;
+  // Choose once per session, including sessions waiting for the first tap.
+  // Reconnecting or reopening Music reuses this same player and position.
+  index=Math.floor(Math.random()*tracks.length);
+  const a=new Audio();audio=a;a.preload='none';a.volume=.23;a.loop=false;
   a.src='../music/'+tracks[index][0]+'.mp3';
   const update=()=>{if(a===audio&&page('music'))view?.update()};
   a.onplay=a.onpause=a.onloadedmetadata=update;
   a.ontimeupdate=()=>{if(a===audio&&page('music'))view?.time()};
-  a.onended=()=>{if(a===audio&&!single)play((index+1)%tracks.length)};
+  a.onended=()=>{if(a===audio&&autostart&&!single)play((index+1)%tracks.length)};
   a.onerror=()=>{if(a===audio){update();toast('Unable to load this track.','이 곡을 불러올 수 없습니다.')}};
   return a;
  }
@@ -271,7 +222,7 @@ export function commons({state,me,send}){
  }
  function music(){
   openPage('music','Study radio','공부 음악');
-  const a=player(),now=node('section','callout'),title=node('h3');
+  const a=player(),now=node('section','callout'),title=node('h3'),order=node('small');
   const seek=node('input'),timer=node('small'),actions=node('div','bar');
   const playButton=btn('Play','재생',()=>play(index),'solid');
   const next=btn('Next','다음 곡',()=>play((index+1)%tracks.length));
@@ -283,9 +234,9 @@ export function commons({state,me,send}){
   const volume=node('input');volume.type='range';volume.min=0;volume.max=100;volume.value=Math.round(a.volume*100);
   volume.oninput=()=>{a.volume=Number(volume.value)/100};
   actions.append(playButton,next,repeat,timer,textField('Volume','음량',volume));
-  now.append(node('span','caps','Now playing','선택한 곡'),title,seek,actions);
-  body.append(now,node('small','','The four tracks loop in order. Music continues when you close this panel.',
-   '기본은 네 곡을 순서대로 반복합니다. 창을 닫아도 음악이 계속 재생됩니다.'));
+  const label=node('span','caps');now.append(label,title,order,seek,actions);
+  body.append(now,node('small','','A random track starts each visit. The four songs then repeat in order, even when this panel is closed.',
+   '접속할 때마다 첫 곡을 무작위로 고르고 이후 네 곡을 차례대로 반복합니다. 창을 닫아도 음악이 계속 재생됩니다.'));
   const buttons=tracks.map(([,en,ko,sub,subko],i)=>{
    const line=row(en,sub+' · 12 min',ko,subko);
    const button=btn('Play','재생',()=>play(i));line.append(button);body.append(line);return button;
@@ -297,8 +248,12 @@ export function commons({state,me,send}){
    seek.setAttribute('aria-valuetext',timer.textContent);
   }
   function update(){
+   status(label,a.paused?'Paused':'Now playing',a.paused?'일시 정지':'재생 중');
    status(title,tracks[index][1],tracks[index][2]);
    status(playButton,a.paused?'Play':'Pause',a.paused?'재생':'일시 정지');
+   const nextTrack=tracks[(index+1)%tracks.length];
+   status(order,single?'Repeating this track':'Repeat all  ·  Up next  ·  '+nextTrack[1],
+    single?'현재 곡을 반복합니다':'전체 반복 · 다음 곡 · '+nextTrack[2]);
    repeat.setAttribute('aria-pressed',String(single));
    buttons.forEach((b,i)=>{
     const playing=index===i&&!a.paused;
@@ -311,9 +266,9 @@ export function commons({state,me,send}){
   view={kind:'music',time,update};update();
  }
  function reset(){
-  const a=audio;audio=null;view=null;single=false;autostart=true;index=0;
+  const a=audio;audio=null;view=null;single=false;autostart=true;index=undefined;
   if(a){a.pause();a.removeAttribute('src');a.load()}
-  draft='';memo='';sketch=[];pendingNote=pendingChat=null;
+  talks.reset();memo='';sketch=[];pendingNote=null;
  }
- return {chat,board,music,refresh,reset,autoplay};
+ return {chat,ask,direct,questions,board,music,refresh,reset,autoplay};
 }

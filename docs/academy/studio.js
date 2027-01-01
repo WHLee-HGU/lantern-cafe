@@ -1,5 +1,5 @@
 import {node,btn,tools,body,openPage,page,toast,close,row,desc,pic,textField} from './ui.js';
-import {roles,titles,presets,portrait,drawCup} from './art.js?v=3';
+import {roles,titles,presets,portrait,drawCup} from './art.js?v=14';
 import {drinks,level,levels,perks} from './economy.js';
 export {level};
 

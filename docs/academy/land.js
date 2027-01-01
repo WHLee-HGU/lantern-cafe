@@ -1,9 +1,10 @@
 import * as T from '../vendor/three.module.min.js';
-import {seed,trees} from './land-map.js';
-import {lawn,windflowers} from './land-meadow.js';
-import {skyLight} from './land-sky.js';
+import {seed,trees,poles} from './land-map.js';
+import {lawn,windflowers} from './land-meadow.js?v=14';
+import {skyLight} from './land-sky.js?v=14';
 import {brush} from './land-brush.js';
-import {architecture} from './land-homes.js';
+import {architecture} from './land-homes.js?v=14';
+import {drawValley} from './valley-art.js';
 import {landmarks} from './land-mill.js';
 
 export {sites,seats,walkable,cameraRoom} from './land-map.js';
@@ -129,6 +130,30 @@ function driftingSeeds(root,clock,evening,mobile){
  const motes=new T.Points(g,mat);motes.name='Thistledown';root.add(motes);
 }
 
+// Warm pools under the lanterns cost one draw call across the whole valley.
+function amberPools(root){
+ const lamp=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+  new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   vertexShader:`
+    varying vec2 coord;varying float fade;
+    void main(){
+     coord=position.xz*2.;
+     vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);
+     fade=1.-smoothstep(9.,34.,-p.z);
+     gl_Position=projectionMatrix*p;
+    }`,
+   fragmentShader:`
+    varying vec2 coord;varying float fade;
+    void main(){
+     float r=max(0.,1.-dot(coord,coord));
+     gl_FragColor=vec4(1.,.42,.08,.27*fade*r*r);
+     #include <colorspace_fragment>
+    }`}),poles.length);
+ const m=new T.Matrix4();
+ poles.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeScale(8.3,1,8.3).setPosition(x,.018,z)));
+ lamp.visible=false;lamp.name='Lantern pools';root.add(lamp);return lamp;
+}
+
 export function buildLand(scene,{mobile=false,reduced=false}={}){
  const root=new T.Group();root.name='Highbell Valley';scene.add(root);
  const time={value:0},evening={value:0},still=!!(reduced?.matches??reduced);
@@ -138,12 +163,12 @@ export function buildLand(scene,{mobile=false,reduced=false}={}){
  const gables=architecture(kit,seed(619813),mobile);
  const move=landmarks(root,kit,gables,mobile);
  orchard(kit,mobile);
+ drawValley(kit);
  kit.finish(evening);
- const tint=windflowers(root,time,mobile);
+ const tint=windflowers(root,time,mobile),lamps=amberPools(root);
  driftingSeeds(root,time,evening,mobile);
  function sunset(on){
-  const f=on?1:0;
-  light.set(f);tint(f);
+  light.set(on);tint(on);lamps.visible=!!on;
  }
  function tick(seconds){
   if(still||!Number.isFinite(seconds))return;

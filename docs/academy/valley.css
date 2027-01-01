@@ -1,0 +1,40 @@
+.field-story,.valley-stars{padding:24px 20px;text-align:center;border-radius:18px;background:#253c52;color:#ffedc0;display:grid;place-items:center;gap:12px}
+.field-story{background:radial-gradient(ellipse at top,#366461,#223449);padding:32px clamp(17px,6vw,46px)}
+.field-story strong,.valley-stars strong{text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+.field-story h3{font:500 27px/1.2 Georgia,serif;margin:0}
+.field-story span{font-size:56px}
+.field-story p{font:400 18px/1.5 Georgia,serif;margin:2px auto;color:#fffaf0;max-width:40ch}
+.field-story small{color:#c7dddb}
+.valley-stars{background:linear-gradient(150deg,#243448,#315364);font-size:14px;line-height:1.5;color:#ffedc0;gap:5px;padding:18px}
+.valley-stars svg{width:100%;max-height:134px}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.field-grid details,.field-grid button{font:500 14px/1.45 system-ui;text-align:left;align-self:start;border:1px solid #d7d5c3;background:#fffdf4;border-radius:14px;overflow-wrap:anywhere}
+.field-grid summary{cursor:pointer;padding:15px;color:#405e58}
+.field-grid p{margin:0;padding:0 14px 14px}
+.field-grid button{display:grid;gap:5px;padding:13px;background:#e6eddd}
+.field-grid small{color:#496052}
+#pin .treasure{background:#ffe5a7;color:#463725}
+#panel.rests .bench-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 0;border-bottom:1px solid #ded7c2}
+.bench-row strong{flex:1 1 115px;font-size:14px}
+.bench-row button{flex:1 1 85px;overflow-wrap:anywhere;max-width:37%}
+#panel.rests .bench-row button:disabled{opacity:.63}
+#quest .questTitle button{font-size:12px;padding:6px 9px;min-height:35px}
+#quest .questBar button{min-height:36px;padding:6px 11px}
+#quest .questBar{gap:6px}
+#quest .questTitle strong{min-width:min(160px,48%)}
+@media(max-width:460px){
+ .field-grid{grid-template-columns:1fr}
+ .field-grid summary{padding:12px}
+ #quest .questBar{gap:4px}
+ #quest .questBar button{padding:5px 7px}
+ #quest .questTitle{gap:6px}
+ .bench-row strong{flex-basis:100%}
+ .bench-row button{max-width:none}
+}
+
+#tags span[data-contact=yes]{cursor:pointer;pointer-events:auto}
+#tags span[data-contact=yes]:is(:hover,:focus-visible){outline:2px solid #ffe4a3;outline-offset:2px}
+#panel.roster .row{flex-wrap:wrap}
+#panel.roster .row>div{flex:1 1 144px}
+#panel.roster .row button{padding:7px 10px;font-size:13px}
+#hud.onQuest #quest{max-height:calc(100dvh - 18px);overflow-y:auto}

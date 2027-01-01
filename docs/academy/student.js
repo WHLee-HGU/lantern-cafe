@@ -1,12 +1,15 @@
 import {completion} from './study-steps.js';
+import {restSeats,resting} from './valley.js';
 import {seats} from './land-map.js';
 import {indoorSeats,furniture} from './inn-map.js';
 import {drinks,levels} from './economy.js';
-import {presets} from './art.js';
+import {presets} from './art.js?v=14';
+import {directMessage,postQuestion,postAnswer,removePost} from './question-board.js';
 
 const open=Array.from({length:23},(_,i)=>i);
 const awards=new Map([['read',[15,5]],['mission',[60,20]],['makeup',[30,10]],['quest',[40,15]]]);
 const chairs=new Map(seats.map(s=>[s.id,{...s,dir:Number(s.id.slice(1))%2?-1:1}]));
+for(const s of restSeats)chairs.set(s.id,s);
 for(const s of indoorSeats){
  const {angle}=furniture[s.site].chairs.find(c=>c.id===s.id);
  chairs.set(s.id,{...s,dir:angle<0?-1:1});
@@ -89,7 +92,7 @@ export function createStudentPreview(receive){
   emit({type:'private',private:personal});
  }
  function credit(){
-  if(!self.seat||studySince===null)return false;
+  if(!self.seat||resting(self.seat)||studySince===null)return false;
   const block=5*60000,count=Math.floor((Date.now()-studySince)/block);
   if(count<1)return false;
   studySince+=count*block;
@@ -171,6 +174,49 @@ export function createStudentPreview(receive){
   }
   emit({type:'notes',notes});
  }
+ // Seed a couple of questions to try replying without any real class traffic.
+ const questions=[],receipts=new Map();
+ let serial=0;
+ const serialId=()=> 'example-'+(++serial);
+ postQuestion(questions,serialId(),peers.find(p=>p.id==='demo-il9'),'How can a greedy choice fail for coin change?');
+ postQuestion(questions,serialId(),peers.find(p=>p.id==='demo-2'),'Why does BFS find the shortest path in an unweighted graph?');
+ function conversation(data){
+  const {type,question}=data,q=questions.find(item=>item.id===question);
+  const notify=()=>emit({type:'questions',questions});
+  if(type==='removeQuestion'){
+   if(!q)return error('missingQuestion');
+   return removePost(questions,q,self,data.answer)?notify():error('forbidden');
+  }
+  if(self.mode==='focus')return error('focus');
+  const text=messageText(data.text);
+  if(!text)return error();
+  if(type==='ask'){
+   postQuestion(questions,serialId(),self,text);return notify();
+  }
+  if(type==='direct'){
+   if(!data.to||data.to===self.id||question!==undefined)return error();
+  }else{
+   if(!q)return error('missingQuestion');
+   if(q.author===self.id||data.to!==undefined)return error();
+   if(type==='publishAnswer'){
+    const record=receipts.get(data.answer);
+    if(data.audience!=='class'||!record||record.receipt!==data.receipt||record.text!==text||record.question!==q.id)return error('forbidden');
+    return postAnswer(q,data.answer,self,text)?notify():error();
+   }
+   if(data.audience==='class')return postAnswer(q,serialId(),self,text)?notify():error();
+   if(data.audience!==undefined&&data.audience!=='private')return error();
+  }
+  const peer=peers.find(p=>p.id===(q?q.author:data.to));
+  if(!peer)return error('away');
+  if(peer.mode==='focus')return error('quiet');
+  const packet=directMessage(self,peer,text,q);
+  if(q){
+   packet.answer=serialId();packet.receipt=serialId();
+   receipts.set(packet.answer,packet);
+   if(receipts.size>80)receipts.delete(receipts.keys().next().value);
+  }
+  emit(packet);
+ }
  function dispatch(data){
   const {type,mode,action,x,z,dir,seat,drink}=data;
   switch(type){
@@ -199,8 +245,10 @@ export function createStudentPreview(receive){
     const chair=chairs.get(seat);
     if(!chair)return error();
     if(peers.some(p=>p.seat===seat))return error('taken');
-    if(!self.seat)startStudy();
-    sit(self,chair);return publish();
+    const earned=chair.rest&&credit();
+    if(chair.rest)stopStudy();
+    else if(!self.seat||resting(self.seat))startStudy();
+    sit(self,chair);return earned?save(true):publish();
    }
    case 'stand':
     if(x!==undefined||z!==undefined||dir!==undefined){
@@ -230,9 +278,10 @@ export function createStudentPreview(receive){
    case 'chat':{
     if(self.mode==='focus')return error('focus');
     const text=messageText(data.text);
-    if(!text)return error();
+    if(!text||Object.keys(data).some(k=>k!=='type'&&k!=='text'))return error();
     return emit({type:'chat',id:self.id,nick:self.nick,text});
    }
+   case 'direct':case 'ask':case 'answer':case 'publishAnswer':case 'removeQuestion':return conversation(data);
    case 'note':case 'remove':return board(data);
    case 'present':case 'release':case 'gift':return error('forbidden');
    default:return error();
@@ -241,7 +290,7 @@ export function createStudentPreview(receive){
  function start(){
   if(disposed||online)return false;
   online=true;
-  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,notes,live:null,stats:{}});
+  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,notes,questions,live:null,stats:{}});
   return true;
  }
  function send(data){

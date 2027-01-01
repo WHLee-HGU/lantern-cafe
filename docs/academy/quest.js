@@ -1,5 +1,5 @@
 import {units} from './lessons.js?v=13';
-import {portrait} from './art.js?v=3';
+import {portrait} from './art.js?v=14';
 import {trial} from './trials.js';
 import {$,btn,node,close,toast,panel} from './ui.js';
 
@@ -12,12 +12,13 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
   state.quest=null;box.replaceChildren();box.hidden=true;
   hud.classList.toggle('onQuest',false);reset();status();
  }
- function start(i){
+ function start(i,{lab,tabletop,report}={}){
   if(!me()||!units[i]||me().role==='student'&&!state.open.includes(i))return;
-  if(me().seat||here()?.id!==units[i].site)travel(units[i].site);
+  if(me().seat||here()?.id!==units[i].site)travel(units[i].site,{keepStudy:true});
   if(me().seat||here()?.id!==units[i].site)return;
-  close();
-  const q=state.quest={i,h:[],actor:{...me(),x:0,z:6.1,seat:null},target:null,choose,commit};
+  // Mount the field before dropping the study overlay. No intermediate campus frame.
+  const visit=embedded.visitFor(i);
+  const q=state.quest={i,h:visit.h,lab,tabletop,report,visit,actor:{...me(),x:0,z:6.1,seat:null},target:null,choose,commit};
   $('pin').replaceChildren();hud.classList.toggle('onQuest',true);box.hidden=false;
   function choose(id){
    if(!q.board.pads[id]||state.quest!==q||q.board.done)return;
@@ -38,22 +39,25 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
     save(q);
    }
   }
-  build();reset();status();
+  build();reset();close();status();
  }
  function save(q){
-  q.pending=send({type:'journal',kind:'quest',unit:q.i,score:100});
+  if(q.visit.pending)return;
+  q.visit.pending=send({type:'journal',kind:'quest',unit:q.i,score:100});
   confirm();
-  if(q.pending)setTimeout(()=>{
-   if(q===state.quest&&q.board.done&&!state.personal?.journal[q.i]?.quest){q.pending=false;confirm()}
+  if(q.visit.pending)q.visit.timer=setTimeout(()=>{
+   q.visit.pending=false;
+   if(state.quest?.visit===q.visit)confirm();else embedded.confirm();
   },6000);
  }
  function confirm(){
   embedded.confirm();
   const q=state.quest;
   if(!q?.board.done||!feedback)return;
-  feedback.textContent=me().role!=='student'?'Preview complete':state.personal.journal[q.i]?.quest?'Field stamp saved ✓':q.pending?'Saving stamp…':'Stamp not saved yet.';
-  feedback.dataset.ko=me().role!=='student'?'시연 완료':state.personal.journal[q.i]?.quest?'학습 기록에 저장됨':q.pending?'기록 저장 중':'학습 기록을 다시 저장해 주세요.';
-  if(me().role==='student'&&!state.personal.journal[q.i]?.quest&&!q.pending)feedback.append(btn('Retry save','다시 저장',()=>save(q)));
+  if(state.personal.journal[q.i]?.quest){q.visit.pending=false;clearTimeout(q.visit.timer)}
+  feedback.textContent=me().role!=='student'?'Preview complete':state.personal.journal[q.i]?.quest?'Field stamp saved ✓':q.visit.pending?'Saving stamp…':'Stamp not saved yet.';
+  feedback.dataset.ko=me().role!=='student'?'시연 완료':state.personal.journal[q.i]?.quest?'학습 기록에 저장됨':q.visit.pending?'기록 저장 중':'학습 기록을 다시 저장해 주세요.';
+  if(me().role==='student'&&!state.personal.journal[q.i]?.quest&&!q.visit.pending)feedback.append(btn('Retry save','다시 저장',()=>save(q)));
  }
  function build(){
   const q=state.quest;if(!q)return;
@@ -61,8 +65,10 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
   q.target=null;q.error=null;
   const a=q.board=trial(i,h);nearest=null;
   const head=node('div','questTitle'),bar=node('div','questBar');
-  head.append(node('strong','',a.name,a.ko),node('small','',h.length+' / '+a.total),
-   btn('Exit','캠퍼스로 돌아가기',leave));
+  const resume=fn=>()=>{if(state.quest===q){leave();fn()}};
+  head.append(node('strong','',a.name,a.ko),node('small','',h.length+' / '+a.total));
+  if(q.lab)head.append(btn('Lab','실습으로 돌아가기',resume(q.lab)));
+  head.append(btn('Exit','캠퍼스로 돌아가기',leave));
   feedback=node('small','trail',a.detail||'Tap a rune or walk up and press E.','표식을 누르거나 가까이 걸어가 E를 누르세요.');
   feedback.setAttribute('role','status');
   const progress=node('progress');progress.value=h.length;progress.max=a.total;
@@ -83,7 +89,9 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
   }
   const restart=btn('Reset','처음부터 다시',()=>{h.length=0;q.actor.x=0;q.actor.z=6.1;build();reset()});
   if(a.done){
-   bar.append(btn('Return','캠퍼스로 돌아가기',leave,'solid'),btn('Journal','학습 수첩 보기',()=>{leave();review()}),restart);
+   if(q.report)bar.append(btn('Report','보고서 작성',resume(q.report),'solid'));
+   else bar.append(btn('Return','캠퍼스로 돌아가기',leave,'solid'));
+   bar.append(btn('Journal','학습 수첩 보기',()=>{leave();review()}),restart);
    confirm();
   }else{
    const undo=btn('Undo','한 단계 뒤로',()=>{h.pop();build()});undo.disabled=!h.length;
@@ -95,6 +103,7 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
    });
    bar.append(undo,restart,hint);if(!flat())bar.append(action);
   }
+  if(q.tabletop)bar.append(btn('Tabletop','진행 상태를 유지하고 발판을 눌러 풀기',resume(q.tabletop)));
   box.append(bar);near();
  }
  function near(){
@@ -119,7 +128,7 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
 const project=(p,lift=0)=>[50+100*p.x/18.75,50+100*(.8*p.z-.6*lift)/12];
 async function studyGlade(){
  const [T,{buildGlade},{lanterns}]=await Promise.all([
-  import('../vendor/three.module.min.js'),import('./glade.js'),import('./lanterns.js')
+  import('../vendor/three.module.min.js'),import('./glade.js?v=14'),import('./lanterns.js')
  ]);
  const canvas=node('canvas','study-glade');canvas.setAttribute('aria-hidden','true');
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
@@ -165,12 +174,16 @@ function studyTrips({state,me,send,flat}){
   visits.clear();owner=current=null;
   glade?.then(scene=>scene?.dispose());glade=null;
  }
+ function visitFor(i){
+  const id=me().id;
+  if(owner!==id){clear();owner=id}
+  if(!visits.has(i))visits.set(i,{h:[],pending:false});
+  return visits.get(i);
+ }
  function study(reader,i){
   const user=me();
   if(!user||!units[i]||user.role==='student'&&!state.open.includes(i))return;
-  if(owner!==user.id){clear();owner=user.id}
-  if(!visits.has(i))visits.set(i,{h:[],pending:false});
-  const visit=visits.get(i),h=visit.h;
+  const visit=visitFor(i),h=visit.h;
   const root=node('section','study-quest'),head=node('div','sq-head');
   const title=node('h2'),goal=node('p','sq-goal'),wrap=node('div','sq-layout');
   const terrain=node('div','sq-terrain'),aside=node('div','sq-aside');
@@ -273,5 +286,5 @@ function studyTrips({state,me,send,flat}){
   }
   draw();return {refresh};
  }
- return {study,clear,confirm:()=>current?.refresh()};
+ return {study,visitFor,clear,confirm:()=>current?.refresh()};
 }

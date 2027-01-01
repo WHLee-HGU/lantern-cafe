@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {paper} from '../paper.js';
 import {seed} from './land-map.js';
-import {skyLight} from './land-sky.js';
+import {skyLight} from './land-sky.js?v=14';
 import {brush} from './land-brush.js';
 
 const {PI,cos,sin}=Math,TAU=2*PI;
@@ -256,7 +256,7 @@ export function buildGlade(scene,{mobile=false,reduced=false}={}){
  pollen(root,clock,level,mobile);
  let target=0;
  function sunset(enabled){
-  sky.set(enabled?1:0);
+  sky.set(enabled);
   scene.fog.density=enabled?.017:.0148;
  }
  function bloom(progress){

@@ -3,8 +3,8 @@ import {level} from './economy.js';
 
 export const statuses={
  focus:['Focus','방해 금지','Mute incoming and outgoing chat','채팅 송수신을 멈추고 헤드셋을 착용합니다.'],
- question:['Question','질문 있어요','Let others know you need help','다른 사람에게 질문이 있다고 표시합니다.'],
- chat:['Open to chat','일상 대화 가능','Welcome conversation in class chat','수업 공개 채팅에서 편하게 대화할 수 있다고 표시합니다.']
+ question:['Question','질문 있어요','Post your question in Chat → Questions','질문이 있음을 표시하고 Chat → Questions에서 질문을 올리세요.'],
+ chat:['Open to chat','일상 대화 가능','Welcome class and direct messages','공개 대화와 1:1 메시지를 환영합니다.']
 };
 const paths={
  focus:'M3 14v-2a9 9 0 0 1 18 0v2 M3 14q0-2 2-2h2v8H5q-2 0-2-2zm18 0q0-2-2-2h-2v8h2q2 0 2-2z',

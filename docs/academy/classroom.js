@@ -1,13 +1,13 @@
 import {units,renderLesson} from './lessons.js?v=13';
 import {labs} from './lessons-lab.js?v=13';
 import {overviewTopic,isOverviewTopic} from './course-overview.js';
-import {topicPath,tutorialView} from './learning-path.js';
+import {topicPath,tutorialView} from './learning-path.js?v=14';
 import {pathProgress} from './study-steps.js';
 import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';
 export const unitNo=i=>String(i).padStart(2,'0');
-export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,slidePage}){
+export function classrooms({state,me,send,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
  const record=i=>state.personal.journal[i]||{};
  const can=i=>me().role!=='student'||state.open.includes(i);
  const prof=()=>me()?.role==='professor';
@@ -106,7 +106,13 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
   if(mode==='reflect')return reflect(i);
   const student=me().role==='student';
   if(student&&mode==='makeup'&&!record(i).mission)return;
-  const move=mode==='quest'||(mode==='mission'&&student&&!record(i).mission);
+  if(mode==='quest'&&fieldQuest){
+   clearSlide();
+   return fieldQuest(i,{
+    lab:()=>launch(i,'lecture'),tabletop:()=>show(i,'quest'),report:()=>launch(i,'report')
+   });
+  }
+  const move=mode==='mission'&&student&&!record(i).mission;
   if(move&&(here()?.id!==site(i).id||me().seat))travel(site(i).id,{keepStudy:true});
   show(i,mode);
  }
@@ -193,6 +199,7 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
  function toolbar(){
   tools.replaceChildren();
   const {i,mode,broadcast,follow:watching}=lesson;
+  if(mode==='quest'&&fieldQuest)tools.append(btn('Walk in 3D','3D 공간에서 이어 풀기',()=>launch(i,'quest'),'solid'));
   if(!watching&&!broadcast&&!lesson.slide)tools.append(guideButton());
   if(!watching)tools.append(btn('Lessons','강의 목록으로 돌아가기',()=>courses(filter,true)));
   if(lesson.slide&&!watching){
@@ -375,5 +382,5 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
    show(i,'lecture',false,false,{lab:{input:labs[i].samples[0],step:0,topic:Number(concept)-1,reveal:false}});
   }else launch(i,'lecture');
  }
- return {courses,journal,tutorial,clearSession,onPresent,refresh,resync,follow,openLab,openOverview,has:id=>units.some((u,i)=>u.site===id&&can(i))};
+ return {courses,journal,tutorial,clearSession,onPresent,refresh,resync,follow,openLab,openOverview,openQuest:i=>launch(i,'quest'),has:id=>units.some((u,i)=>u.site===id&&can(i))};
 }

@@ -1,11 +1,59 @@
 import * as T from '../vendor/three.module.min.js';
 import {seed} from './land-map.js';
+import {skyChart} from './celestial.js';
+
+let chart;
+function nightTexture(mobile){
+ if(!chart){
+  const art=skyChart(mobile?2048:3584);if(!art)return null;
+  chart=new T.CanvasTexture(art);
+  chart.colorSpace=T.SRGBColorSpace;chart.wrapS=T.RepeatWrapping;
+ }
+ return chart;
+}
+// Small high-contrast sparkles at infinite distance. Their positions are
+// fixed in the sky when walking through the world or turning the camera.
+function constellations(scene,clock,mobile){
+ const rnd=seed(561),coords=[],sparkles=[];
+ for(let i=0;i<(mobile?970:1640);i++){
+  const angle=rnd()*2*Math.PI,y=.13+.8*rnd(),r=Math.sqrt(1-y*y);
+  coords.push(Math.cos(angle)*r,y,Math.sin(angle)*r);
+  sparkles.push(1.45+6.4*rnd()**4,rnd()*2*Math.PI);
+ }
+ const geom=new T.BufferGeometry();
+ geom.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+ geom.setAttribute('glint',new T.Float32BufferAttribute(sparkles,2));
+ const strength={value:0};
+ const paint=new T.ShaderMaterial({
+  uniforms:{clock,strength},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`
+   uniform float clock;attribute vec2 glint;varying float pulse;
+   void main(){
+    pulse=.76+.24*sin(glint.y+clock*(.6+glint.x*.16));
+    gl_PointSize=glint.x*pulse;
+    vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+    gl_Position=p.xyww;
+   }`,
+  fragmentShader:`
+   uniform float strength;varying float pulse;
+   void main(){
+    vec2 u=abs(gl_PointCoord-.5);
+    float d=1.-smoothstep(.025,.43,u.x+u.y);
+    gl_FragColor=vec4(1.,.92,.76,pulse*d*strength);
+    #include <colorspace_fragment>
+   }`
+ });
+ const lights=new T.Points(geom,paint);
+ lights.frustumCulled=false;lights.name='Firefly stars';lights.renderOrder=-90;scene.add(lights);
+ return f=>{strength.value=f;lights.visible=f>0};
+}
 
 // A small skydome drawn at the far plane. The horizon uses the same colour
 // as the aerial perspective, so distant ridges dissolve rather than pop out.
 export function skyLight(scene,clock,evening,mobile){
+ const night={value:false},atlas={value:null},sparkle=constellations(scene,clock,mobile);
  const sky=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{evening},
+  side:T.BackSide,depthWrite:false,uniforms:{evening,atlas,night},
   vertexShader:`
     varying vec3 ray;
     void main(){
@@ -16,6 +64,8 @@ export function skyLight(scene,clock,evening,mobile){
   fragmentShader:`
     varying vec3 ray;
     uniform float evening;
+    uniform sampler2D atlas;
+    uniform bool night;
     void main(){
       vec3 d=normalize(ray);
       float f=smoothstep(-.09,.8,pow(max(.0,d.y),.72));
@@ -26,6 +76,11 @@ export function skyLight(scene,clock,evening,mobile){
       float glow=pow(closeToSun,12.)*.36+pow(closeToSun,140.)*.48;
       vec3 c=mix(day,dusk,evening)+mix(vec3(.61,.46,.28),vec3(.95,.38,.13),evening)*glow;
       c=mix(c,vec3(1.,.926,.686),smoothstep(.99875,.99904,closeToSun));
+      if(night){
+       float u=.5+atan(d.x,-d.z)/6.2831853;
+       float v=max(0.,asin(clamp(d.y,-1.,1.))/1.57079633);
+       c=texture2D(atlas,vec2(u,v)).rgb;
+      }
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`
@@ -90,7 +145,11 @@ export function skyLight(scene,clock,evening,mobile){
   mesh.name='Layered mountain ridge';scene.add(mesh);
  }
  function tint(color,a,b,f){color.setHex(a).lerp(new T.Color(b),f)}
- function set(f){
+ function set(phase){
+  const f=phase?1:0,dark=phase===2;
+  if(dark&&!atlas.value)atlas.value=nightTexture(mobile);
+  night.value=dark&&!!atlas.value;
+  sparkle(dark?1:f*.35);
   tint(sun.color,0xffedd0,0xffb370,f);sun.intensity=2.07-f*.48;
   sun.position.set(-30,37-f*22,20);
   tint(air.color,0xebf6ff,0xf1dafa,f);tint(air.groundColor,0xe6ced0,0xc0a2bf,f);
@@ -100,6 +159,14 @@ export function skyLight(scene,clock,evening,mobile){
   tint(cloud.material.color,0xfffdf7,0xffc59c,f);
   tint(hills.color,0xffffff,0xc695ad,f);
   tint(peaks.color,0xffffff,0xd3a7bb,f);
+  if(dark){
+   sun.color.setHex(0x96beff);sun.intensity=1.04;sun.position.set(-10,35,7);
+   air.color.setHex(0xa9bafe);air.groundColor.setHex(0x9a85bb);air.intensity=.98;
+   scene.fog.color.setHex(0x596a94);scene.fog.density=.016;
+   cloud.material.color.setHex(0x54527e);
+   hills.color.setHex(0x4d5981);peaks.color.setHex(0x7c77a3);
+  }
+  cloud.visible=!dark;
   evening.value=f;
  }
  set(0);

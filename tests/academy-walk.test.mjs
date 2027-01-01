@@ -153,6 +153,8 @@ test('real campus, room and field-quest scene transitions with pointer input and
  assert.equal(visible('guide').length,1);
  const count=sent.length;
  for(const [width,height,boxH] of [[1366,768,195],[390,844,218],[844,390,260],[320,568,237],[568,320,261]]){
+  // Each size must play the whole route from scratch, like a fresh sign-in.
+  trips.clearStudy();
   resize(width,height,boxH);
   const side=height<=540?quest.offsetWidth+8:0,top=side?0:quest.offsetHeight+14;
   let xMin=Infinity,xMax=-Infinity,yMin=Infinity,yMax=-Infinity;
@@ -182,12 +184,17 @@ test('real campus, room and field-quest scene transitions with pointer input and
    assert.ok(q.board.done);
    assert.deepEqual(sent.slice(before),[{type:'journal',kind:'quest',unit,score:100}]);
    trips.leave();draw();
+   trips.start(unit);draw();
+   assert.ok(state.quest.board.done,'the same session resumes a finished field');
+   assert.equal(sent.length,before+1,'resuming never gives a second stamp');
+   trips.leave();draw();
    assert.equal(visible('rune').length,0);assert.equal(actors().length,2);
    assert.equal(cam.view.enabled,false);
    assert.equal(visible('guide').length,1);
   }
   t.diagnostic(width+'x'+height+' rune anchor bounds '+[xMin,xMax,yMin,yMax].map(Math.round).join(', '));
  }
+ trips.clearStudy();
  assert.equal(sent.filter(p=>p.type!=='journal').length,count,'a solo quest does not broadcast actor movement');
  assert.equal(me.x,0);assert.equal(me.z,0);
 });

@@ -1,0 +1,63 @@
+/* One independently scrollable thread, with its audience and composer in view. */
+#panel.chat #body{display:flex;flex-direction:column;gap:12px;padding:18px 22px 20px}
+#panel.chat #body>*{flex:none;min-width:0}
+#panel.chat #body #chatLog{
+ height:auto;min-height:130px;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;
+ margin:0;padding:14px;border:1px solid #dfddca;background:#f2f0e2;border-radius:15px;scrollbar-gutter:stable
+}
+.talk-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#eae9d8;border-radius:14px}
+.talk-tabs button{min-height:40px;border:0;background:transparent;color:#465e53;padding:6px}
+.talk-tabs button[aria-pressed=true]{background:#245047;color:#fff9eb}
+.talk-tabs button[aria-pressed=true]:enabled:hover{background:#306259}
+.talk-info{margin:0;line-height:1.4;color:#426256;font-size:14px}
+.talk-warning{color:#904c24;background:#f7e6c7;padding:7px 11px;border-radius:8px}
+.talk-notice{text-align:center}
+.talk-top,.talk-line,.talk-compose{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.talk-top select,.talk-compose input{flex:1 1 160px;font-size:16px}
+.talk-line>*{min-width:0;overflow-wrap:anywhere}
+.talk-line button:first-of-type,.talk-compose .talk-line{margin-left:auto}
+.talk-line button{font-size:13px;padding:7px 13px}
+#panel.chat #body .talk-compose>*{margin-top:0}
+.talk-compose .talk-line button{min-height:43px;font-size:14px}
+#chatLog .talk-empty{color:#597166;text-align:center;margin:3em auto;font:normal 20px/1.4 Georgia,serif;text-wrap:balance}
+#chatLog .talk-message,#chatLog .talk-question,.talk-confirm{
+ background:#fffef6;padding:12px 16px;border:1px solid #dedbc5;border-radius:15px;overflow-wrap:anywhere
+}
+#chatLog .talk-message{max-width:82%;width:fit-content;min-width:min(170px,85%);border-bottom-left-radius:3px}
+#chatLog .talk-message[data-mine=true]{background:#e0ebdc;border-color:#c9daca;margin-left:auto;border-radius:15px 15px 3px 15px}
+#chatLog .talk-message button{font-size:12px;padding:6px 10px}
+#chatLog .talk-message p{margin:5px 0 0}
+#chatLog .talk-message>button{margin-top:8px}
+#chatLog .talk-line strong{font-size:14px}
+#chatLog .talk-question p{margin:7px 0 10px}
+#chatLog .talk-question+.talk-question,#chatLog .talk-message+.talk-message,#chatLog .talk-question .talk-message{margin-top:10px}
+#chatLog .talk-public{border-left:3px solid #97b49d;background:#f1f4e9;margin-top:12px;padding:7px 12px;border-radius:0 8px 8px 0}
+#panel.chat blockquote{margin:9px 0;padding:4px 10px;border-left:3px solid #b6ae8c;color:#4f6358;font-size:14px}
+.talk-confirm{background:#fff3d7}
+.talk-confirm .talk-line{margin-top:16px}
+#dock button[data-unread]:not([data-unread=""]){position:relative}
+#dock button[data-unread]:not([data-unread=""])::after{
+ content:attr(data-unread);position:absolute;right:4px;top:3px;background:#a34b28;border:1px solid #fff8ea;
+ color:#fff;border-radius:18px;padding:1px 5px;font:600 11px/1.25 system-ui
+}
+@media(max-width:600px),(max-height:590px){
+ #panel.chat #body{padding:10px 11px 12px;gap:8px}
+ #panel.chat #body #chatLog{padding:8px;scrollbar-gutter:auto}
+ .talk-info,.talk-line button{font-size:13px}
+ .talk-tabs button{font-size:14px}
+ .talk-top select,.talk-compose input{flex-basis:125px}
+ .talk-line,.talk-compose,.talk-top{gap:6px}
+ .talk-top button,.talk-compose .talk-line button{font-size:13px;padding-inline:9px}
+ #chatLog .talk-message,#chatLog .talk-question,.talk-confirm{padding:10px 11px}
+ #chatLog .talk-message{max-width:96%}
+ .talk-notice{font-size:11px}
+}
+@media(max-width:450px){
+ #panel.board #tools button{padding-inline:8px}
+ #panel.board #panelTitle{font-size:17px}
+}
+@media(max-height:530px){
+ #panel.chat{height:98dvh}
+ #panel.chat #body #chatLog{min-height:92px}
+ .talk-notice{display:none}
+}

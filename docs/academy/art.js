@@ -1,3 +1,4 @@
+import {drawFocus} from './headphones.js';
 import {friends} from './friends.js';
 // All three staff figures are cut from the same illustrated paper, with a
 // different silhouette, uniform, and teaching prop for each appointment.
@@ -66,10 +67,12 @@ export function sticker(p,pic){
  const scale=360/Math.max(pic.naturalWidth,pic.naturalHeight);
  g.drawImage(pic,0,0,pic.naturalWidth*scale,pic.naturalHeight*scale);
  const pixels=g.getImageData(0,0,360,360).data;
- let x=360,y=360,r=0,b=0;
+ let x=360,y=360,r=0,b=0,edgeX=0,edgeY=360;
  for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>60){
   const u=(i/4)%360,v=Math.floor(i/1440);
   x=Math.min(u,x);y=Math.min(v,y);r=Math.max(u,r);b=Math.max(v,b);
+  // Find the upper-right contour for a focus pin, even on asymmetric doodles.
+  if(2*u-5*v>2*edgeX-5*edgeY){edgeX=u;edgeY=v}
  }
  if(r<=x||b<=y)return sheet;
  const zoom=Math.min(292/(r-x+1),362/(b-y+1)),w=(r-x+1)*zoom,h=(b-y+1)*zoom;
@@ -81,18 +84,7 @@ export function sticker(p,pic){
   c.save();c.translate(Math.min(w*.38,100),h*.77);
   const scale=Math.min(1,w/180,h/170);c.scale(scale,scale);drawCup(c,p.drink);c.restore();
  }
- if(p.mode==='focus'){
-  c.translate(0,h*(p.role==='ta1'&&p.avatar==='staff'?.5:.41));c.scale(Math.min(1,w/256),Math.min(1,h/300));
-  c.lineCap='round';
-  for(const [color,width] of [['#2e2a36',18],['#425264',11],['#9ba2a6',3]]){
-   c.beginPath();c.moveTo(-120,4);c.bezierCurveTo(-132,-166,132,-166,120,4);c.strokeStyle=color;c.lineWidth=width;c.stroke();
-  }
-  for(const sign of [-1,1]){
-   c.save();c.translate(sign*116,4);c.rotate(sign*-.21);
-   c.fillStyle='#405668';c.strokeStyle='#352b30';c.lineWidth=6;c.beginPath();c.roundRect(-19,-35,38,72,15);c.fill();c.stroke();
-   c.fillStyle='#ecc16d';c.beginPath();c.arc(0,0,11,0,Math.PI*2);c.fill();c.restore();
-  }
- }
+ if(p.mode==='focus')drawFocus(c,p,w,h,(edgeX-x)*zoom-w/2,(edgeY-y)*zoom);
  return art;
 }
 // Reuse the hand-painted menu icon on the cutout in the world.

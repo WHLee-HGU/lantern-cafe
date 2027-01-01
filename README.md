@@ -7,9 +7,21 @@
 1. **Enroll**에서 교직원별 또는 분반별 수업 코드로 가입합니다. 다음 접속부터 **Sign in**에서 8자리 번호와 수업용 비밀번호로 입장합니다. 입구와 도움말의 **Add shortcut**에서 같은 주소의 QR 코드와 기기별 바로가기를 사용할 수 있습니다.
 2. **Lessons → Open lab**에서 실습을 엽니다. 교수자도 처음에는 혼자 준비합니다. **Teach live**를 누르면 **Live**를 선택한 학생들에게 현재 입력, 실행 위치, 질문, 해설 공개 여부, 개념 선택이 공유됩니다. **End live**로 공유를 끝내면 같은 위치에서 계속 준비할 수 있습니다. **Release unit**은 두 분반의 개별 복습과 미션을 엽니다. 처음에는 00번만 열려 있습니다. 조교는 모든 단원에 접근하고 게시판을 관리할 수 있습니다.
 3. **Map** 위쪽 바로가기나 건물 앞 **Enter**로 입장합니다. 등불 카페와 별빛 카페에는 각각 실내 30석과 야외 30석이 있습니다. 도서관은 실내 24석과 야외 12석, 강의실은 64석입니다. **Seats**에서 빈자리를 골라도 됩니다. **Drinks**에서 주문하고 교수자는 **Rewards → Send a drink**에서 접속 중인 학생에게 음료를 선물합니다. **Map → My Study → My desk**에서는 개인 서재를 꾸미고 일기를 씁니다.
-4. 단원을 공개하면 해당 구역에 금빛 포털이 열립니다. 방향키, WASD, 조이스틱, 바닥 터치로 이동하고 드래그로 시점을 돌립니다. 포털을 누르거나 가까이에서 E를 누르세요. **Lessons → 3D quest**를 누르면 실습 창 안에서 같은 퀘스트의 표식을 선택합니다. 야외 포털에서는 직접 걸어가 E를 누를 수도 있습니다. WebGL을 사용할 수 없으면 평면 활동판을 사용합니다. 첫 **Mission**과 **3D quest**는 캐릭터만 주제 구역으로 자동 이동합니다. 단원 안에서는 활동을 전환해도 학습 창이 유지됩니다. 실습 입력값과 위치, 퀘스트 경로, 작성 중인 답안은 현재 접속한 창에서 다시 열 수 있습니다.
+4. 단원을 공개하면 해당 구역에 금빛 포털이 열립니다. 방향키, WASD, 조이스틱, 바닥 터치로 이동하고 드래그로 시점을 돌립니다. 포털을 누르거나 가까이에서 E를 누르세요. **Lessons → 3D quest**를 누르면 전용 3D 공간으로 바로 들어갑니다. 발판을 직접 누르거나 가까이 걸어가 E를 누르세요. **Lab**은 멈춘 실습으로, **Exit**는 캠퍼스로 돌아갑니다. **Tabletop**과 **Walk in 3D**를 오갈 때 경로는 유지됩니다. WebGL을 사용할 수 없으면 평면 활동판을 사용합니다. 첫 **Mission**은 강의 창을 유지하며 필요한 장소로 캐릭터를 이동합니다. 실습 입력값과 위치, 퀘스트 경로, 작성 중인 답안은 현재 접속한 창에서 다시 열 수 있습니다.
 5. **Journal**은 자기평가와 성취도를 따로 기록합니다. **Report**로 실험 보고서를 비공개 저장하거나 내려받고 **Make-up**으로 변형 문제를 풉니다. 영어 UI와 HTML 강의의 설명에 마우스를 올리거나 길게 누르면 한국어가 보입니다. 원본 PDF는 이미지로 제공됩니다.
-6. 왼쪽 아래의 캐릭터를 누르면 기본 10종 선택, 그림 그리기, 사진 가져오기와 닉네임 변경이 가능합니다. **Rewards**에서 레벨 혜택을 확인합니다. 단원별 최초 활동과 착석 5분마다 보상을 받습니다. 교수자는 30레벨과 9,999 XP, 9,999코인을 유지합니다. **Status**에서 방해 금지·질문·일상 대화 가능 상태를 바꿉니다. **Chat**에 보낸 글은 두 분반과 교직원 중 방해 금지를 해제한 모두에게 전달됩니다. 오른쪽 아래에서 Wave, Jump, Dance, Hover를 선택합니다. Land로 착륙하거나 Undo로 모든 동작을 멈춥니다. **Board**에서 그림을 이어 그리거나 쪽지를 붙입니다. 음악은 입장할 때 재생을 시도하며 기기 설정에 따라 첫 터치가 필요합니다.
+6. 왼쪽 아래의 캐릭터를 누르면 기본 10종 선택, 그림 그리기, 사진 가져오기와 닉네임 변경이 가능합니다. **Rewards**에서 레벨 혜택을 확인합니다. 단원별 최초 활동과 학습 좌석 착석 5분마다 보상을 받습니다. 교수자는 30레벨과 9,999 XP, 9,999코인을 유지합니다. **Status**에서 방해 금지·질문·일상 대화 가능 상태를 바꿉니다. **Chat → Class**에 보낸 글은 두 분반과 교직원 중 방해 금지를 해제한 모두에게 전달됩니다. 오른쪽 아래에서 Wave, Jump, Dance, Hover를 선택합니다. Land로 착륙하거나 Undo로 모든 동작을 멈춥니다. **Board**에서 그림을 이어 그리거나 쪽지를 붙입니다. 음악은 네 곡 중 무작위로 한 곡을 선택하고 순서대로 반복합니다. 기기 설정에 따라 첫 터치가 필요합니다.
+
+### 밤 산책과 발견 수첩
+
+- [밤의 캠퍼스](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&sky=night)에서 해 모양 버튼으로 Day, Evening, Night를 고릅니다. [망원경](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=telescope)에서 하늘을 끌거나 방향키로 움직이고 천체를 눌러 가운데 맞춘 뒤 Record를 누르세요. 천체 다섯 개에는 각자의 이야기가 있습니다.
+- [휴식 벤치](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=benches)는 캠퍼스에 12개, 두 자리씩 있습니다. Seats → Rest benches에서 고르거나 가까이 다가가 Rest 또는 E를 누르세요. Resting으로 표시되고 학습 시간과 보상이 쌓이지 않습니다.
+- [발견 수첩](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=secrets)은 Map → Field notes에서 엽니다. 반짝이는 물건에 다가가 Inspect나 E를 누르세요. 일곱 조각을 모으면 별자리를 찾아볼 수 있습니다. 천체와 물건 기록은 로그인한 계정별로 현재 브라우저에 저장됩니다.
+
+### 질문과 1:1 대화
+
+- **Chat → 1:1** 또는 친구 머리 위 Chat을 선택합니다. 개별 메시지는 두 사람이 모두 온라인이고 Focus를 해제한 상태에서만 전송됩니다. 대화 기록은 일시적입니다.
+- [Chat → Questions](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=questions)에서 질문을 올립니다. 친구 머리 위 Question은 그 사람의 질문 목록을 엽니다. Answer → Send privately로 질문자에게만 답합니다. 작성자가 해당 답변의 Share this answer…를 선택하고 확인하면 그 답변만 공개됩니다. 일반 1:1 대화에는 공유 기능이 없습니다.
+- [포스트잇](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=board)은 Board 또는 중앙 광장 Post-its에서 볼 수 있습니다. 질문과 포스트잇은 각각 최근 30개를 최대 7일 동안 두 분반과 교직원이 함께 봅니다. 질문별 공개 답변은 최대 6개입니다.
 
 [학생용 튜토리얼](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=tutorial)과 [강의 목록](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=lessons)에서 단원별 진행 순서를 체험할 수 있습니다. 기본 활동은 **Lab → Mission → 3D quest → Report → Reflection**입니다. Lab 안에서 **Concepts**와 **Questions**를 확인한 뒤 **Finish review**를 누릅니다. 미션과 퀘스트는 해결했을 때, Report는 답 세 개를 모두 작성해 저장했을 때, Reflection은 이해도나 메모를 저장했을 때 표시됩니다. **Make-up**은 미션 완료 후 열리는 선택 연습으로 기본 다섯 단계에서 제외됩니다. 진행 막대에서 원하는 활동을 바로 열 수 있습니다.
 
