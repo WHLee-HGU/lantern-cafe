@@ -104,7 +104,9 @@ test("registration protects staff slots; credentials, journal and tokens never e
   const student = await f.send(a, { ...data, avatar:png });
   assert.equal(student.type,"welcome");
   assert.equal(student.players[0].role, "student");
-  assert.equal(student.players[0].progress, null);
+  assert.equal(student.players[0].progress, 0);
+  assert.equal(student.players[0].quests, 0);
+  assert.ok(!Object.hasOwn(student.private, "share"));
   assert.equal(student.players[0].avatar, png);
   assert.equal((await f.send(b,data)).reason, "registered");
   const c = await f.connect();
@@ -213,8 +215,8 @@ test("repeated challenges count attempts and only earn once; self-assessments ne
   assert.equal(wallet.journal[0].attempts,5);
   assert.equal(wallet.xp,105);
   assert.equal(wallet.coins,35);
-  assert.equal(b.last.player.progress,null);
-  await f.send(a,{type:"profile",share:true});
+  assert.equal(b.last.player.progress,1);
+  await f.send(a,{type:"profile",share:false});
   assert.equal(b.last.player.progress,1);
   const note="Private confusion about the proof";
   assert.equal((await submit("assess",{rating:null,note})).private.journal[0].note,note);
@@ -230,7 +232,7 @@ test("repeated challenges count attempts and only earn once; self-assessments ne
   assert.equal((await f.send(c,{type:"action",action:"dance"})).reason,"locked");
 });
 
-test("worksheet answers persist privately without rewards, while sharing reveals counts only",async()=>{
+test("worksheet answers persist privately without rewards while online peers always see quest totals",async()=>{
   const f=setup(),a=await f.enrolled(),b=await f.enrolled();
   const answers=["private example","my own observation","second case"];
   const post=(unit,answers)=>f.send(a,{type:"journal",unit,kind:"work",answers});
@@ -241,10 +243,88 @@ test("worksheet answers persist privately without rewards, while sharing reveals
   assert.deepEqual(saved.journal[0].answers,answers);
   assert.equal(saved.xp,0);
   await f.send(a,{type:"journal",unit:0,kind:"quest",score:100});
-  assert.equal(b.last.player.quests,null);
-  await f.send(a,{type:"profile",share:true});
+  assert.equal(b.last.player.quests,1);
+  await f.send(a,{type:"profile",share:false});
   assert.equal(b.last.player.quests,1);
   assert.ok(!JSON.stringify(b.received).includes(answers[0]));
+});
+
+test("class leaderboard includes offline students from both sections and only affirmative milestones", async () => {
+  const f=setup(), guest=await f.connect(), query={type:"leaderboard"};
+  assert.deepEqual(await f.send(guest,query),{type:"error",reason:"credentials"});
+  const a=await f.enrolled("A"), b=await f.enrolled("B"), staff=await f.enrolled("professor");
+  await f.enrolled("ta1");
+  await f.send(staff,{type:"release",unit:11,open:true});
+  await f.send(staff,{type:"journal",unit:0,kind:"read"});
+  const submit=(kind,fields={})=>f.send(a,{type:"journal",unit:0,kind,...fields});
+  await submit("attempt",{score:47});
+  await submit("work",{answers:["draft","private answer","  "]});
+  const onlyStudents=await f.send(b,query);
+  assert.equal(onlyStudents.type,"leaderboard");
+  assert.equal(onlyStudents.members.length,2);
+  assert.deepEqual(onlyStudents.members.find(p=>p.id===a.id).units,[]);
+  await f.send(a,{type:"profile",share:false,nick:"Lilac",avatar:png});
+  await submit("read");
+  await submit("mission",{score:100});
+  await submit("quest",{score:100});
+  await submit("makeup",{score:100});
+  await submit("work",{answers:["first","private answer","last"]});
+  await submit("assess",{rating:2,note:"personal reflection"});
+  await submit("assess",{unit:11,note:"private note"});
+  await f.send(a,{type:"home",date:"2026-12-22",text:"my planner"});
+  await f.send(b,{type:"journal",kind:"assess",rating:3,unit:0});
+  const expected={type:"leaderboard",members:[
+    {id:a.id,nick:"Lilac",section:"A",xp:145,units:[[0,63],[11,32]]},
+    {id:b.id,nick:"Mooncake",section:"B",xp:0,units:[[0,32]]}
+  ]};
+  const count=a.received.length;
+  assert.deepEqual(await f.send(b,{...query,includeAnswers:true,role:"professor"}),expected);
+  assert.equal(a.received.length,count,"leaderboard response goes only to its requester");
+  assert.ok(!JSON.stringify(b.attachment).includes(a.id));
+  await f.send(a,{type:"logout"});
+  assert.deepEqual(await f.send(staff,query),expected);
+  f.wake();
+  assert.deepEqual(await f.send(b,query),expected);
+  const c=await f.enrolled("B");
+  assert.equal((await f.send(c,query)).members.length,3,"new registrations update a warm board");
+  c.attachment.expires=Date.now()-1;
+  f.wake();
+  assert.deepEqual(await f.send(c,query),{type:"logout",reason:"expired"});
+});
+
+test("legacy sharing settings cannot hide progress and old sessions refresh after hibernation", async () => {
+  const f=setup(), a=await f.enrolled(), b=await f.enrolled("B");
+  await f.send(a,{type:"journal",unit:0,kind:"mission",score:100});
+  const key="member:"+a.id, prior=JSON.parse(f.kv.get(key));
+  prior.share=false;
+  f.kv.put(key,JSON.stringify(prior));
+  a.attachment.version=3;
+  a.attachment.player.progress=a.attachment.player.quests=null;
+  f.wake();
+  assert.equal(a.attachment.player.progress,1);
+  assert.equal(a.attachment.player.quests,0);
+  await f.send(a,{type:"profile",share:false});
+  assert.equal(b.last.player.progress,1);
+  const board=await f.send(b,{type:"leaderboard"});
+  assert.deepEqual(board.members[0].units,[[0,2]]);
+});
+
+test("leaderboard requests are throttled and include study credits earned at disconnect", async t => {
+  let now=1800000000000;
+  t.mock.method(Date,"now",()=>now);
+  const f=setup(), a=await f.enrolled(), b=await f.enrolled();
+  const board=()=>f.send(b,{type:"leaderboard"});
+  for(let i=0;i<3;i++)assert.equal((await board()).type,"leaderboard");
+  f.wake();
+  assert.equal((await board()).reason,"slow");
+  await f.send(a,{type:"sit",seat:"c0"});
+  now+=300001;
+  a.autoTime=new Date(now);
+  f.room.webSocketClose(a,1000);
+  const {members}=await board();
+  assert.equal(members[0].id,a.id);
+  assert.equal(members[0].xp,5);
+  assert.deepEqual(members[0].units,[]);
 });
 
 test("focus mutes chat, drawings persist until removed by author/staff or seven-day expiry", async t => {

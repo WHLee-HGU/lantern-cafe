@@ -9,6 +9,7 @@ export function btn(en,ko,run,cls=''){
  return b;
 }
 export const iconPaths={
+ ranks:'M6 3h12v5a6 6 0 0 1-12 0V3ZM6 5H2v1a5 5 0 0 0 5 5M18 5h4v1a5 5 0 0 1-5 5M12 14v4m-3 0h6l2 3H7Z',
  map:'M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2ZM8 3v15m8-12v15',
  lessons:'M3 4Q8 2 12 6Q16 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 6V21',
  journal:'M6 3h14v18H6ZM3 7h5M3 12h5M3 17h5M11 11l2 2 4-5',

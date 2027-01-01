@@ -1,12 +1,13 @@
 import {sites,seats as terrace,paths,walkable} from './land-map.js';
 import {rooms,indoorSeats,roomAt,indoorWalk} from './inn-map.js';
-import {fieldTrips} from './quest.js?v=11';
-import {units} from './lessons.js?v=11';
+import {fieldTrips} from './quest.js?v=12';
+import {units} from './lessons.js?v=12';
 import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=3';
 import {available} from './districts.js';
-import {classrooms} from './classroom.js?v=11';
-import {studio} from './studio.js?v=4';
+import {renderLeaderboard} from './leaderboard.js';
+import {classrooms} from './classroom.js?v=12';
+import {studio} from './studio.js?v=5';
 import {commons} from './commons.js?v=4';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
 
@@ -59,7 +60,7 @@ async function slidePage(i,n,signal){
  return res.blob();
 }
 const actions=controls({me,send});
-const shared={state,me,send,trigger:actions.trigger,travel,here,logout,enter,slidePage,startQuest:i=>trips.start(i)};
+const shared={state,me,send,trigger:actions.trigger,travel,here,logout,enter,slidePage,studyQuest:(reader,i)=>trips.study(reader,i),leaderboard};
 const trips=fieldTrips({...shared,status,reset:()=>world?.reset(),flat:()=>flat,review:()=>study.journal()});
 const study=classrooms(shared),social=commons(shared),desk=studio(shared);
 const unlocked=id=>available(id,study);
@@ -105,7 +106,7 @@ function lock(v){
 function abandon(reason){
  clearTimeout(timeout);clearTimeout(reconnect);saveSession(null);
  const old=socket;socket=null;old?.close();lock(false);online=false;
- trips.leave();uid=null;actions.update();state.people.clear();state.chat=[];state.notes=[];state.personal=null;state.live=null;social.reset();
+ trips.leave();trips.clearStudy();study.clearSession();boardView=null;clearTimeout(boardTimeout);uid=null;actions.update();state.people.clear();state.chat=[];state.notes=[];state.personal=null;state.live=null;social.reset();
  world?.reset();close();lastPlace=null;
  $('hud').hidden=true;$('gate').hidden=false;
  form.reset();gate(false);
@@ -163,17 +164,27 @@ function receive(m){
    }
    const query=new URLSearchParams(globalThis.location?.search||''),lab=query.get('lab');
    if(preview&&/^\d{1,2}$/.test(lab)&&units[+lab])study.openLab(+lab,query.get('concept'));
+   else if(preview&&query.get('screen')==='leaderboard')leaderboard();
+   else if(preview&&query.get('screen')==='tutorial')study.tutorial();
+   else if(preview&&query.get('screen')==='lessons')study.courses();
    if(!preview)toast(me().role==='professor'?'Open a lab in Lessons to teach live or release the unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
   }else{
    if(last?.seat&&!me().seat&&!busy(chairOf(last)))send({type:'sit',seat:last.seat});
    else if(!me().seat&&last&&!last.seat)relocate(last);
-   trips.confirm();study.resync();social.refresh('player');social.refresh('notes');toast('Back online','다시 연결했습니다.');
+   trips.confirm();study.resync();if(page('leaderboard'))leaderboard();social.refresh('player');social.refresh('notes');toast('Back online','다시 연결했습니다.');
   }
   return;
  }
  if(!me())return;
  const p=state.people.get(m.id);
  switch(m.type){
+  case 'leaderboard':{
+   if(!page('leaderboard')||!Array.isArray(m.members))break;
+   clearTimeout(boardTimeout);boardNotice.hidden=true;
+   if(boardView)boardView.update(m.members,state.people);
+   else boardView=renderLeaderboard({body,members:m.members,people:state.people,me:me()});
+   break;
+  }
   case 'stats':state.stats=m.stats;status();break;
   case 'gift':desk.giftNotice(m);break;
   case 'player':{
@@ -289,10 +300,11 @@ function enter(id){
  const room=rooms.find(r=>r.id===id);if(!room||!me()||!online)return;
  close();relocate(id==='home'?room:arrival(room));
 }
-function travel(id){
+function travel(id,{keepStudy=false}={}){
  const place=at(id);if(!place||!me()||!online)return;
  if(!unlocked(id))return toast('This area opens with its first lesson.','담당 단원이 열리면 입장할 수 있습니다.');
- close();relocate(arrival(place));
+ if(!keepStudy)close();
+ relocate(arrival(place));
 }
 function seat(s){
  if(!me())return;
@@ -322,18 +334,40 @@ function seatList(which,indoor=interior){
  }
  body.append(set);
 }
+let boardView,boardNotice,boardTimeout;
+function leaderboard(){
+ openPage('leaderboard','Leaderboard','두 분반 XP 순위와 학습 진도');
+ boardView=null;
+ const refresh=btn('Refresh','현재 순위와 진도 다시 불러오기',requestBoard);
+ tools.append(btn('Lessons','전체 강의',()=>study.courses()),btn('Online now','현재 접속자',roster),refresh);
+ if(preview)body.append(node('small','preview-label','Student preview · Sample classmates only.','학생 체험용 예시 순위입니다. 실제 수업 정보는 없습니다.'));
+ boardNotice=node('p','micro');boardNotice.setAttribute('role','status');body.append(boardNotice);
+ function requestBoard(){
+  const notice=boardNotice;
+  clearTimeout(boardTimeout);notice.hidden=false;refresh.disabled=true;
+  notice.textContent='Loading class progress…';notice.dataset.ko='학습 현황을 불러오는 중입니다.';
+  send({type:'leaderboard'});
+  setTimeout(()=>{refresh.disabled=false},1100);
+  boardTimeout=setTimeout(()=>{
+   notice.textContent='Could not update the board. Select Refresh to retry.';
+   notice.dataset.ko='목록을 갱신하지 못했습니다. Refresh를 눌러 다시 시도하세요.';
+  },7500);
+ }
+ requestBoard();
+}
 function roster(){
  const top=body.scrollTop;
  openPage('roster','Campus directory','접속자와 순위');
+ tools.append(btn('Leaderboard','오프라인 학생을 포함한 전체 XP 순위와 단원별 진도 보기',leaderboard,'solid'));
  if(preview)body.append(desc('These classmates and their study records are examples. This preview has no connection to your class.','학생과 기록은 예시입니다. 실제 수업에 접속하지 않는 체험입니다.'));
  else body.append(node('strong','', $('visitors').textContent,'누적 방문자 수는 계정 기준입니다. 방문 횟수는 집계 시작 전 계정당 1회에 이후 가입과 로그인을 더합니다.'),node('p','micro','Visitors are unique accounts. Visits count one per existing account, plus enrollments and sign-ins since tracking began.','재연결은 횟수에 포함되지 않습니다.'));
- if(!preview)body.append(desc('Online now · Students ranked by XP. Mission and quest counts appear only when shared. Ratings and reflection notes are private.','현재 접속자 XP 순위입니다. 미션 완료 수는 선택 공개이며 자기평가와 메모는 본인만 볼 수 있습니다.'));
+ if(!preview)body.append(desc('Online now · Open Leaderboard for both sections, including offline students. Answers, ratings and notes stay private.','현재 접속자 목록입니다. Leaderboard에서 오프라인 학생까지 단원별 진도를 확인하세요. 답안, 자기평가 점수와 메모는 비공개입니다.'));
  const list=[...state.people.values()].sort((a,b)=>Number(a.role!=='student')-Number(b.role!=='student')||b.xp-a.xp);
- for(const [i,p] of list.entries()){
+ for(const p of list){
   const seat=chairOf(p);
   const room=roomAt(p.x,p.z);
   const activity=seat?'Studying · '+at(seat.site).name+(room?' · Inside':' · Terrace'):room?.name||'Exploring';
-  const r=row((p.role==='student'?(i+1)+'.  ':'')+p.nick+'   ·   '+roles[p.role]+(p.section?' '+p.section:''),activity+'  ·  '+modeName(p.mode)+(p.progress!==null?'  ·  '+p.progress+' missions · '+(p.quests||0)+' quests':''),titles[p.role],seat?'공부 중':'이동 중');
+  const r=row(p.nick+'   ·   '+roles[p.role]+(p.section?' '+p.section:''),activity+'  ·  '+modeName(p.mode)+(p.progress!==null?'  ·  '+p.progress+' missions · '+(p.quests||0)+' quests':''),titles[p.role],seat?'공부 중':'이동 중');
   r.prepend(pic(portrait(p),roles[p.role]));r.append(node('strong','',p.xp+' XP'));body.append(r);
  }
  body.scrollTop=top;
@@ -376,7 +410,7 @@ function atlas(){
 }
 function help(){
  openPage('help','Welcome to Highbell','종탑 아카데미 안내');
- tools.append(btn('Add shortcut','홈 화면이나 바탕화면에 바로가기 추가',shortcut));
+ tools.append(btn('Tutorial','학습 순서 익히기',()=>study.tutorial(),'solid'),btn('Add shortcut','홈 화면이나 바탕화면에 바로가기 추가',shortcut));
  for(const [role,info,ko] of [
   ['professor','Presents a lesson and releases it to both classes.','강의를 시연하고 두 분반에 자료와 미션을 공개합니다.'],
   ['ta1','Teaching assistant · Can preview units and moderate the board.','조교 1 · 수업 자료를 미리 살펴보고 게시판을 관리합니다.'],
@@ -386,10 +420,10 @@ function help(){
  }
  for(const [a,b,c,d] of [
   ['Step inside','Use Enter near a café, the library or the academy. Select My Study on the map to decorate your room and write a private diary.','실내 입장','Enter로 실내에 들어가세요. 지도에서 내 서재를 선택하면 방을 꾸미고 일기를 쓸 수 있습니다.'],
-  ['3D quests','Enter a golden portal with E or select 3D quest in Lessons. Walk to a glowing tile and press E, or tap its label. Light the whole route to earn a journal stamp.','3D 미션','강의 목록에서 입장하세요. 발판에 다가가 E를 누르거나 이름을 터치해 경로를 완성하세요.'],
+  ['3D quests','Choose 3D quest in a lab to select tiles without leaving the lesson. At a campus portal, press E to explore the same challenge on foot.','3D 미션','실습의 3D quest를 열어 학습 화면에서 표식을 선택하세요. 캠퍼스의 포털에선 E로 입장해 걸어서 도전할 수 있습니다.'],
   ['Move','Use WASD, arrows, the joystick or tap the ground. Drag to look around. Pinch or scroll to zoom.','이동','방향키, WASD, 조이스틱 또는 바닥 터치로 이동하고 화면을 끌어 시점을 바꿉니다.'],
   ['Class','Choose Open lab to work privately. Teach live shares your lab with students who join Live. Release unit lets both sections practice on their own.','수업','Open lab은 개인 실습입니다. Teach live를 시작하면 Live에 참여한 학생이 같은 화면을 봅니다. Release unit으로 두 분반의 자율 실습과 미션을 엽니다.'],
-  ['Practice','Travel to a topic to start your first mission. Review from a study seat. Save your confidence and private notes in Journal.','연습','첫 미션은 해당 장소에서 시작합니다. 자리에서 복습하고 수첩에 이해도와 메모를 남기세요.'],
+  ['Practice','Your avatar travels automatically for a mission. Review from a study seat. Save your confidence and private notes in Journal.','연습','첫 미션 장소로 자동 이동합니다. 자리에서 복습하고 수첩에 이해도와 메모를 남기세요.'],
   ['Actions','Use the lower right buttons to wave, jump, dance or hover. Choose Land to come down, or Undo to stop all actions.','동작','오른쪽 아래에서 동작을 선택하세요. Land로 내려오거나 Undo로 모든 동작을 멈출 수 있습니다.'],
   ['Community','Choose Status to switch between Focus, Question and Open to chat. Class chat reaches both sections. Focus adds headphones and mutes chat.','소통','Status 버튼으로 상태를 변경하세요. 채팅은 두 분반에 공개됩니다. 방해 금지 모드에서는 헤드셋이 표시되며 채팅이 차단됩니다.'],
   ['Korean help','Hover or hold the English text for Korean.','번역','영어 텍스트에 마우스를 올리거나 길게 누르세요.']
@@ -400,7 +434,7 @@ $('skyButtons').append(tool('music','Music','로파이 음악',social.music,fals
  tool('focus','Reset camera','시점 초기화',()=>world?.reset(),false),tool('help','Help','도움말',help,false));
 $('dock').append(tool('map','Map','월드 지도',atlas),tool('lessons','Lessons','강의와 미션',()=>study.courses()),
  tool('journal','Journal','학습 수첩과 자기평가',study.journal),tool('seat','Seats','카페와 도서관 좌석',()=>seatList(['cafe','stars','library','academy'].includes(here()?.id)?here().id:activePlace,!!inside()&&inside().id!=='home')),
- tool('chat','Chat','두 분반 공개 대화',social.chat),tool('board','Board','공동 게시판',social.board));
+ tool('chat','Chat','두 분반 공개 대화',social.chat),tool('board','Board','공동 게시판',social.board),tool('ranks','Ranks','두 분반 순위와 단원별 진도',leaderboard));
 $('area').onclick=roster;$('where').onclick=atlas;$('broadcast').onclick=study.follow;$('self').onclick=desk.profile;
 for(const role of ['ta1','professor','ta2']){
  const img=pic(portrait({role}),roles[role]);img.dataset.ko=titles[role];img.title=roles[role];$('faculty').append(img);
@@ -415,7 +449,7 @@ form.onsubmit=e=>{
 };
 if(preview){
  $('gate').hidden=true;
- import('./student.js?v=5').then(({createStudentPreview})=>{
+ import('./student.js?v=6').then(({createStudentPreview})=>{
   demo=createStudentPreview(receive);demo.start();
  }).catch(()=>{
   $('gate').hidden=false;
@@ -430,6 +464,6 @@ function fallback(){
  flat=true;$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=11').then(({start})=>{
+import('./walk.js?v=12').then(({start})=>{
  world=start({state,me,send,seat,openPortal,visit:id=>here()?.id===id&&rooms.some(r=>r.id===id)?enter(id):travel(id),exitRoom,desk,lessons:()=>study.courses(),near,evening,unlocked,blocked:()=>panel.open||!online,onLost:fallback});
 }).catch(error=>{console.warn('Campus rendering unavailable',error.name);fallback()});

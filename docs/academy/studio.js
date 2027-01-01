@@ -23,9 +23,9 @@ export function studio({state,me,send,logout,here,enter,trigger}){
   head.prepend(pic(portrait(p),roles[p.role]));
   head.append(btn('My study','내 서재로 이동',()=>enter('home')),btn('Rewards','보상과 음료',shop));
   const nick=node('input');nick.value=p.nick;nick.maxLength=16;nick.autocomplete='off';
-  const share=node('input');share.type='checkbox';share.checked=state.personal.share;
-  const shareline=node('label','shareLine');
-  shareline.append(share,node('span','',' Show my mission and quest counts to classmates','같은 수업 사람들에게 미션과 3D 미션 완료 개수 공개'));
+  const shareline=node('small','class-progress-notice',
+   'Both sections see student nicknames, XP and completed activities, even when offline. Your answers, self-ratings and notes stay private.',
+   '두 분반에서 오프라인 학생을 포함한 닉네임, XP와 활동 완료 여부를 볼 수 있습니다. 답안, 자기평가 점수와 메모는 비공개입니다.');
   const form=node('section','artForm');
   form.append(textField('Nickname · no IDs or emails','닉네임에 학번과 이메일은 넣지 마세요.',nick),shareline);
   body.append(head);
@@ -34,7 +34,7 @@ export function studio({state,me,send,logout,here,enter,trigger}){
   tools.prepend(btn('Save changes','변경사항 저장',()=>{
    if(!nick.value.trim()||/@|\d{8}/.test(nick.value))return toast('Choose a nickname without an ID or email.','닉네임을 확인하세요.');
    const avatar=getAvatar();if(avatar===false)return;
-   if(send({type:'profile',nick:nick.value.trim(),share:share.checked,avatar}))close();
+   if(send({type:'profile',nick:nick.value.trim(),avatar}))close();
   },'solid'));
  }
  function editor(p,form){

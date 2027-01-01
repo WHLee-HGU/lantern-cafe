@@ -44,7 +44,7 @@ test('preview opens all public units with synthetic students and no credentials 
  preview.dispose();
 });
 
-test('lesson work, reflection, retry, field mission, and one-time awards remain private until shared',async()=>{
+test('classmates see completion even with old sharing disabled, never the work or ratings',async()=>{
  const {welcome:w,request}=await open();
  const item=(kind,fields={})=>request({type:'journal',unit:22,kind,...fields});
  assert.deepEqual(await item('makeup',{score:100}),failure('attempt'));
@@ -61,8 +61,14 @@ test('lesson work, reflection, retry, field mission, and one-time awards remain 
  assert.equal(personal.xp,w.private.xp+145);
  assert.equal(personal.coins,w.private.coins+50);
  assert.deepEqual(personal.journal[22],{read:true,mission:true,makeup:true,quest:true,attempts:3,rating:3,score:100,note:'prefix',answers:['State','Proof','Cost']});
- const [{player},{private:saved}]=await request({type:'profile',nick:'Camellia',share:true,avatar:'dino'});
- assert.equal(saved.share,true);
+ const [{player},{private:saved}]=await request({type:'profile',nick:'Camellia',share:false,avatar:'dino'});
+ assert.equal('share' in saved,false);
+ const [{type,members}]=await request({type:'leaderboard'});
+ assert.equal(type,'leaderboard');
+ assert.deepEqual(members.find(m=>m.id===w.id),{id:w.id,nick:'Camellia',section:'A',xp:personal.xp,units:[[22,63]]});
+ assert.ok(members.some(m=>m.section==='B'));
+ assert.ok(members.some(m=>!w.players.some(p=>m.id===p.id)));
+ assert.doesNotMatch(JSON.stringify(members),/prefix|Proof|State|score|attempts|rating|answers/);
  assert.equal(player.nick,'Camellia');
  assert.equal(player.avatar,'dino');
  assert.equal(player.progress,1);assert.equal(player.quests,1);

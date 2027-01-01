@@ -1,3 +1,4 @@
+import {completion} from './study-steps.js';
 import {seats} from './land-map.js';
 import {indoorSeats,furniture} from './inn-map.js';
 import {drinks,levels} from './economy.js';
@@ -35,7 +36,7 @@ function drawing(points=[]){
  return out;
 }
 const student=(id,nick,avatar,mode,x,z,dir=1)=>({
- id,nick,avatar,mode,x,z,dir,role:'student',section:'',seat:null,hovering:false,xp:0,drink:null,progress:null,quests:null
+ id,nick,avatar,mode,x,z,dir,role:'student',section:'A',seat:null,hovering:false,xp:0,drink:null,progress:0,quests:0
 });
 function sit(player,{id,x,z,dir}){
  Object.assign(player,{x,z,dir,seat:id,hovering:false});
@@ -59,7 +60,16 @@ function classmates(){
 export function createStudentPreview(receive){
  const self=student('demo-self','Scout','cat','chat',0,0);
  const peers=classmates();
- const personal={journal:{},xp:levels[19],coins:300,drink:null,share:false,theme:'sage',notes:{},studyMinutes:0};
+ // Synthetic records make section filters, tied ranks and offline progress
+ // testable without sending classroom traffic or creating any accounts.
+ const roster=[...peers,student('demo-away','Basil','owl','chat',0,0)].map((p,j)=>{
+  const count=[13,8,5,12,10,6,8][j];
+  const units=Array.from({length:count},(_,i)=>[i,i<count-2?63:i===count-2?7:1]);
+  p.section=j%2?'B':'A';p.xp=(count-2)*145+115+15;
+  p.progress=p.quests=count-1;
+  return {id:p.id,nick:p.nick,section:p.section,xp:p.xp,units};
+ });
+ const personal={journal:{},xp:levels[19],coins:300,drink:null,theme:'sage',notes:{},studyMinutes:0};
  self.xp=personal.xp;
  let online=false,disposed=false,notes=[],nextNote=0,studySince=null,studyTimer;
  function emit(message){
@@ -70,8 +80,8 @@ export function createStudentPreview(receive){
  const publish=()=>emit({type:'player',player:self});
  function save(force=false){
   const entries=Object.values(personal.journal);
-  const progress=personal.share?entries.filter(r=>r.mission).length:null;
-  const quests=personal.share?entries.filter(r=>r.quest).length:null;
+  const progress=entries.filter(r=>r.mission).length;
+  const quests=entries.filter(r=>r.quest).length;
   const {xp,drink}=personal;
   if(force||xp!==self.xp||drink!==self.drink||progress!==self.progress||quests!==self.quests){
    Object.assign(self,{xp,drink,progress,quests});publish();
@@ -139,12 +149,12 @@ export function createStudentPreview(receive){
   if(theme!==undefined)personal.theme=theme;
   save();
  }
- function profile({nick=self.nick,avatar=self.avatar,share=personal.share}){
-  if(typeof nick!=='string'||typeof avatar!=='string'||typeof share!=='boolean')return error('profile');
+ function profile({nick=self.nick,avatar=self.avatar}){
+  if(typeof nick!=='string'||typeof avatar!=='string')return error('profile');
   nick=nick.trim().normalize('NFC');
   if(!nick||[...nick].length>16||/[<@>\p{C}\p{Zl}\p{Zp}]|\d{8}/u.test(nick))return error('profile');
   if(!presets.includes(avatar)&&(avatar.length>174786||!/^data:image\/png;base64,[a-zA-Z0-9+/]+={0,2}$/.test(avatar)))return error('profile');
-  Object.assign(self,{nick,avatar});personal.share=share;save(true);
+  Object.assign(self,{nick,avatar});save(true);
  }
  function board(data){
   notes=notes.filter(n=>n.at+7*86400000>Date.now());
@@ -169,6 +179,11 @@ export function createStudentPreview(receive){
     return emit({type:'pong'});
    case 'logout':
     stopStudy();online=false;return emit({type:'logout',reason:'logout'});
+   case 'leaderboard':{
+    const {id,nick,section,xp}=self;
+    const units=Object.entries(personal.journal).map(([i,r])=>[Number(i),completion(r)]).filter(([,flags])=>flags);
+    return emit({type:'leaderboard',members:[{id,nick,section,xp,units},...roster]});
+   }
    case 'profile':return profile(data);
    case 'journal':return journal(data);
    case 'home':return home(data);

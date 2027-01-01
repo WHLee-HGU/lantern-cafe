@@ -66,7 +66,7 @@ class Node {
   }
  }
  showModal(){this.open=true}
- close(){this.open=false;this.onclose?.()}
+ close(){this.closed=(this.closed||0)+1;this.open=false;this.onclose?.()}
  click(){if(!this.disabled)this.onclick?.()}
  button(name){return this.querySelectorAll('button').find(n=>n.textContent===name||n.attrs['aria-label']===name)}
 }
@@ -186,38 +186,71 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  assert.equal(panel.dataset.page,'courses');
  assert.equal(body.querySelectorAll('button').filter(b=>b.textContent==='Open lab').length,1);
  rx({type:'release',open:[0,11]});
- body.querySelectorAll('button').filter(b=>b.textContent==='Travel ↗')[1].click();
+ tools.button('Tutorial').click();
+ const tour=panel.querySelector('.study-tour');
+ assert.ok(tour);tour.button('Show why').click();
+ assert.match(tour.querySelector('.tour-result').textContent,/directly/);
+ for(let j=1;j<5;j++)tour.button('Next →').click();
+ tour.button('Close').click();assert.equal(panel.dataset.page,'courses');
+ body.querySelectorAll('button').filter(b=>b.textContent==='Open lab')[1].click();
+ const closed=panel.closed;
+ body.button('Next step').click();
+ const step=body.querySelector('.lab-count').textContent;
+ assert.equal(body.querySelector('.path-count').textContent,'0 / 5');
+ assert.equal(body.button('Make-up').disabled,true);
+ body.button('Mission').click();
  assert.equal(events.at(-1).type,'move');assert.equal(events.at(-1).x,38);
- ids.pin.button('Explore lessons').click();body.button('Mission').click();
+ assert.equal(panel.closed,closed);
+ assert.equal(panel.open,true);
  assert.equal(panel.dataset.page,'study');
  const zone=body.querySelector('.alc-choices');
  assert.ok(zone);
- tools.button('Reflect').click();
+ body.button('Lab').click();
+ assert.equal(body.querySelector('.lab-count').textContent,step);
+ body.button('3D quest').click();assert.ok(body.querySelector('.study-quest'));
+ body.button('Lab').click();assert.equal(body.querySelector('.lab-count').textContent,step);
+ assert.equal(panel.closed,closed);
+ body.button('Reflection').click();
  body.button('Need practice').click();body.querySelector('textarea').value='Explain why.';
  body.button('Save privately').click();
  assert.deepEqual(events.at(-1),{type:'journal',unit:11,kind:'assess',rating:2,note:'Explain why.'});
  rx({type:'error',reason:'slow'});assert.equal(panel.dataset.page,'reflect');
  rx({type:'private',private:{...entry,journal:{11:{rating:2,note:'Explain why.'}}}});
- assert.equal(panel.dataset.page,'journal');
+ assert.equal(panel.dataset.page,'reflect');
+ assert.equal(body.querySelector('.path-count').textContent,'1 / 5');
  body.button('Report').click();
  assert.equal(panel.dataset.page,'worksheet');
  const fields=body.querySelectorAll('textarea');fields[0].value='trial';
  body.button('Save draft').click();
  assert.deepEqual(events.at(-1),{type:'journal',unit:11,kind:'work',answers:['trial','','']});
+ fields[0].value='updated';fields[0].oninput();
+ body.button('Lab').click();body.button('Report').click();
+ assert.equal(body.querySelector('textarea').value,'updated');
+ assert.equal(panel.closed,closed);
  ids.close.click();dock.button('Seats').click();
  body.button('01 · Available').click();assert.equal(events.at(-1).seat,'c0');
  rx({type:'player',player:{...member,seat:'c0'}});
  assert.equal(panel.dataset.page,'courses');
  body.button('Open lab').click();assert.ok(tools.button('Finish review'));
+ const seated=panel.closed;
+ body.button('3D quest').click();assert.equal(events.at(-1).type,'stand');
+ assert.equal(panel.closed,seated);assert.equal(panel.dataset.page,'study');
+ assert.ok(body.querySelector('.study-quest'));
  ids.close.click();dock.button('Map').click();body.button('Willow Library').click();
- assert.equal(events.at(-1).type,'stand');assert.equal(events.at(-1).z,99);
+ assert.equal(events.at(-1).type,'move');assert.equal(events.at(-1).z,99);
  ids.pin.button('Take a seat').click();
  body.button('01 · Available').click();assert.equal(events.at(-1).seat,'il0');
  ids.close.click();dock.button('Map').click();body.button('My Study').click();
  ids.pin.button('My desk').click();assert.equal(panel.dataset.page,'home');
  ids.close.click();dock.button('Lessons').click();body.button('3D quest').click();
- assert.equal(ids.quest.hidden,false);
- ids.quest.button('Exit').click();assert.equal(ids.quest.hidden,true);
+ assert.equal(panel.dataset.page,'study');assert.ok(body.querySelector('.study-rune'));
+ ids.close.click();dock.button('Ranks').click();assert.equal(panel.dataset.page,'leaderboard');
+ assert.deepEqual(events.at(-1),{type:'leaderboard'});
+ rx({type:'leaderboard',members:[{id:'demo',nick:'Leaf',section:'A',xp:100,units:[[11,49]]}]});
+ assert.equal(body.querySelectorAll('.lb-line').length,1);
+ body.querySelector('.lb-line').click();
+ assert.ok(body.querySelector('.lb-matrix'));
+ tools.button('Online now').click();assert.equal(panel.dataset.page,'roster');
  rx({type:'logout'});member.role='ta1';join();dock.button('Lessons').click();
  assert.equal(body.button('Teach live'),undefined);
  assert.equal(body.button('Release unit'),undefined);

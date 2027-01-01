@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { seats } from "../docs/academy/land-map.js";
 import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
 import { drinks, levels } from "../docs/academy/economy.js";
+import { completion } from "../docs/academy/study-steps.js";
 
 // This object never joins an anonymous /ws room. The admission secret belongs
 // in the Worker secret ACADEMY_CODES, never in wrangler.jsonc or a client URL.
@@ -59,10 +60,23 @@ function nickname(value) {
   return /@|\d{8}/.test(text) ? "" : text;
 }
 function publicFields(member) {
-  const { id, nick, role, section, avatar, xp, drink, share, journal } = member;
-  const progress = share ? Object.values(journal).filter(j => j.mission).length : null;
-  const quests = share ? Object.values(journal).filter(j => j.quest).length : null;
+  const { id, nick, role, section, avatar, xp, drink, journal } = member;
+  const entries = Object.values(journal);
+  const progress = role === "student" ? entries.filter(j => j.mission).length : null;
+  const quests = role === "student" ? entries.filter(j => j.quest).length : null;
   return { id, nick, role, section, avatar, xp, drink, progress, quests };
+}
+// Only affirmative milestones leave a student's journal. Keep the wire format
+// independent of profile, identity, credentials, scores and free-form answers.
+function standing({ id, nick, section, xp, journal }) {
+  const units = [];
+  for (const [key, record] of Object.entries(journal)) {
+    const unit = Number(key);
+    if (!isUnit(unit)) continue;
+    const mask = completion(record);
+    if (mask) units.push([unit, mask]);
+  }
+  return { id, nick, section, xp, units };
 }
 function normalize(member) {
   if (member.role === "professor") member.xp = member.coins = 9999;
@@ -76,8 +90,8 @@ function normalize(member) {
   member.studyMinutes ??= 0;
   return member;
 }
-function privateFields({ journal, xp, coins, drink, share, theme, notes, studyMinutes }) {
-  return { journal, xp, coins, drink, share, theme, notes, studyMinutes };
+function privateFields({ journal, xp, coins, drink, theme, notes, studyMinutes }) {
+  return { journal, xp, coins, drink, theme, notes, studyMinutes };
 }
 function send(ws, data) {
   if (ws.readyState !== 1) return;
@@ -113,13 +127,12 @@ export class AcademyRoom extends DurableObject {
     for (const ws of ctx.getWebSockets()) {
       const session = ws.deserializeAttachment();
       if (session && ws.readyState === 1) {
-        if (session.player && (session.version ?? 0) < 3) {
-          if (!session.version) {
-            Object.assign(session.player, publicFields(this.member(session.player.id)));
-            if (session.player.seat) session.studySince = Date.now();
-          }
+        if (session.player && (session.version ?? 0) < 4) {
+          // Older attachments may still carry null counters from a sharing preference.
+          Object.assign(session.player, publicFields(this.member(session.player.id)));
+          if (!session.version && session.player.seat) session.studySince = Date.now();
           session.player.hovering ??= false;
-          session.version = 3;
+          session.version = 4;
           ws.serializeAttachment(session);
         }
         this.clients.set(ws, session);
@@ -144,6 +157,27 @@ export class AcademyRoom extends DurableObject {
       (this.live?.unit === unit && this.live.slide === slide));
   }
   write(key, data) { this.kv.put(key, JSON.stringify(data)); }
+  #standings;
+  #writeMember(member) {
+    this.write("member:" + member.id, normalize(member));
+    if (this.#standings && member.role === "student") {
+      this.#standings.set(member.id, standing(member));
+    }
+  }
+  #leaderboard(ws) {
+    // Cold read once per active room, then update this small, public projection
+    // on each durable write. Never attach the full roster to every avatar update.
+    if (!this.#standings) {
+      const rows = new Map();
+      for (const [, value] of this.kv.list({ prefix: "member:" })) {
+        const member = JSON.parse(value);
+        if (member.role === "student") rows.set(member.id, standing(member));
+      }
+      this.#standings = rows;
+    }
+    const members = [...this.#standings.values()].sort((a,b) => b.xp - a.xp || a.id.localeCompare(b.id));
+    send(ws, { type: "leaderboard", members });
+  }
   active(ws, s) { return this.clients.get(ws) === s && ws.readyState === 1; }
   async fetch() {
     if (!this.codes || this.clients.size >= MAX_ONLINE + 48) return new Response(null, { status: 503 });
@@ -179,7 +213,7 @@ export class AcademyRoom extends DurableObject {
   }
   save(ws, s, member, force = false) {
     // Keep all private progress and uploaded images outside WebSocket attachments.
-    this.write("member:" + member.id, normalize(member));
+    this.#writeMember(member);
     const before = s.player, fields = publicFields(member);
     if (force || Object.keys(fields).some(k => before[k] !== fields[k])) {
       Object.assign(s.player, fields);
@@ -216,7 +250,7 @@ export class AcademyRoom extends DurableObject {
     }
     const initial = previous ?? { x: 0, z: 0, dir: 1, seat: null, mode: "focus" };
     s.player = { hovering: false, ...initial, ...publicFields(member) };
-    s.version = 3;
+    s.version = 4;
     s.expires = member.access.expires;
     s.seen = Date.now();
     ws.serializeAttachment(s);
@@ -286,7 +320,7 @@ export class AcademyRoom extends DurableObject {
         if (this.kv.get("identity:" + number)) return fail(ws, "registered");
         if (this.roomFull(id)) return fail(ws, "full");
         member = { id, nick, avatar, role: staff ? ticket : "student", section: staff ? "" : ticket,
-          xp: 0, coins: 0, drink: null, share: false, journal: {}, appearance: 1 };
+          xp: 0, coins: 0, drink: null, journal: {}, appearance: 1 };
         if (staff) this.kv.put("role:" + ticket, id);
         this.write("identity:" + number, { name, email, id, salt, hash });
         if (picture) this.kv.put("art:" + id, picture);
@@ -308,7 +342,7 @@ export class AcademyRoom extends DurableObject {
         this.kv.delete("blocked:" + id);
       }
       member.access = { hash: key, expires: Date.now() + WEEK };
-      this.write("member:" + id, normalize(member));
+      this.#writeMember(member);
       this.stats.visits++;
       if (registering) this.stats.visitors++;
       this.write("stats", this.stats);
@@ -321,9 +355,8 @@ export class AcademyRoom extends DurableObject {
 
   async profile(ws, s, data) {
     const nick = data.nick === undefined ? s.player.nick : nickname(data.nick);
-    const { avatar, share } = data;
-    if (!nick || (share !== undefined && typeof share !== "boolean") ||
-        (avatar !== undefined && typeof avatar !== "string")) return fail(ws, "profile");
+    const { avatar } = data;
+    if (!nick || (avatar !== undefined && typeof avatar !== "string")) return fail(ws, "profile");
     if (this.processing.has(ws) || !this.guard.take(s, "profile", 1, 3)) return fail(ws, "slow");
     ws.serializeAttachment(s);
     const custom = avatar !== undefined && !preset(avatar, s.player.role !== "student");
@@ -338,7 +371,6 @@ export class AcademyRoom extends DurableObject {
     }
     const member = this.member(s.player.id);
     member.nick = nick;
-    if (share !== undefined) member.share = share;
     if (avatar !== undefined) {
       if (custom) this.kv.put("art:" + member.id, avatar);
       else this.kv.delete("art:" + member.id);
@@ -540,7 +572,7 @@ export class AcademyRoom extends DurableObject {
     if (type === "logout") {
       const member = this.member(p.id);
       member.access = null;
-      this.write("member:" + p.id, member);
+      this.#writeMember(member);
       return this.disconnect(ws, "logout");
     }
     if (type === "move") {
@@ -561,6 +593,11 @@ export class AcademyRoom extends DurableObject {
     }
     if (!take(s, "events", 8, 18)) return fail(ws, "slow");
     ws.serializeAttachment(s);
+    if (type === "leaderboard") {
+      if (!take(s, "leaderboard", 1, 3)) return fail(ws, "slow");
+      ws.serializeAttachment(s);
+      return this.#leaderboard(ws);
+    }
     if (type === "profile") return this.profile(ws, s, data);
     if (type === "present" || type === "release") return this.teach(ws, s, data);
     if (type === "journal") return this.journal(ws, s, data);
@@ -641,7 +678,7 @@ export class AcademyRoom extends DurableObject {
       if (s.player.seat) {
         const seen = Math.max(s.seen, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0);
         const earned = this.credit(s, Date.now() - seen <= 45000 ? Date.now() : seen);
-        if (earned) this.write("member:" + earned.id, earned);
+        if (earned) this.#writeMember(earned);
       }
       // A device handoff uses notify=false and retains the live step.
       // An actual departure must not strand students in a stale lecture.
