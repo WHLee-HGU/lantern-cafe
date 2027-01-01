@@ -9,7 +9,7 @@ export function classrooms({state,me,send,travel,here}){
  const site=i=>sites.find(p=>p.id===units[i].site);
  const ratings=['Not yet rated','Still confused','Need practice','I understand','I can teach it'];
  const kr=['아직 표시하지 않음','아직 잘 모르겠어요','연습이 필요해요','이해했어요','다른 사람에게 설명할 수 있어요'];
- let lesson=null,filter=null,lastCourseScroll=0;
+ let lesson=null,filter=null,lastCourseScroll=0,pendingReflection=null;
  function isFollowing(){return page('study')&&lesson?.follow}
  function command(i){
   const open=state.open.includes(i);
@@ -64,8 +64,8 @@ export function classrooms({state,me,send,travel,here}){
   if(mode!=='lecture')return;
   const step=Math.max(0,Math.min(stepCount(i)-1,target));
   if(step===lesson.step)return;
-  if(broadcast)present(i,step);
-  show(i,step,mode,false,broadcast);
+  if(broadcast)return present(i,step);
+  show(i,step,mode,false,false);
  }
  function toolbar(){
   tools.replaceChildren();
@@ -116,14 +116,25 @@ export function classrooms({state,me,send,travel,here}){
  function onPresent(){
   const live=state.live;
   if(!live){
-   if(isFollowing()||page('study')&&lesson.broadcast)courses();
+   if(isFollowing()||page('study')&&lesson.broadcast)return courses();
    if(page('courses'))refresh();
    return;
   }
   if(isFollowing()||prof()&&(!page('study')||lesson.i!==live.unit||lesson.step!==live.step||!lesson.broadcast))follow();
   else if(page('courses'))refresh();
  }
+ function resync(){
+  if(page('study')&&(lesson.follow||lesson.broadcast))onPresent();
+  else refresh();
+ }
  function refresh(){
+  if(page('reflect')&&pendingReflection){
+   const {i,rating,note,memo}=pendingReflection;
+   if(memo.isConnected&&record(i).note===note&&memo.value.trim()===note&&(!rating||record(i).rating===rating)){
+    pendingReflection=null;journal();toast('Saved privately.','내 학습 수첩에 저장했습니다.');
+   }
+   return;
+  }
   if(page('study')){
    if(!can(lesson.i)&&!lesson.follow)courses();
    else toolbar();
@@ -156,7 +167,8 @@ export function classrooms({state,me,send,travel,here}){
   }
  }
  function reflect(i){
-  const entry=record(i);let rating=entry.rating;
+  pendingReflection=null;
+  const entry=record(i);let rating=entry.rating||undefined;
   openPage('reflect',units[i].title,units[i].ko);
   tools.append(btn('Journal','학습 수첩',journal));
   const levels=node('div','bar');
@@ -169,8 +181,11 @@ export function classrooms({state,me,send,travel,here}){
   prompt.className='line';
   body.append(desc('How well do you understand this topic? Only you see this rating.','이 단원을 얼마나 이해했나요? 자기평가는 본인만 봅니다.'),levels,prompt,
    btn('Save privately','비공개로 저장하기',()=>{
-    if(send({type:'journal',kind:'assess',unit:i,rating,note:memo.value}))journal();
+    if(!can(i))return toast('This unit is closed. Keep a copy of your draft.','단원이 닫혔습니다. 메모를 복사해 보관하세요.');
+    if(send({type:'journal',kind:'assess',unit:i,rating,note:memo.value})){
+     pendingReflection={i,rating,note:memo.value.trim(),memo};
+    }
    },'solid line'));
  }
- return {courses,journal,onPresent,refresh,follow,has:id=>units.some((u,i)=>u.site===id&&can(i))};
+ return {courses,journal,onPresent,refresh,resync,follow,has:id=>units.some((u,i)=>u.site===id&&can(i))};
 }

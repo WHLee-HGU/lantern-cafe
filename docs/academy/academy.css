@@ -16,6 +16,7 @@ textarea{resize:vertical}
 #field{touch-action:none;cursor:grab}#field:active{cursor:grabbing}
 #tags,#hud{pointer-events:none}#hud>*:not(#top),#top button,#skyButtons{pointer-events:auto}
 #tags span{position:absolute;top:0;left:0;width:max-content;color:white;background:#213731e6;border-radius:9px;padding:2px 8px;font:bold 12px/1.5 system-ui;box-shadow:0 1px 5px #25302245}
+#tags span.spot.locked{background:#ebe8ddeb;color:#5b655a;border-color:#918d78}
 #tags .guide{background:#713d31;color:#ffe6b4}#tags .spot{color:#4b3225;background:#fff0c8ed;border:1px solid #96724c;padding:5px 9px;font:600 13px Georgia,serif;pointer-events:auto;cursor:pointer}
 #gate{display:flex;justify-content:flex-end;align-items:safe center;overflow:auto;padding:clamp(18px,5vw,88px);background:linear-gradient(100deg,#1738272b,transparent 42%,#1b373d26)}
 #identity{position:fixed;top:30px;left:3%;display:flex;align-items:center;gap:10px;font:600 25px Georgia;color:#fff5d7;text-shadow:0 2px 12px #153c39}
@@ -40,7 +41,7 @@ textarea{resize:vertical}
 #loginBox.enroll h1{font-size:30px}
 #loginBox.enroll h1 br{display:none}
 #loginBox.enroll #faculty img{height:48px}
-#loginBox.enroll h1 br+span{margin-left:6px}
+#loginBox.enroll #faculty{margin:8px auto}
 .micro,small{font-size:.82rem;color:var(--muted);line-height:1.5}
 .micro{text-align:center;margin:14px auto 0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -129,6 +130,9 @@ dialog::backdrop{background:#122f31a1;backdrop-filter:blur(4px)}
  #stick{width:92px;height:92px;bottom:90px;left:13px}
  #panel>header{padding:11px 12px;gap:4px}
  #panelTitle{font-size:20px}
+ .study #tools{justify-content:flex-end;gap:4px}
+ .study #tools button{font-size:11px;padding:7px}
+ .study #panelTitle{min-width:53px}
  #tools button{font-size:12px;padding:8px}
  #body{padding:14px}
  .study #panelTitle{font-size:12px}

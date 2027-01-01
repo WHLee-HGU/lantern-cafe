@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import {units} from '../docs/academy/lessons.js';
+import {available,threshold} from '../docs/academy/districts.js';
+import {sites} from '../docs/academy/land-map.js';
+import {portrait} from '../docs/academy/art.js';
+
+test('staff portraits are distinct, and a closed topic never seals a café or the library',()=>{
+ const staff=['professor','ta1','ta2'].map(role=>portrait({role,avatar:'cat'}));
+ assert.equal(new Set(staff).size,3);
+ assert.ok(staff.every(pic=>pic.startsWith('data:image/svg+xml')));
+ const lessons=new Set(['academy']),access=id=>available(id,lessons);
+ for(const s of sites){
+  const free=['cafe','stars','library','academy'].includes(s.id);
+  assert.equal(access(s.id),free);
+  assert.equal(!threshold(s.x,s.z,access),free);
+ }
+ lessons.add(units[11].site);
+ assert.equal(threshold(36,-25,access),null);
+});
+
+test('the published academy and legacy demo do not load the AI entry points',()=>{
+ for(const file of ['academy/index.html','index.html',...['example','dp','routes','merge','wall'].map(t=>'materials/'+t+'.html')]){
+  const html=readFileSync(new URL('../docs/'+file,import.meta.url),'utf8');
+  assert.doesNotMatch(html,/ask\.js|ask\.css|AI에게|Ask AI/i);
+ }
+});
+
+// Exercise the real client state transitions entirely in memory, without
+// a network, a browser, WebGL, personal data, or a provisioned classroom.
+class Node {
+ constructor(tag='div'){
+  this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.style={};this.className='';
+  this.classList={toggle(){},add(){},contains:cl=>cl===this.className};
+ }
+ get firstElementChild(){return this.children[0]}
+ get firstChild(){return this.children[0]}
+ get childNodes(){return this.children}
+ append(...items){for(const n of items)if(n instanceof Node){this.children.push(n);n.parent=this}}
+ prepend(...items){this.children.unshift(...items)}
+ remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this)}
+ replaceChildren(...kids){this.children=[];this.append(...kids)}
+ get isConnected(){return true}
+ setAttribute(k,v){this.attrs[k]=''+v}
+ getAttribute(k){return this.attrs[k]}
+ addEventListener(t,f){this['on'+t]=f}
+ querySelector(q){return this.querySelectorAll(q)[0]}
+ querySelectorAll(q){return this.children.flatMap(n=>[...((n.tag===q||n.className===q.slice(1))?[n]:[]),...n.querySelectorAll(q)])}
+ get innerHTML(){return this._html}
+ set innerHTML(value){
+  this._html=value;this.replaceChildren();const stack=[this];
+  for(const [,close,tag,cl] of value.matchAll(/<(\/?)(div|button)\b(?: class="([^"]*)")?[^>]*>/g)){
+   if(close)stack.pop();
+   else{const n=new Node(tag);n.className=cl||'';stack.at(-1).append(n);stack.push(n)}
+  }
+ }
+ showModal(){this.open=true}
+ close(){this.open=false;this.onclose?.()}
+ click(){if(!this.disabled)this.onclick?.()}
+ button(name){return this.querySelectorAll('button').find(n=>n.textContent===name||n.attrs['aria-label']===name)}
+}
+test('live before release, reconnection, travel, mission, reflection, seat and staff role transitions',async t=>{
+ const html=readFileSync(new URL('../docs/academy/index.html',import.meta.url),'utf8');
+ const ids=Object.fromEntries([...html.matchAll(/<(\w+)[^>]* id="(\w+)"/g)].map(([,tag,id])=>[id,new Node(tag)]));
+ const {access,body,tools,panel,dock,joinTabs}=ids;
+ joinTabs.append(new Node('button'),new Node('button'));
+ ids.self.append(new Node('img'),new Node('strong'),new Node('small'));
+ access.elements={password:{}};access.reset=()=>{};
+ const doc=new Node();doc.getElementById=k=>ids[k];doc.body=new Node();doc.createElement=tag=>new Node(tag);doc.createElementNS=(_,tag)=>new Node(tag);
+ let ws;
+ const events=[];
+ class Socket{
+  constructor(){ws=this;this.readyState=1}
+  send(s){events.push(JSON.parse(s))}
+  close(){this.readyState=3}
+ }
+ const hooks=registerHooks({resolve(id,ctx,next){
+  if(id.startsWith('./walk.js'))return {url:'data:text/javascript,export const start=()=>({reset(){}})',shortCircuit:true};
+  return next(id,ctx);
+ }});
+ t.after(()=>hooks.deregister());
+ Object.assign(globalThis,{document:doc,WebSocket:Socket,sessionStorage:{setItem(){},getItem(){},removeItem(){}},
+   FormData:class extends Map{constructor(){super()}},setInterval(){},setTimeout(){},clearTimeout(){}});
+ await import('../docs/academy/app.js');
+ const rx=data=>ws.onmessage({data:JSON.stringify(data)});
+ const member={id:'demo',nick:'Leaf',role:'professor',dir:1,x:0,z:0,avatar:'cat',mode:'focus',xp:0,seat:null};
+ const entry={journal:{},xp:0,coins:0,share:false};
+ const join=()=>{
+  access.onsubmit({preventDefault(){}});ws.onopen();
+  rx({type:'welcome',players:[member],id:'demo',private:entry,token:'synthetic',open:[0],notes:[],live:null});
+ };
+ join();
+ assert.equal(ids.faculty.children.length,3);
+ dock.button('Lessons').click();
+ body.querySelectorAll('button').filter(b=>b.textContent==='Present')[11].click();
+ assert.deepEqual(events.at(-1),{type:'present',unit:11,step:0});
+ rx({type:'present',live:{unit:11,step:0}});
+ assert.equal(panel.dataset.page,'study');
+ body.querySelector('.alc-nav').children[2].click();
+ assert.equal(events.at(-1).step,1);
+ tools.button('Release unit').click();assert.deepEqual(events.at(-1),{type:'release',unit:11,open:true});
+ rx({type:'logout'});member.role='student';join();
+ rx({type:'present',live:{unit:11,step:2}});ids.broadcast.click();
+ assert.equal(body.querySelector('.alc-nav'),undefined);
+ assert.equal(tools.button('Mission'),undefined);
+ rx({type:'welcome',players:[member],id:'demo',private:entry,token:'synthetic',open:[0],notes:[],live:null});
+ assert.equal(panel.dataset.page,'courses');
+ assert.equal(body.querySelectorAll('button').filter(b=>b.textContent==='Review').length,1);
+ rx({type:'release',open:[0,11]});
+ body.querySelectorAll('button').filter(b=>b.textContent==='Travel ↗')[1].click();
+ assert.equal(events.at(-1).type,'move');assert.equal(events.at(-1).x,38);
+ ids.pin.button('Explore lessons').click();body.button('Mission').click();
+ assert.equal(panel.dataset.page,'study');
+ const zone=body.querySelector('.alc-choices');
+ assert.ok(zone);
+ tools.button('Reflect').click();
+ body.button('Need practice').click();body.querySelector('textarea').value='Explain why.';
+ body.button('Save privately').click();
+ assert.deepEqual(events.at(-1),{type:'journal',unit:11,kind:'assess',rating:2,note:'Explain why.'});
+ rx({type:'error',reason:'slow'});assert.equal(panel.dataset.page,'reflect');
+ rx({type:'private',private:{...entry,journal:{11:{rating:2,note:'Explain why.'}}}});
+ assert.equal(panel.dataset.page,'journal');
+ ids.close.click();dock.button('Seats').click();
+ body.button('01 · Available').click();assert.equal(events.at(-1).seat,'c0');
+ rx({type:'player',player:{...member,seat:'c0'}});
+ assert.equal(panel.dataset.page,'courses');
+ body.button('Review').click();assert.ok(tools.button('Finish review'));
+ rx({type:'logout'});member.role='ta1';join();dock.button('Lessons').click();
+ assert.equal(body.button('Present'),undefined);
+ assert.equal(body.button('Release unit'),undefined);
+ assert.equal(body.querySelectorAll('button').filter(b=>b.textContent==='Review').length,23);
+});

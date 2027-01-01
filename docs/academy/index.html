@@ -8,7 +8,7 @@
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
  <title>Highbell Academy · Algorithm World</title>
  <link rel="icon" href="../lantern.svg"><link rel="apple-touch-icon" href="../icon-180.png">
- <link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lessons.css">
+ <link rel="stylesheet" href="academy.css?v=2"><link rel="stylesheet" href="lessons.css">
 </head>
 <body>
  <canvas id="field" aria-label="3D campus · Drag to turn, scroll to zoom"></canvas>
@@ -20,9 +20,9 @@
    <h1>Highbell <br>Academy</h1>
    <div id="faculty"></div>
    <nav id="joinTabs"><button data-ko="로그인" aria-pressed="true">Sign in</button><button data-ko="수업 코드로 가입하기">Enroll</button></nav>
-   <form id="access">
+   <form id="access" method="post">
     <div class="pair" hidden id="newFields">
-     <label><span data-ko="교수자 또는 분반별 초대 코드">Class code</span><input name="code" maxlength="100" autocomplete="off" spellcheck="false"></label>
+     <label><span data-ko="교수자 또는 분반별 초대 코드">Class code</span><input name="code" maxlength="128" autocomplete="off" spellcheck="false"></label>
      <label><span data-ko="게임에 표시되는 닉네임">Nickname</span><input name="nick" maxlength="16" autocomplete="off"></label>
      <label><span data-ko="실명 · 다른 학생에게 비공개">Full name</span><input name="name" maxlength="60" autocomplete="name"></label>
      <label><span data-ko="이메일 · 다른 학생에게 비공개">Email</span><input name="email" type="email" maxlength="254" autocomplete="email"></label>
@@ -54,6 +54,6 @@
  </dialog>
  <div id="alert" role="status" hidden></div><div id="gloss" role="tooltip" lang="ko" hidden></div>
  <script src="../controls.js"></script>
- <script type="module" src="app.js"></script>
+ <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

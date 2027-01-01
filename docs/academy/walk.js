@@ -1,6 +1,8 @@
 import * as T from '../vendor/three.module.min.js';
 import {buildLand} from './land.js';
 import {sites,seats,walkable,cameraRoom} from './land-map.js';
+import {threshold} from './districts.js';
+import {toast} from './ui.js';
 import {portrait,sticker,roles} from './art.js';
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -13,7 +15,7 @@ const shadows=()=>{
  g.fillStyle=r;g.fillRect(0,0,64,64);
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false});
 };
-export function start({state,me,send,seat,visit,near,evening,blocked,onLost}){
+export function start({state,me,send,seat,visit,near,evening,unlocked,blocked,onLost}){
  const canvas=document.getElementById('field'),labels=document.getElementById('tags');
  const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<740;
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -88,11 +90,15 @@ export function start({state,me,send,seat,visit,near,evening,blocked,onLost}){
   }
   sites.forEach((s,i)=>{
    if(!player||dist(s,player)>31)placeTags[i].hidden=true;
-   else screen(placeTags[i],s.x,3.7,s.z-2);
+   else{
+    const tag=placeTags[i],locked=!unlocked(s.id),title=s.name+(locked?' · Locked':'');
+    if(tag.textContent!==title){tag.textContent=title;tag.classList.toggle('locked',locked)}
+    screen(tag,s.x,3.7,s.z-2);
+   }
   });
  }
  const stick=window.cafeStick,keys=new Set(),pointers=new Map(),ray=new T.Raycaster();
- let yaw=0,pitch=.075,radius=5.6,goal=null,lastMove=0,dirty=false,prev=0,lastSight=0,spent=0,frames=0;
+ let lastGate=-4000,yaw=0,pitch=.075,radius=5.6,goal=null,lastMove=0,dirty=false,prev=0,lastSight=0,spent=0,frames=0;
  const reset=()=>{yaw=0;pitch=.075;radius=5.6;goal=null};
  function stop(){keys.clear();pointers.clear();goal=null;stick.reset()}
  addEventListener('blur',stop);
@@ -145,6 +151,11 @@ export function start({state,me,send,seat,visit,near,evening,blocked,onLost}){
   }
   const mag=Math.max(1,Math.hypot(x,z)),oldX=p.x,oldZ=p.z;
   const dx=x*speed/mag,dz=z*speed/mag;
+  if((dx||dz)&&threshold(p.x+dx,p.z+dz,unlocked)&&!threshold(p.x,p.z,unlocked)){
+   goal=null;
+   if(t-lastGate>3600){lastGate=t;toast('This area opens with its first lesson.','해당 수업이 공개되면 열립니다.')}
+   return;
+  }
   if(walkable(p.x+dx,p.z))p.x+=dx;
   if(walkable(p.x,p.z+dz))p.z+=dz;
   if(Math.abs(right)>.1)p.dir=right>0?1:-1;
@@ -156,7 +167,7 @@ export function start({state,me,send,seat,visit,near,evening,blocked,onLost}){
  function update(t){
   requestAnimationFrame(update);
   const player=me(),wait=blocked()||!player;
-  if(document.hidden||t-prev<(wait?85:mobile?28:13))return;
+  if(document.hidden||document.getElementById('panel').matches('[open].study')||t-prev<(wait?85:mobile?28:13))return;
   const elapsed=t-prev;prev=t;
   if(wait){if(keys.size||goal||pointers.size)stop()}
   else{

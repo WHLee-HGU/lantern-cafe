@@ -1,6 +1,7 @@
 import {sites,seats,paths,walkable} from './land-map.js';
 import {roles,titles,portrait} from './art.js';
-import {classrooms} from './classroom.js';
+import {available} from './districts.js';
+import {classrooms} from './classroom.js?v=2';
 import {studio,level} from './studio.js';
 import {commons} from './commons.js';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
@@ -12,6 +13,18 @@ const tokenKey='highbell:session';
 let token,socket,uid,world,waiting=false,tries=0,reconnect,timeout,lastPing,evening=false,lastPlace,flat=false,online=false;
 const me=()=>state.people.get(uid);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// Share an arrival point while keeping simultaneous arrivals legible.
+function arrival(origin){
+ const others=[...state.people.values()].filter(p=>p.id!==uid&&dist(p,origin)<10);
+ if(!others.some(p=>dist(p,origin)<1.2))return origin;
+ for(let i=1;i<=64;i++){
+  const theta=2.4*i;
+  const target={x:origin.x+1.12*Math.sqrt(i)*Math.sin(theta),z:origin.z+1.12*Math.sqrt(i)*Math.cos(theta)};
+  if(walkable(target.x,target.z)&&others.every(p=>dist(p,target)>1.15)&&
+     (!origin.id||dist(target,origin)<5.6))return target;
+ }
+ return origin;
+}
 const at=id=>sites.find(p=>p.id===id);
 const chairOf=p=>seats.find(s=>s.id===p?.seat);
 const busy=s=>[...state.people.values()].find(p=>p.seat===s.id);
@@ -26,6 +39,7 @@ function send(data){
 }
 const shared={state,me,send,travel,here,logout};
 const study=classrooms(shared),social=commons(shared),desk=studio(shared);
+const unlocked=id=>available(id,study);
 const messages={
  'offline':'Unable to reach the classroom. Please try again. · 연결을 확인하세요.',
  'credentials':'Check your school ID and password. · 학번과 비밀번호를 확인하세요.',
@@ -73,8 +87,8 @@ function abandon(reason){
  $('reason').textContent=messages[reason]||'';
 }
 function logout(){
- if(send({type:'logout'}))setTimeout(()=>{if(uid&& !online)abandon('logout')},700);
- else abandon('logout');
+ if(online)send({type:'logout'});
+ abandon('logout');
 }
 function connect(auth){
  clearTimeout(reconnect);lock(true);online=false;
@@ -117,11 +131,14 @@ function receive(m){
   form.reset();$('gate').hidden=true;$('hud').hidden=false;
   lock(false);status();near(me(),true);
   if(!resuming){
+   if(!me().seat&&me().x===0&&me().z===0&&state.people.size>1){
+    const spawn=arrival(me());if(spawn!==me())relocate(spawn);
+   }
    toast(me().role==='professor'?'Open Lessons to present or release a unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
   }else{
    if(last?.seat&&!me().seat&&!busy(chairOf(last)))send({type:'sit',seat:last.seat});
    else if(!me().seat&&last&&!last.seat)relocate(last);
-   study.refresh();social.refresh('player');social.refresh('notes');toast('Back online','다시 연결했습니다.');
+   study.resync();social.refresh('player');social.refresh('notes');toast('Back online','다시 연결했습니다.');
   }
   return;
  }
@@ -132,7 +149,7 @@ function receive(m){
    const self=m.player.id===uid,oldSeat=me().seat,oldMode=me().mode;
    state.people.set(m.player.id,m.player);
    if(self&&m.player.seat&&oldSeat!==m.player.seat){
-    world?.reset();study.courses();
+    world?.reset();if(!panel.open||page('seats'))study.courses();
    }
    if(self&&me().mode!==oldMode)toast(modeName(me().mode));
    status();social.refresh('player');break;
@@ -147,7 +164,12 @@ function receive(m){
    if(page('shop'))desk.shop();
    study.refresh();status();break;
   }
-  case 'release':state.open=m.open;study.refresh();near(me(),true);toast('Course access updated','단원 공개 설정이 변경되었습니다.');break;
+  case 'release':{
+   const newly=m.open.find(i=>!state.open.includes(i));
+   state.open=m.open;study.refresh();near(me(),true);
+   if(page('map'))atlas();
+   toast(newly!==undefined?'Unit '+String(newly).padStart(2,'0')+' is open · See Lessons':'Course access updated','단원 공개 설정이 변경되었습니다.');break;
+  }
   case 'present':state.live=m.live;study.onPresent();status();break;
   case 'chat':state.chat.push(m);if(state.chat.length>80)state.chat.shift();social.refresh('chat');break;
   case 'notes':state.notes=m.notes;social.refresh('notes');break;
@@ -199,8 +221,9 @@ function relocate(pos){
  Object.assign(p,update);send({type,...update});world?.reset();status();
 }
 function travel(id){
- const place=at(id);if(!place||!me())return;
- close();relocate(place);
+ const place=at(id);if(!place||!me()||!online)return;
+ if(!unlocked(id))return toast('This area opens with its first lesson.','담당 단원이 열리면 입장할 수 있습니다.');
+ close();relocate(arrival(place));
 }
 function seat(s){
  if(!me())return;
@@ -255,7 +278,7 @@ function chart(){
   const g=shape('g',{role:'button',tabindex:0,'aria-label':site.name,transform:'translate('+site.x+' '+site.z+')','data-ko':site.ko},root);
   const select=()=>travel(site.id);
   g.onclick=select;g.onkeydown=e=>{if(e.key==='Enter')select()};
-  shape('path',{d:'M-2.8 0V-3L0-5L2.8-3V0Z',fill:'#9a5634',stroke:'#fff8e5','stroke-width':.4},g);
+  shape('path',{d:'M-2.8 0V-3L0-5L2.8-3V0Z',fill:unlocked(site.id)?'#9a5634':'#9b9c8f',stroke:'#fff8e5','stroke-width':.4},g);
   shape('text',{y:4,'text-anchor':'middle',fill:'#224a3f',stroke:'#f6f5dc','stroke-width':.9,'paint-order':'stroke'},g).textContent=site.name;
  }
  shape('circle',{cx:me().x,cy:me().z,r:1.55,fill:'#a34230',stroke:'white','stroke-width':.6},root);
@@ -266,7 +289,7 @@ function atlas(){
  body.append(chart(),node('p','micro','Select a landmark to travel. Your current position is marked in red.','장소를 누르면 이동합니다. 현재 위치는 붉은 점으로 표시됩니다.'));
  const grid=node('div','grid');
  for(const s of sites){
-  const b=btn(s.name,s.ko,()=>travel(s.id));
+  const b=btn(s.name+(unlocked(s.id)?'':' · Locked'),s.ko+(unlocked(s.id)?'':' · 수업 후 공개 예정'),()=>travel(s.id));
   if(s.id===here()?.id)b.className='selected';grid.append(b);
  }
  body.append(grid);
@@ -312,6 +335,6 @@ function fallback(){
  flat=true;$('stick').hidden=true;
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js').then(({start})=>{
- world=start({state,me,send,seat,visit:travel,near,evening,blocked:()=>panel.open||!online,onLost:fallback});
+import('./walk.js?v=2').then(({start})=>{
+ world=start({state,me,send,seat,visit:travel,near,evening,unlocked,blocked:()=>panel.open||!online,onLost:fallback});
 }).catch(error=>{console.warn('Campus rendering unavailable',error.name);fallback()});
