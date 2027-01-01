@@ -7,7 +7,7 @@ import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';
 export const unitNo=i=>String(i).padStart(2,'0');
-export function classrooms({state,me,send,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
+export function classrooms({state,me,send,album,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
  const record=i=>state.personal.journal[i]||{};
  const can=i=>me().role!=='student'||state.open.includes(i);
  const prof=()=>me()?.role==='professor';
@@ -310,6 +310,7 @@ export function classrooms({state,me,send,travel,here,studyQuest,fieldQuest,lead
  }
  function journal(){
   rememberLab();clearSlide();openPage('journal','My learning journal','내 학습 수첩');
+  if(album)tools.append(btn('Album','알고리즘 친구 도감',album,'solid'));
   tools.append(btn('Lessons','모든 강의 목록',()=>courses()),guideButton(),rankButton());
   const chosen=units.map((_,i)=>i).filter(can);
   const reviewed=chosen.filter(i=>record(i).read).length,completed=chosen.filter(i=>record(i).mission).length;

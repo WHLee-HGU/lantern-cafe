@@ -11,17 +11,20 @@
 5. **Journal**은 자기평가와 성취도를 따로 기록합니다. **Report**로 실험 보고서를 비공개 저장하거나 내려받고 **Make-up**으로 변형 문제를 풉니다. 영어 UI와 HTML 강의의 설명에 마우스를 올리거나 길게 누르면 한국어가 보입니다. 원본 PDF는 이미지로 제공됩니다.
 6. 왼쪽 아래의 캐릭터를 누르면 기본 10종 선택, 그림 그리기, 사진 가져오기와 닉네임 변경이 가능합니다. **Rewards**에서 레벨 혜택을 확인합니다. 단원별 최초 활동과 학습 좌석 착석 5분마다 보상을 받습니다. 교수자는 30레벨과 9,999 XP, 9,999코인을 유지합니다. **Status**에서 방해 금지·질문·일상 대화 가능 상태를 바꿉니다. **Chat → Class**에 보낸 글은 두 분반과 교직원 중 방해 금지를 해제한 모두에게 전달됩니다. 오른쪽 아래에서 Wave, Jump, Dance, Hover를 선택합니다. Land로 착륙하거나 Undo로 모든 동작을 멈춥니다. **Board**에서 그림을 이어 그리거나 쪽지를 붙입니다. 음악은 네 곡 중 무작위로 한 곡을 선택하고 순서대로 반복합니다. 기기 설정에 따라 첫 터치가 필요합니다.
 
-### 밤 산책과 발견 수첩
+### 밤 산책과 친구 도감
 
-- [밤의 캠퍼스](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&sky=night)에서 해 모양 버튼으로 Day, Evening, Night를 고릅니다. [망원경](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=telescope)에서 하늘을 끌거나 방향키로 움직이고 천체를 눌러 가운데 맞춘 뒤 Record를 누르세요. 천체 다섯 개에는 각자의 이야기가 있습니다.
+- [밤의 캠퍼스](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&sky=night)에서 해 모양 버튼으로 Day, Evening, Night를 고릅니다. [망원경](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=telescope)에서는 천체 8종과 오로라, 유성을 자유롭게 감상합니다. Drift로 하늘을 천천히 흘려보내거나 직접 드래그해 보세요. Hide로 메뉴를 숨기고, 화면을 한 번 누르면 메뉴가 다시 보입니다.
 - [휴식 벤치](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=benches)는 캠퍼스에 12개, 두 자리씩 있습니다. Seats → Rest benches에서 고르거나 가까이 다가가 Rest 또는 E를 누르세요. Resting으로 표시되고 학습 시간과 보상이 쌓이지 않습니다.
-- [발견 수첩](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=secrets)은 Map → Field notes에서 엽니다. 반짝이는 물건에 다가가 Inspect나 E를 누르세요. 일곱 조각을 모으면 별자리를 찾아볼 수 있습니다. 천체와 물건 기록은 로그인한 계정별로 현재 브라우저에 저장됩니다.
+- [발견 수첩](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=secrets)은 Map → Field notes에서 엽니다. 반짝이는 물건에 다가가 Inspect나 E를 누르세요. 일곱 이야기를 모으면 망원경에서 길 잃은 연을 감상할 수 있습니다. 이 기록은 도감과 별개로 로그인한 계정별로 현재 브라우저에 저장됩니다.
+- [알고리즘 친구 도감](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=collection)은 Map이나 Journal의 Album에서 엽니다. 첫 단원의 Quill은 바로 등장하고, 이후에는 공개된 단원에서 Finish review, Mission, 3D quest 중 하나를 완료하면 단원이 상징하는 친구가 나타납니다. 이미 끝낸 활동도 인정합니다.
+- Ready 카드에서 Follow clue를 선택하고 친구에게 다가가 Meet이나 E를 누르세요. Walk together로 모은 친구 한 명과 산책하고 Walk alone으로 동행을 마칩니다. 도감은 자기 계정에 저장되며 다른 사람에게는 동행 중인 친구만 보입니다. 학생이 23명을 모두 모으면 한 번만 200 XP를 받습니다. 교직원은 모든 친구를 미리 만날 수 있습니다.
+- [친구 4명을 모은 체험 예시](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=collection&sample=1)에서는 03단원 병아리를 만나 보세요. 학생 체험 화면의 변경은 실제 교실에 반영되지 않고 새로고침하면 초기화됩니다.
 
 ### 질문과 1:1 대화
 
 - **Chat → 1:1** 또는 친구 머리 위 Chat을 선택합니다. 개별 메시지는 두 사람이 모두 온라인이고 Focus를 해제한 상태에서만 전송됩니다. 대화 기록은 일시적입니다.
 - [Chat → Questions](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=questions)에서 질문을 올립니다. 친구 머리 위 Question은 그 사람의 질문 목록을 엽니다. Answer → Send privately로 질문자에게만 답합니다. 작성자가 해당 답변의 Share this answer…를 선택하고 확인하면 그 답변만 공개됩니다. 일반 1:1 대화에는 공유 기능이 없습니다.
-- [포스트잇](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=board)은 Board 또는 중앙 광장 Post-its에서 볼 수 있습니다. 질문과 포스트잇은 각각 최근 30개를 최대 7일 동안 두 분반과 교직원이 함께 봅니다. 질문별 공개 답변은 최대 6개입니다.
+- [포스트잇](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=board)은 Board 또는 중앙 광장 Post-its에서 볼 수 있습니다. 색을 고르고 정사각형 종이에 메모를 쓰거나 그림을 그린 뒤 테이프를 끌어 배치합니다. Pick a spot으로 빈칸을 고를 수도 있습니다. 작성자와 교직원은 붙인 메모를 옮기거나 떼어낼 수 있습니다. 질문과 포스트잇은 각각 최근 30개를 최대 7일 동안 두 분반과 교직원이 함께 봅니다. 질문별 공개 답변은 최대 6개입니다.
 
 [학생용 튜토리얼](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=tutorial)과 [강의 목록](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=lessons)에서 단원별 진행 순서를 체험할 수 있습니다. 기본 활동은 **Lab → Mission → 3D quest → Report → Reflection**입니다. Lab 안에서 **Concepts**와 **Questions**를 확인한 뒤 **Finish review**를 누릅니다. 미션과 퀘스트는 해결했을 때, Report는 답 세 개를 모두 작성해 저장했을 때, Reflection은 이해도나 메모를 저장했을 때 표시됩니다. **Make-up**은 미션 완료 후 열리는 선택 연습으로 기본 다섯 단계에서 제외됩니다. 진행 막대에서 원하는 활동을 바로 열 수 있습니다.
 

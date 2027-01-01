@@ -57,10 +57,10 @@ export function fieldNotes({state,me,sky}){
    shape('circle',{cx,cy,r:known?10:4,fill:known?'#ffe5ab41':'none',stroke:known?'none':'#c6d6da'},svg);
    if(known)shape('path',{transform:'translate('+cx+' '+cy+')',d:'M0 -9 2 -2 8 0 2 2 0 9 -2 2 -8 0 -2 -2Z',fill:'#fff1b2'},svg);
   });
-  skyCard.append(node('span','',all?'Seven stories make the Lost Kite. Can you find the same shape through the telescope?':'Follow the clues. When a tiny diamond glows, walk close and select Inspect or press E.',
-   all?'일곱 이야기가 길 잃은 연이 되었어요. 망원경으로 같은 모양을 찾아볼까요?':'단서를 따라 작은 마름모 불빛에 다가가 Inspect 또는 E 키를 누르세요.'));
+  skyCard.append(node('span','',all?'Seven stories make the Lost Kite. The same kite is floating in the night sky.':'Follow the clues. When a tiny diamond glows, walk close and select Inspect or press E.',
+   all?'일곱 이야기가 길 잃은 연이 되었어요. 같은 연이 밤하늘에 떠 있어요.':'단서를 따라 작은 마름모 불빛에 다가가 Inspect 또는 E 키를 누르세요.'));
   body.append(skyCard);
-  if(all)body.append(btn('Find the Lost Kite','망원경에서 길 잃은 연 찾기',()=>sky(true,'kite'),'solid line'));
+  if(all)body.append(btn('View the Lost Kite','길 잃은 연 감상하기',()=>sky(true,'kite'),'solid line'));
   const list=node('div','field-grid');
   keepsakes.forEach((k,i)=>{
    const known=has(k),card=known?btn('',k.ko,()=>show(k)):node('details');

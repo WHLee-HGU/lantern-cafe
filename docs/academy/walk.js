@@ -1,6 +1,8 @@
 import * as T from '../vendor/three.module.min.js';
+import {campusBoard} from './campus-board.js';
+import {companionWorld} from './companion-world.js';
 import {buildInn} from './inn.js';
-import {buildGlade} from './glade.js?v=14';
+import {buildGlade} from './glade.js?v=15';
 import {lanterns,gateways} from './lanterns.js';
 import {units} from './lessons.js?v=13';
 import {statusBadge} from './play.js?v=14';
@@ -8,7 +10,7 @@ import {restAngle,resting,restSeats,benches,nearby,noticeBoard,keepsakes} from '
 import {level} from './economy.js';
 import {roomAt,indoorWalk,indoorCamera,indoorSeats} from './inn-map.js';
 import {lapRug} from './valley-art.js';
-import {buildLand} from './land.js?v=14';
+import {buildLand} from './land.js?v=15';
 import {sites,seats,walkable,cameraRoom} from './land-map.js';
 import {threshold} from './districts.js';
 import {toast} from './ui.js';
@@ -24,7 +26,7 @@ const shadows=()=>{
  g.fillStyle=r;g.fillRect(0,0,64,64);
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false});
 };
-export function start({state,me,send,seat,rest,inspect,board,contact,visit,openPortal,exitRoom,desk,lessons,near,evening,unlocked,blocked,onLost}){
+export function start({state,me,album,send,seat,rest,inspect,board,contact,visit,openPortal,exitRoom,desk,lessons,near,evening,unlocked,blocked,onLost}){
  const canvas=document.getElementById('field'),labels=document.getElementById('tags');
  const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<740;
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -32,6 +34,8 @@ export function start({state,me,send,seat,rest,inspect,board,contact,visit,openP
  const outdoor=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.08,360);
  let scene=outdoor,room,glade,stones,sky=evening;
  const halls=new Map(),land=buildLand(outdoor,{mobile,reduced});
+ const wall=campusBoard(outdoor);
+ const friends=album&&companionWorld(outdoor,album,reduced);
  land.sunset(evening);
  let quality=1,frameAverage=17,lastOffset='';
  function frameQuest(){
@@ -204,7 +208,7 @@ export function start({state,me,send,seat,rest,inspect,board,contact,visit,openP
     if(!a.rug){a.rug=quilt.clone();a.group.add(a.rug)}
     a.rug.visible=true;a.rug.position.set(a.x,0,a.z);
    }else if(a.rug)a.rug.visible=false;
-   a.buddy.visible=level(p.xp)>=15;
+   a.buddy.visible=friends?.walking(a,p.companion)||level(p.xp)>=15;
    if(a.buddy.visible){
     a.buddy.position.set(a.x+.87*Math.cos(yaw),a.cut.position.y+.54+(reduced?0:.12*Math.cos(t*.003)),a.z-.87*Math.sin(yaw));
     a.buddy.rotation.set(0,yaw,reduced?0:.24*Math.sin(t*.005));
@@ -259,8 +263,9 @@ export function start({state,me,send,seat,rest,inspect,board,contact,visit,openP
  addEventListener('keydown',e=>{
   if(!me()||blocked())return;
   if(e.code==='KeyE'&&!e.repeat&&scene===outdoor){
-   const local=nearby(me());
-   if(local.egg)inspect(local.egg);
+   const local=nearby(me()),friend=album?.nearby(me());
+   if(friend)album.collect(friend);
+   else if(local.egg)inspect(local.egg);
    else if(local.board)board();
    else if(local.bench)rest(local.bench);
    else if(!portals.tryEnter(me()))return;
@@ -294,6 +299,15 @@ export function start({state,me,send,seat,rest,inspect,board,contact,visit,openP
   const a=pointers.get(e.pointerId);pointers.delete(e.pointerId);
   if(!a||a.d>7||!me()||blocked())return;
   ray.setFromCamera({x:e.clientX/canvas.clientWidth*2-1,y:1-e.clientY/canvas.clientHeight*2},camera);
+  if(scene===outdoor&&dist(me(),noticeBoard)<=10&&wall.hit(ray)){board();return}
+  if(scene===outdoor&&friends&&!me().seat){
+   const h=friends.hit(ray);
+   if(h&&album.available(h.unit)){
+    if(album.nearby(me())===h)album.collect(h);
+    else goal={x:h.x,z:h.z+.65};
+    return;
+   }
+  }
   if(scene===outdoor&&portals.tryEnter(me(),ray))return;
   const pt=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.46),new T.Vector3());
   if(state.quest){
@@ -347,7 +361,7 @@ export function start({state,me,send,seat,rest,inspect,board,contact,visit,openP
  function update(t){
   requestAnimationFrame(update);
   const player=state.quest?.actor||me(),wait=blocked()||!player;
-  if(document.hidden||document.getElementById('panel').matches('[open].study')||t-prev<(wait?85:mobile?28:13))return;
+  if(document.hidden||document.getElementById('panel').matches('[open].study,[open].observatory')||t-prev<(wait?85:mobile?28:13))return;
   const elapsed=t-prev;prev=t;
   if(wait){if(keys.size||goal||pointers.size)stop()}
   else{
@@ -388,6 +402,7 @@ export function start({state,me,send,seat,rest,inspect,board,contact,visit,openP
   if(state.quest){
    view.bloom(state.quest.h.length/state.quest.board.total);stones.tick(state.quest,t);
   }
+  if(scene===outdoor){wall.update(state.notes);friends?.tick(player,t)}
   view.tick(reduced?0:spent);renderPeople(player,dt,t);
   renderer.render(scene,camera);
  }

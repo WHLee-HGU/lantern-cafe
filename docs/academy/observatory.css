@@ -15,48 +15,38 @@
 .scope-invite canvas{width:93px;mask-image:radial-gradient(ellipse 51% 52%,#000 84%,transparent)}
 .scope-invite h3{font:normal 25px Georgia,serif;margin:0}
 .scope-invite p{font-size:14px;line-height:1.4;margin:8px 0;color:#e7e7ed}
-.scope-invite small{color:#f2c994}
-.scope-invite button,.observatory .scope-record{white-space:nowrap;background:#f5d293;color:#2a3043;border-color:#f9e8c0}
-#panel.observatory{width:min(1070px,96vw);height:min(820px,94dvh);background:#152039;color:#fff2d2;border:1px solid #6d7288}
-#panel.observatory header{border-color:#353e55}
-#panel.observatory #body{display:flex;padding:0}
-.observatory button:not(.scope-record){color:#f4e7d0;background:#283655;border-color:#53617e}
-.observatory button:not(.scope-record):is(:focus-visible,:hover){background:#354568}
-.observatory button:focus-visible,.scope-view>canvas:focus-visible{outline:2px solid #e3bb7c;outline-offset:-3px}
-.scope{display:flex;flex-direction:column;flex:1;min-width:0}
-.scope-view{position:relative;min-height:220px;flex:1 0 220px;overflow:hidden;background:#101a35;isolation:isolate}
-.scope-view>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
-.scope-view>canvas:active{cursor:grabbing}
-.scope-coords,.scope-zoom{position:absolute;top:13px;background:#0916348f;border:1px solid #acaac667;border-radius:10px;color:#fceacc;padding:8px 11px}
-.scope-coords{left:14px;font:500 14px/1.3 monospace;pointer-events:none}
-.scope-zoom{right:14px;min-width:48px}
-.scope-cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:90px;height:90px;border:1px solid #ffda8ea6;border-radius:100%;pointer-events:none;color:#f9d894ba;box-shadow:0 0 0 4px #1c17361f}
-.scope-cross:before,.scope-cross:after{content:'';position:absolute;display:block;left:-13px;right:-13px;top:calc(50% - 1px);height:2px;background:linear-gradient(to right,currentColor 17%,transparent 17% 83%,currentColor 83%)}
-.scope-cross:after{transform:rotate(90deg)}
-.scope-view[data-on=true] .scope-cross{color:#ffeeac;border-color:#ffeeac;box-shadow:0 0 16px #ffeaae70}
-.scope-guide,.scope-ledger,.scope-stamps{display:flex;align-items:center;gap:12px}
-.scope-guide,.scope-ledger{padding:18px 26px;border-top:1px solid #3d455e}
-.scope-guide>div{margin-right:auto;min-width:0}
-.scope-guide h3{font:500 clamp(19px,2vw,28px)/1.2 Georgia,serif;margin:0;color:#ffda99}
-.scope-guide p{font:400 15px/1.45 system-ui;margin:6px 0 0;color:#e2e8fa}
-.scope-ledger{font-size:14px;background:#202c49}
-.scope-ledger>span{line-height:1.45;color:#bec9e1;flex:1;max-width:320px;margin-left:auto}
-.scope-count{min-width:110px;font-weight:600}
-.scope-stamps{gap:6px}
-.scope-ledger .scope-stamp{display:grid;padding:0;min-width:42px;min-height:42px;place-items:center;font:500 14px system-ui}
-.scope-stamp canvas{max-width:54px}
-.scope-stamp[data-known=true] span,.scope-stamp[data-known=false] canvas{display:none}
-.observatory button.scope-stamp[aria-pressed=true]{border-color:#f5c786;background:#394969}
+.scope-invite button{white-space:nowrap;background:#f5d293;color:#2a3043;border-color:#f9e8c0}
+#panel.observatory{width:100vw;height:100dvh;padding:0;color:#ffefd0;border:0;border-radius:0;background:#101a35}
+#panel.observatory>header{
+ position:absolute;inset:0 0 auto;z-index:2;gap:10px;border:0;
+ padding:max(18px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 36px max(24px,env(safe-area-inset-left));
+ background:linear-gradient(#080b2e87,transparent);pointer-events:none
+}
+#panel.observatory h2{font:normal 25px/1 Georgia,serif;letter-spacing:.02em;color:#ffefcf;text-shadow:0 1px 6px #050822;pointer-events:auto}
+#panel.observatory h2::before{content:"\2727";color:#ffe2a6;margin-right:10px}
+#panel.observatory #body{display:flex;padding:0;overflow:hidden}
+.scope{position:relative;flex:1;min-width:0}
+.scope-sky{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+.scope-sky:active{cursor:grabbing}
+.scope-bar,#panel.observatory>header{transition:opacity .3s,visibility .3s}
+.scope-bar{
+ position:absolute;display:flex;align-items:center;gap:3px;padding:5px;
+ left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%)
+}
+#panel.observatory button{
+ white-space:nowrap;border:1px solid transparent;border-radius:32px;background:none;
+ color:#fff5df;font:500 14px/1.15 system-ui;min-height:42px;padding:0 16px;pointer-events:auto
+}
+#panel.observatory>header button,.scope-bar{
+ border:1px solid #f6f7ff42;border-radius:38px;background:#10162c9e;
+ backdrop-filter:blur(18px);box-shadow:0 6px 16px #050c2a2e
+}
+#panel.observatory :is(button.scope-step,#close){min-width:42px;font-size:21px;padding:0}
+#panel.observatory button.scope-drift{min-width:96px;color:#ffe6b0;background:#f9d9ac16}
+#panel.observatory button:is(:hover,:focus-visible):enabled{background:#e8f6ff26}
+#panel.observatory button:focus-visible{outline:2px solid #ffdda0;outline-offset:-2px}
+#panel.observatory:has(.scope[data-quiet=true])>header,.scope[data-quiet=true] .scope-bar{visibility:hidden;opacity:0;pointer-events:none}
 @media(max-width:760px){
- #panel.observatory{width:100vw;height:100dvh;border-radius:0}
- .scope-ledger,.scope-guide{padding:14px;flex-wrap:wrap;gap:9px}
- .scope-ledger>span,.scope-guide>div{min-width:100%;max-width:none;flex-basis:100%}
- .scope-ledger>span,.scope-guide p{font-size:13px}
- .scope-stamps{gap:4px}
- .scope-stamp canvas{max-width:38px}
- .scope-count{min-width:0;margin-right:auto}
- .scope-ledger .scope-stamp{min-width:38px;min-height:40px}
- .scope-guide button{padding:10px 18px}
  .scope-invite{flex-wrap:wrap;gap:9px}
  .scope-invite div{flex:1 1 60%}
  .scope-invite canvas{width:22%}
@@ -64,27 +54,21 @@
  .clock-swatches{gap:7px}
  .sky-swatch small{display:none}
 }
+@media(max-width:510px),(max-height:510px){
+ #panel.observatory>header{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));gap:6px}
+ #panel.observatory h2{font-size:clamp(16px,4.6vw,21px)}
+ #panel.observatory h2::before{margin-right:5px}
+ #panel.observatory button{padding:0 9px;font-size:13px}
+ #panel.observatory button.scope-drift{min-width:76px}
+ .scope-bar{padding:3px;gap:0;bottom:max(12px,env(safe-area-inset-bottom))}
+}
 @media(max-width:420px){
  #body .sky-swatch{padding:5px 5px 10px;font-size:14px}
  .sky-swatch strong{margin:0;text-align:center}
  .scope-invite{padding:15px}
  .scope-invite h3{font-size:20px}
  .scope-invite p{font-size:13px}
- .scope-ledger{padding:11px 8px;font-size:12px}
- .scope-ledger>span{padding-inline:5px}
- .scope-ledger .scope-stamp{min-width:36px}
- .scope-stamp canvas{max-width:33px}
 }
-@media(max-height:570px) and (min-width:540px){
- #panel.observatory{height:100dvh;width:100vw;border-radius:0}
- #panel.observatory header{padding-block:5px}
- .scope{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,31%);grid-template-rows:1fr auto}
- .scope-view{grid-row:1/3;height:100%;position:sticky;top:0}
- .scope-guide,.scope-ledger{flex-wrap:wrap;gap:6px;padding:9px}
- .scope-guide>div{min-width:100%}
- .scope-guide h3{font-size:17px}
- .scope-guide p,.scope-ledger>span{font-size:12px}
- .scope-ledger .scope-stamp{min-width:32px;min-height:34px;font-size:12px}
- .scope-stamps{gap:4px}.scope-stamp canvas{max-width:32px}
- .scope-guide button{font-size:13px}
+@media(prefers-reduced-motion:reduce){
+ .scope-bar,#panel.observatory>header{transition:none}
 }

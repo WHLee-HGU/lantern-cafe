@@ -128,7 +128,7 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
 const project=(p,lift=0)=>[50+100*p.x/18.75,50+100*(.8*p.z-.6*lift)/12];
 async function studyGlade(){
  const [T,{buildGlade},{lanterns}]=await Promise.all([
-  import('../vendor/three.module.min.js'),import('./glade.js?v=14'),import('./lanterns.js')
+  import('../vendor/three.module.min.js'),import('./glade.js?v=15'),import('./lanterns.js')
  ]);
  const canvas=node('canvas','study-glade');canvas.setAttribute('aria-hidden','true');
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});

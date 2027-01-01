@@ -1,31 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../docs/vendor/three.module.min.js';
-import {catalogue,wrap,aligned,nightLog} from '../docs/academy/celestial.js';
+import {catalogue,wrap} from '../docs/academy/celestial.js';
 import {skyLight} from '../docs/academy/land-sky.js';
 
-test('the circular chart is consistent across the seam and all five objects have bilingual clues',()=>{
+test('the panoramic sky wraps seamlessly and the eight views have distinct bilingual names',()=>{
  assert.equal(wrap(359),-1);
- assert.equal(new Set(catalogue.map(p=>p.id)).size,5);
- assert.equal(aligned(0,60),null);
- for(const p of catalogue){
-  assert.equal(aligned(p.az+720,p.alt),p);
-  assert.equal(aligned(p.az-360,p.alt-2),p);
-  assert.equal(aligned(p.az+8,p.alt),null);
-  for(const pair of [p.name,p.note,p.hint]){
-   assert.match(pair[0],/[a-z]/i);assert.match(pair[1],/[가-힣]/);
-  }
+ assert.equal(wrap(-359),1);
+ assert.equal(new Set(catalogue.map(p=>p.id)).size,8);
+ for(const {az,alt,r,name} of catalogue){
+  assert.equal(wrap(az+720),az);
+  assert.ok(alt>r&&alt+r<90);
+  assert.match(name[0],/[a-z]/i);assert.match(name[1],/[가-힣]/);
  }
-});
-test('discovery records are idempotent, scoped by player, and still work when storage is disabled',()=>{
- const id=catalogue[0].id,bad={getItem(){throw Error()},setItem(){throw Error()}};
- const a=nightLog('local-a',bad);
- assert.equal(a.record(id),true);assert.equal(a.record(id),false);
- assert.equal(a.record('unknown'),false);
- assert.equal(nightLog('local-a',bad).found.size,1);
- assert.equal(nightLog('local-b',bad).found.size,0);
- const stored={getItem:()=>JSON.stringify([id,'invalid',id])};
- assert.deepEqual([...nightLog('local-c',stored).found],[id]);
 });
 function mockPage(t){
  const old=globalThis.document;const width=globalThis.innerWidth;
@@ -75,26 +62,45 @@ test('three sky modes restore their colours and lights, using the same skydome a
  assert.equal(scene.getObjectByName('Firefly stars').visible,false);
  light.set(2);assert.equal(sky.atlas.value,chart);assert.equal(scene.children.length,size);
 });
-test('keyboard discovery works for all five targets, saves stamps and allows an immediate return to day',async t=>{
+test('the observatory allows free viewing, keyboard navigation and drift without a discovery task',async t=>{
  const {body,panel,tools}=mockPage(t);
- const {observatory}=await import('../docs/academy/observatory.js');
+ const {observatory,nextScenery}=await import('../docs/academy/observatory.js');
  const changes=[];
- observatory({mode:0,change:v=>changes.push(v),user:'mock',observe:true});
+ const settings={mode:0,change:v=>changes.push(v),user:'mock',observe:true};
+ observatory(settings);
  assert.deepEqual(changes,[2]);
- const canvas=body.find('scope-view').children[0];
+ const canvas=body.find('scope-sky');
  const key=key=>canvas.onkeydown({key,preventDefault(){},stopPropagation(){}});
- for(let i=0;i<5;i++){
-  body.find('scope-hint').onclick();
-  assert.equal(body.find('scope-record').disabled,true);
-  key('ArrowLeft');key('ArrowLeft');key('ArrowLeft');
-  assert.equal(body.find('scope-record').disabled,false);
-  key('Enter');
-  assert.equal(body.find('scope-record').hidden,true);
+ const drift=body.find('scope-drift'),scope=body.find('scope');
+ const [,less,more]=body.find('scope-bar').children;
+ for(const cls of ['scope-cross','scope-guide','scope-record','scope-count','scope-hint','scope-stamps']){
+  assert.equal(body.find(cls),undefined);
  }
- assert.match(body.find('scope-count').textContent,/All five/);
- for(const b of body.find('scope-stamps').children)assert.equal(b.dataset.known,true);
+ assert.equal(drift['aria-pressed'],'true');
+ key('ArrowLeft');
+ assert.equal(drift['aria-pressed'],'false');
+ key(' ');
+ assert.equal(drift['aria-pressed'],'true');
+ assert.equal(less.disabled,true);
+ key('+');assert.equal(less.disabled,false);
+ key('-');assert.equal(less.disabled,true);
+ for(let i=0;i<8;i++)more.onclick();
+ assert.equal(more.disabled,true);
+ key('h');assert.equal(scope.dataset.quiet,'true');
+ key('Escape');assert.equal(scope.dataset.quiet,'false');
+ let view=catalogue[0];
+ for(let i=1;i<=catalogue.length;i++){
+  view=nextScenery(view.az);
+  assert.equal(view.id,catalogue[i%catalogue.length].id);
+ }
+ body.find('scope-next').onclick();
+ key('Enter');
  tools.children[0].onclick();
  assert.equal(panel.dataset.page,'sky-clock');
  body.find('clock-swatches').children[0].onclick();
  assert.deepEqual(changes,[2,0]);assert.equal(panel.open,false);
+ observatory({...settings,mode:2,target:'kite'});
+ assert.equal(body.find('scope-drift')['aria-pressed'],'false');
+ assert.equal(body.find('scope-step').disabled,false);
+ assert.deepEqual(changes,[2,0]);
 });

@@ -141,8 +141,13 @@ test('chat echoes, sketches, drinks and a dated study note stay in one isolated 
  assert.deepEqual(chat,{type:'chat',id:w.id,nick:w.players[0].nick,text:'a ＜ b'});
  const sketch=[[0,0],[25,26],[-1,-1],[10,20]];
  const [{notes}]=await request({type:'note',text:'',sketch});
- assert.deepEqual(notes[0].sketch,sketch);
- assert.deepEqual(await request({type:'remove',id:notes[0].id}),[{type:'notes',notes:[]}]);
+ assert.equal(w.notes.length,4);
+ const mine=notes.at(-1);
+ assert.deepEqual(mine.sketch,sketch);
+ assert.equal(mine.slot,2);
+ assert.deepEqual(await request({type:'moveNote',id:mine.id,slot:0}),failure('slotTaken'));
+ assert.equal((await request({type:'moveNote',id:mine.id,slot:7}))[0].notes.at(-1).slot,7);
+ assert.deepEqual(await request({type:'remove',id:mine.id}),[{type:'notes',notes:w.notes}]);
  assert.deepEqual(await request({type:'note',text:'',sketch:[[301,2]]}),failure('invalid'));
  const [cup,{private:balance}]=await request({type:'buy',drink:'milky'});
  assert.equal(cup.player.drink,'milky');
@@ -200,4 +205,42 @@ test('the isolated class preview supports private conversations, sample question
  const [cleared]=await a.request({type:'removeQuestion',question:mine.questions.at(-1).id});
  assert.deepEqual(cleared.questions,shared.questions);
  a.preview.dispose();b.preview.dispose();
+});
+
+test('walkable clues lead to 23 distinct companions with one completion award in the isolated student preview',async()=>{
+ const {habitats,canFind}=await import('../docs/academy/companion-rules.js');
+ const {units}=await import('../docs/academy/lessons.js');
+ const {threshold}=await import('../docs/academy/districts.js');
+ const {benches,noticeBoard}=await import('../docs/academy/valley.js');
+ const {request,welcome}=await open();
+ assert.equal(habitats.length,units.length);
+ assert.equal(habitats.length,23);
+ assert.deepEqual(welcome.private.collection,[]);
+ assert.deepEqual(await request({type:'companion',unit:1}),failure('locked'));
+ assert.deepEqual(await request({type:'collect',unit:-1}),failure('invalid'));
+ let xp=welcome.private.xp;
+ for(const {x,z,unit,startX,approach} of habitats){
+  const kind=['read','mission','quest'][unit%3];
+  assert.equal(canFind(unit,{},welcome.open),unit===0);
+  assert.ok(walkable(x,z));
+  for(let step=0;step<=45;step++){
+   const tz=z+approach*step/45;
+   assert.ok(walkable(startX,tz),'walkable unit '+unit);
+   assert.equal(threshold(startX,tz,id=>units[unit].site===id),null);
+   assert.ok(![...benches,noticeBoard].some(b=>Math.abs(b.x-startX)<1.54&&Math.abs(b.z-tz)<.55));
+  }
+  if(unit){
+   const review=(await request({type:'journal',unit,kind,score:100})).at(-1).private;
+   xp=review.xp;
+  }
+  await request({type:'move',x:startX,z:z+.7,dir:1});
+  const result=(await request({type:'collect',unit})).at(-1).private;
+  assert.equal(result.xp,xp+(unit===22?200:0));
+  assert.equal(result.collection.length,unit+1);
+  assert.equal(result.albumComplete,unit===22);
+  assert.deepEqual((await request({type:'collect',unit})).at(-1).private,result);
+ }
+ assert.equal((await request({type:'companion',unit:0})).at(-1).private.companion,0);
+ assert.equal((await request({type:'companion',unit:null})).at(-1).private.companion,null);
+ assert.deepEqual((await open()).welcome.private.collection,[]);
 });

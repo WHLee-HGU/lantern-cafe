@@ -1,10 +1,10 @@
 import * as T from '../vendor/three.module.min.js';
 import {seed,trees,poles} from './land-map.js';
 import {lawn,windflowers} from './land-meadow.js?v=14';
-import {skyLight} from './land-sky.js?v=14';
+import {skyLight} from './land-sky.js?v=15';
 import {brush} from './land-brush.js';
 import {architecture} from './land-homes.js?v=14';
-import {drawValley} from './valley-art.js';
+import {drawValley} from './valley-art.js?v=15';
 import {landmarks} from './land-mill.js';
 
 export {sites,seats,walkable,cameraRoom} from './land-map.js';

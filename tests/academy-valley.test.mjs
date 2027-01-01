@@ -56,7 +56,7 @@ test('walk up to complete the seven-part kite and keep discoveries local to each
   p.x=k.x;p.z=k.z;journal.inspect(k);journal.inspect(k);assert.ok(journal.has(k));
  }
  journal.list();
- ids.body.children.find(b=>b.textContent==='Find the Lost Kite').onclick();
+ ids.body.children.find(b=>b.textContent==='View the Lost Kite').onclick();
  assert.deepEqual(sky,[true,'kite']);
  p.id='peer';journal.load();assert.ok(!keepsakes.some(journal.has));
  p.id='Scout';journal.load();assert.ok(keepsakes.every(journal.has));

@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import { addCompanion, walkWith } from "../docs/academy/companion-rules.js";
+import { placeNote, changeNote } from "../docs/academy/wall-state.js";
 import { restSeats, resting } from "../docs/academy/valley.js";
 import { seats } from "../docs/academy/land-map.js";
 import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
@@ -67,7 +69,7 @@ function publicFields(member) {
   const entries = Object.values(journal);
   const progress = role === "student" ? entries.filter(j => j.mission).length : null;
   const quests = role === "student" ? entries.filter(j => j.quest).length : null;
-  return { id, nick, role, section, avatar, xp, drink, progress, quests };
+  return { id, nick, role, section, avatar, xp, drink, progress, quests, companion: member.companion ?? null };
 }
 // Only affirmative milestones leave a student's journal. Keep the wire format
 // independent of profile, identity, credentials, scores and free-form answers.
@@ -91,10 +93,11 @@ function normalize(member) {
   member.notes ??= {};
   member.theme ??= "sage";
   member.studyMinutes ??= 0;
+  member.collection ??= [];
   return member;
 }
-function privateFields({ journal, xp, coins, drink, theme, notes, studyMinutes }) {
-  return { journal, xp, coins, drink, theme, notes, studyMinutes };
+function privateFields({ journal, xp, coins, drink, theme, notes, studyMinutes, collection = [], albumComplete = false, companion = null }) {
+  return { journal, xp, coins, drink, theme, notes, studyMinutes, collection, albumComplete, companion };
 }
 function send(ws, data) {
   if (ws.readyState !== 1) return;
@@ -621,11 +624,9 @@ export class AcademyRoom extends DurableObject {
   social(ws, s, data) {
     const { id, nick, role, mode } = s.player;
     this.expireNotes();
-    if (data.type === "remove") {
-      const note = this.notes.find(n => n.id === data.id);
-      if (!note) return fail(ws, "invalid");
-      if (role === "student" && note.author !== id) return fail(ws, "forbidden");
-      this.notes = this.notes.filter(n => n !== note);
+    if (data.type === "remove" || data.type === "moveNote") {
+      const reason = changeNote(this.notes, s.player, data);
+      if (reason) return fail(ws, reason);
       return this.saveNotes();
     }
     const text = this.guard.cleanText(data.text);
@@ -638,8 +639,8 @@ export class AcademyRoom extends DurableObject {
     if (data.type !== "note") return this.#conversation(ws, s, data, text);
     const sketch = this.guard.cleanSketch(data.sketch);
     if (!sketch || (!text && (!sketch.length || (data.text !== "" && data.text !== undefined)))) return fail(ws, "invalid");
-    this.notes.push({ id: crypto.randomUUID(), author: id, nick, text, sketch, at: Date.now() });
-    this.notes = this.notes.slice(-30);
+    const reason = placeNote(this.notes, s.player, data, { id: crypto.randomUUID(), text, sketch });
+    if (reason) return fail(ws, reason);
     this.saveNotes();
   }
 
@@ -691,13 +692,19 @@ export class AcademyRoom extends DurableObject {
       ws.serializeAttachment(s);
       return this.#leaderboard(ws);
     }
+    if (type === "collect" || type === "companion") {
+      const member = this.member(p.id);
+      const reason = type === "collect" ? addCompanion(member, p, data.unit, this.open) : walkWith(member, data.unit);
+      if (reason) return fail(ws, reason);
+      return this.save(ws, s, member);
+    }
     if (type === "profile") return this.profile(ws, s, data);
     if (type === "present" || type === "release") return this.teach(ws, s, data);
     if (type === "journal") return this.journal(ws, s, data);
     if (type === "buy") return this.buy(ws, s, data);
     if (type === "gift") return this.gift(ws, s, data);
     if (type === "home") return this.home(ws, s, data);
-    if (["chat","direct","ask","answer","publishAnswer","removeQuestion","note","remove"].includes(type)) {
+    if (["chat","direct","ask","answer","publishAnswer","removeQuestion","note","moveNote","remove"].includes(type)) {
       if (!take(s, "social", 1, 5)) return fail(ws, "slow");
       ws.serializeAttachment(s);
       return this.social(ws, s, data);

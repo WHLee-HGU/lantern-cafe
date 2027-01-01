@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import {seed} from './land-map.js';
-import {skyChart} from './celestial.js';
+import {skyChart} from './celestial.js?v=15';
 
 let chart;
 function nightTexture(mobile){
@@ -53,7 +53,7 @@ function constellations(scene,clock,mobile){
 export function skyLight(scene,clock,evening,mobile){
  const night={value:false},atlas={value:null},sparkle=constellations(scene,clock,mobile);
  const sky=new T.Mesh(new T.SphereGeometry(1,40,24),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{evening,atlas,night},
+  side:T.BackSide,depthWrite:false,uniforms:{evening,atlas,night,clock},
   vertexShader:`
     varying vec3 ray;
     void main(){
@@ -66,6 +66,7 @@ export function skyLight(scene,clock,evening,mobile){
     uniform float evening;
     uniform sampler2D atlas;
     uniform bool night;
+    uniform float clock;
     void main(){
       vec3 d=normalize(ray);
       float f=smoothstep(-.09,.8,pow(max(.0,d.y),.72));
@@ -80,6 +81,9 @@ export function skyLight(scene,clock,evening,mobile){
        float u=.5+atan(d.x,-d.z)/6.2831853;
        float v=max(0.,asin(clamp(d.y,-1.,1.))/1.57079633);
        c=texture2D(atlas,vec2(u,v)).rgb;
+       float veil=v-.25-.055*sin(u*25.1327+clock*.075)-.019*sin(u*69.115+clock*.18);
+       float curtain=exp(-340.*veil*veil)*(.5+.5*sin(u*43.982-clock*.14));
+       c+=curtain*vec3(.011,.058,.053);
       }
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>

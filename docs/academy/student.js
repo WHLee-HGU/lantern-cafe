@@ -1,3 +1,5 @@
+import {addCompanion,walkWith} from './companion-rules.js';
+import {placeNote,changeNote} from './wall-state.js';
 import {completion} from './study-steps.js';
 import {restSeats,resting} from './valley.js';
 import {seats} from './land-map.js';
@@ -60,7 +62,7 @@ function classmates(){
 // One isolated preview per entry. No account, storage, or remote transport.
 // Copy the snapshot before queueing it: the renderer moves its own avatar
 // optimistically and the editor records pending drafts after send() returns.
-export function createStudentPreview(receive){
+export function createStudentPreview(receive,{sampleAlbum=false}={}){
  const self=student('demo-self','Scout','cat','chat',0,0);
  const peers=classmates();
  // Synthetic records make section filters, tied ranks and offline progress
@@ -72,9 +74,20 @@ export function createStudentPreview(receive){
   p.progress=p.quests=count-1;
   return {id:p.id,nick:p.nick,section:p.section,xp:p.xp,units};
  });
- const personal={journal:{},xp:levels[19],coins:300,drink:null,theme:'sage',notes:{},studyMinutes:0};
+ const personal={journal:{},collection:[],albumComplete:false,companion:null,xp:levels[19],coins:300,drink:null,theme:'sage',notes:{},studyMinutes:0};
  self.xp=personal.xp;
+ if(sampleAlbum){
+  // Explicit demo link only. Other previews start with an empty journal.
+  for(const unit of [1,2,3,4,5,6,11])personal.journal[unit]={...entry(),read:true};
+  personal.collection=[0,1,2,4];personal.companion=self.companion=4;
+ }
  let online=false,disposed=false,notes=[],nextNote=0,studySince=null,studyTimer;
+ for(const [i,slot,color,text] of [
+  [0,0,0,'Meet me under the bell tower after class!'],
+  [1,1,1,'What if the maze has two shortest paths?'],
+  [2,3,2,'I found a tiny story near Lantern Café. Look for the glow.'],
+  [3,4,3,'Study break tonight? Let’s watch the sky.']
+ ])placeNote(notes,peers[i],{color,slot},{id:'sample-'+i,text,sketch:[]});
  function emit(message){
   const snapshot=JSON.stringify(message);
   queueMicrotask(()=>{if(!disposed)receive(JSON.parse(snapshot))});
@@ -161,16 +174,13 @@ export function createStudentPreview(receive){
  }
  function board(data){
   notes=notes.filter(n=>n.at+7*86400000>Date.now());
-  if(data.type==='remove'){
-   const note=notes.find(n=>n.id===data.id);
-   if(!note)return error();
-   if(note.author!==self.id)return error('forbidden');
-   notes=notes.filter(n=>n!==note);
+  if(data.type==='remove'||data.type==='moveNote'){
+   const reason=changeNote(notes,self,data);if(reason)return error(reason);
   }else{
    const text=messageText(data.text),sketch=drawing(data.sketch);
    if(!sketch||(!text&&(!sketch.length||(data.text!==undefined&&data.text!==''))))return error();
-   notes.push({id:'demo-note-'+(++nextNote),author:self.id,nick:self.nick,text,sketch,at:Date.now()});
-   notes=notes.slice(-30);
+   const reason=placeNote(notes,self,data,{id:'demo-note-'+(++nextNote),text,sketch});
+   if(reason)return error(reason);
   }
   emit({type:'notes',notes});
  }
@@ -230,6 +240,12 @@ export function createStudentPreview(receive){
     const units=Object.entries(personal.journal).map(([i,r])=>[Number(i),completion(r)]).filter(([,flags])=>flags);
     return emit({type:'leaderboard',members:[{id,nick,section,xp,units},...roster]});
    }
+   case 'collect':case 'companion':{
+    const reason=type==='collect'?addCompanion(personal,self,data.unit,open):walkWith(personal,data.unit);
+    if(reason)return error(reason);
+    self.companion=personal.companion;
+    return save(type==='companion');
+   }
    case 'profile':return profile(data);
    case 'journal':return journal(data);
    case 'home':return home(data);
@@ -282,7 +298,7 @@ export function createStudentPreview(receive){
     return emit({type:'chat',id:self.id,nick:self.nick,text});
    }
    case 'direct':case 'ask':case 'answer':case 'publishAnswer':case 'removeQuestion':return conversation(data);
-   case 'note':case 'remove':return board(data);
+   case 'note':case 'moveNote':case 'remove':return board(data);
    case 'present':case 'release':case 'gift':return error('forbidden');
    default:return error();
   }

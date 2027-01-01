@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {paper} from '../paper.js';
 import {seed} from './land-map.js';
-import {skyLight} from './land-sky.js?v=14';
+import {skyLight} from './land-sky.js?v=15';
 import {brush} from './land-brush.js';
 
 const {PI,cos,sin}=Math,TAU=2*PI;

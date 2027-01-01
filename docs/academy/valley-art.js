@@ -42,13 +42,7 @@ export function drawValley({tile,rod,disc,part,dot,loop,puff,halo}){
   tile(0xc08556,x,1.36,z+.083,1.93,1.16,.044);
   tile(gilt,x,2.337,z,2.76,.066,.095);
   tile(wood,x,.702,z,2.39,.086,.33);
-  const colors=[paper,0xefa391,0xafd9ba,0xf7d17a,0xced7f1];
-  for(let i=0;i<8;i++){
-   const a=x-.679+i%4*.46,b=1.62-.5*(i>>2)+.033*Math.sin(i*5);
-   tile(colors[i%5],a,b,z+.123,.356,.37,.015,0,0,.164*Math.cos(i*11));
-   dot(0x954c3c,a,b+.13,z+.146,.025);
-   for(let j=0;j<3;j++)tile(0x956449,a-.016,b+.03-j*.06,z+.141,.213-(j===2?.07:0),.011,.009);
-  }
+
  }
  for(const {id,x,z} of keepsakes){
   const c=0xc7724c;
