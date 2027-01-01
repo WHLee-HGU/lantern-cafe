@@ -129,7 +129,7 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
  // Measure as a batch so adjusting one label does not reflow the others.
  function arrangeTags(){
   if(!pending.length)return;
-  const w=canvas.clientWidth,bar=dock?.getBoundingClientRect(),used=[];
+  const w=canvas.clientWidth,bar=dock?.getBoundingClientRect(),used=bar?[bar]:[];
   for(const item of pending){
    item.half=(item.tag.offsetWidth||90)/2;
    item.height=item.tag.offsetHeight||48;
@@ -137,10 +137,17 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
   pending.sort((a,b)=>a.priority-b.priority);
   for(const {tag,x,y,priority,bottom,half,height} of pending){
    const self=priority===-1;
-   let edge=w-5;
-   if(bar&&y>bar.top&&y-height<bar.bottom)edge=bar.left-5;
-   const u=clamp(x,half+5,Math.max(half+5,edge-half)),left=u-half,right=u+half;
    let v=Math.max(y,height+5);
+   if(bar&&bar.width>bar.height&&Math.abs(y-height-bar.bottom)<10)v=bar.bottom+height+5;
+   const edge=bar&&v>bar.top&&v-height<bar.bottom?bar.left-5:w-5;
+   let u=clamp(x,half+5,Math.max(half+5,edge-half));
+   // A short sideways nudge keeps adjacent badges close to their own heads.
+   if(!self)for(const box of used){
+    if(v<=box.top-5||v-height>=box.bottom+5||u-half>=box.right+4||u+half<=box.left-4)continue;
+    const side=x<w/2?box.left-half-5:box.right+half+5;
+    if(side-half>=4&&side+half<=edge&&Math.abs(x-side)<=42)u=side;
+   }
+   const left=u-half,right=u+half;
    for(const box of used){
     if(left<box.right+4&&right>box.left-4&&v>box.top-5&&v-height<box.bottom+5)v=box.top-5;
    }

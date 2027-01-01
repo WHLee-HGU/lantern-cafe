@@ -31,8 +31,11 @@ class Element{
  }
 }
 test('real campus, room and field-quest scene transitions with pointer input and responsive cameras',async t=>{
- const ids=Object.fromEntries('panel body tools alert gloss close field tags hud pin quest'.split(' ').map(key=>[key,new Element(key)]));
- const {field,tags,quest}=ids;
+ const ids=Object.fromEntries('panel body tools alert gloss close field tags hud pin quest dock'.split(' ').map(key=>[key,new Element(key)]));
+ const {field,tags,quest,dock}=ids;
+ dock.getBoundingClientRect=()=>field.clientHeight===360?
+  {left:416,top:61,right:730,bottom:106,width:314,height:45}:
+  {left:field.clientWidth-90,top:185,right:field.clientWidth-14,bottom:555,width:76,height:370};
  const doc=new Element('document');doc.getElementById=id=>ids[id];doc.createElement=k=>new Element(k);
  const events={},sent=[];
  let frame,scene,cam,time=0;
@@ -99,7 +102,14 @@ test('real campus, room and field-quest scene transitions with pointer input and
  assert.equal(obstructingTag.style.visibility,'hidden','a background badge cannot cover the airborne student');
  behind.x=-4;draw(20);
  assert.equal(obstructingTag.style.visibility,'','badge reappears once the two characters separate');
- state.people.delete(behind.id);me.hovering=false;draw(20);
+ me.hovering=false;friend.x=-1.86;friend.z=-3.8;resize(740,360,165);
+ behind.x=1.43;behind.z=-4.6;draw(20);
+ const badge=visible('visitor').find(a=>a.dataset.self==='yes');
+ badge.offsetWidth=66;obstructingTag.offsetWidth=90;draw();
+ assert.equal(obstructingTag.style.visibility,'','landscape keeps the neighboring question badge visible');
+ const [,bx,by]=obstructingTag.style.transform.match(/translate\((\d+)px,(\d+)px\)/).map(Number);
+ assert.ok(bx>=370+33+45+4&&by-48>106,'badge clears the player and the horizontal menu');
+ state.people.delete(behind.id);friend.x=1;friend.z=-.5;resize(1366,768,195);draw(20);
  events.keydown({code:'ArrowUp',preventDefault(){}});draw(4);events.keyup({code:'ArrowUp'});
  assert.ok(me.z<-.5);assert.ok(sent.some(m=>m.type==='move'));
  hall.sunset(true);
