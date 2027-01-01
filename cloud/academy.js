@@ -372,8 +372,14 @@ export class AcademyRoom extends DurableObject {
       if (!Array.isArray(input) || !Number.isInteger(labStep)) return fail(ws, "invalid");
       const fields = input.slice(0,8);
       if (!fields.every(value => typeof value === "string")) return fail(ws, "invalid");
+      const { topic, reveal } = data.lab;
+      if (topic !== undefined && (!Number.isInteger(topic) || topic < -1 || topic > 127)) return fail(ws, "invalid");
+      if (reveal !== undefined && typeof reveal !== "boolean") return fail(ws, "invalid");
       next.lab = { input: fields.map(value => [...value].slice(0,200).join("")),
         step: Math.max(0,Math.min(9999,labStep)) };
+      // Replicate the selected explanation, never presentation markup.
+      if (topic !== undefined) next.lab.topic = topic;
+      if (reveal !== undefined) next.lab.reveal = reveal;
     }
     this.live = next;
     this.write("live", this.live);

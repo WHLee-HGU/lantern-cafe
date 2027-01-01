@@ -1,11 +1,11 @@
 import {sites,seats as terrace,paths,walkable} from './land-map.js';
 import {rooms,indoorSeats,roomAt,indoorWalk} from './inn-map.js';
-import {fieldTrips} from './quest.js';
-import {units} from './lessons.js?v=3';
+import {fieldTrips} from './quest.js?v=7';
+import {units} from './lessons.js?v=7';
 import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=3';
 import {available} from './districts.js';
-import {classrooms} from './classroom.js?v=4';
+import {classrooms} from './classroom.js?v=7';
 import {studio} from './studio.js?v=4';
 import {commons} from './commons.js?v=4';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
@@ -161,7 +161,9 @@ function receive(m){
    if(!me().seat&&me().x===0&&me().z===0&&state.people.size>1){
     const spawn=arrival(me());if(spawn!==me())relocate(spawn);
    }
-   if(!preview)toast(me().role==='professor'?'Open Lessons to present or release a unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
+   const lab=new URLSearchParams(globalThis.location?.search||'').get('lab');
+   if(preview&&/^\d{1,2}$/.test(lab)&&units[+lab])study.openLab(+lab);
+   if(!preview)toast(me().role==='professor'?'Open a lab in Lessons to teach live or release the unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
   }else{
    if(last?.seat&&!me().seat&&!busy(chairOf(last)))send({type:'sit',seat:last.seat});
    else if(!me().seat&&last&&!last.seat)relocate(last);
@@ -386,7 +388,7 @@ function help(){
   ['Step inside','Use Enter near a café, the library or the academy. Select My Study on the map to decorate your room and write a private diary.','실내 입장','Enter로 실내에 들어가세요. 지도에서 내 서재를 선택하면 방을 꾸미고 일기를 쓸 수 있습니다.'],
   ['3D quests','Enter a golden portal with E or select 3D quest in Lessons. Walk to a glowing tile and press E, or tap its label. Light the whole route to earn a journal stamp.','3D 미션','강의 목록에서 입장하세요. 발판에 다가가 E를 누르거나 이름을 터치해 경로를 완성하세요.'],
   ['Move','Use WASD, arrows, the joystick or tap the ground. Drag to look around. Pinch or scroll to zoom.','이동','방향키, WASD, 조이스틱 또는 바닥 터치로 이동하고 화면을 끌어 시점을 바꿉니다.'],
-  ['Class','Open Lessons to present with the arrow keys. Students can follow Live or study later, once the unit is released.','수업','Lessons에서 시연하고 화살표로 진행합니다. 학생은 Live를 누르거나 단원 공개 후 복습할 수 있습니다.'],
+  ['Class','Choose Open lab to work privately. Teach live shares your lab with students who join Live. Release unit lets both sections practice on their own.','수업','Open lab은 개인 실습입니다. Teach live를 시작하면 Live에 참여한 학생이 같은 화면을 봅니다. Release unit으로 두 분반의 자율 실습과 미션을 엽니다.'],
   ['Practice','Travel to a topic to start your first mission. Review from a study seat. Save your confidence and private notes in Journal.','연습','첫 미션은 해당 장소에서 시작합니다. 자리에서 복습하고 수첩에 이해도와 메모를 남기세요.'],
   ['Actions','Use the lower right buttons to wave, jump, dance or hover. Choose Land to come down, or Undo to stop all actions.','동작','오른쪽 아래에서 동작을 선택하세요. Land로 내려오거나 Undo로 모든 동작을 멈출 수 있습니다.'],
   ['Community','Choose Status to switch between Focus, Question and Open to chat. Class chat reaches both sections. Focus adds headphones and mutes chat.','소통','Status 버튼으로 상태를 변경하세요. 채팅은 두 분반에 공개됩니다. 방해 금지 모드에서는 헤드셋이 표시되며 채팅이 차단됩니다.'],
@@ -428,6 +430,6 @@ function fallback(){
  flat=true;$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=6').then(({start})=>{
+import('./walk.js?v=7').then(({start})=>{
  world=start({state,me,send,seat,openPortal,visit:id=>here()?.id===id&&rooms.some(r=>r.id===id)?enter(id):travel(id),exitRoom,desk,lessons:()=>study.courses(),near,evening,unlocked,blocked:()=>panel.open||!online,onLost:fallback});
 }).catch(error=>{console.warn('Campus rendering unavailable',error.name);fallback()});

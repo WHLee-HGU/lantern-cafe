@@ -296,6 +296,22 @@ test("historic counts backfill once, resume keeps the visit, sign-in adds one, s
   assert.equal((await f.send(a,{type:"profile",avatar:"staff"})).reason,"profile");
 });
 
+test("instructor shares guided questions, reveal and concept state across sections without a release",async()=>{
+ const f=setup(),prof=await f.enrolled('professor'),a=await f.enrolled('A'),b=await f.enrolled('B');
+ const lab={input:['3 1 2','>'],step:2,topic:-1,reveal:true};
+ const show={type:'present',unit:1,step:0,lab};
+ assert.equal((await f.send(a,show)).reason,'forbidden');
+ await f.send(prof,show);
+ for(const user of [a,b])assert.deepEqual(user.last.live.lab,lab);
+ for(const invalid of [{topic:-2},{topic:130},{topic:'1'},{reveal:'true'}]){
+  assert.equal((await f.send(prof,{...show,lab:{...lab,...invalid}})).reason,'invalid');
+ }
+ await f.send(prof,{...show,lab:{...lab,topic:2,reveal:false}});
+ f.wake();
+ assert.equal(f.room.live.lab.topic,2);
+ assert.equal(f.room.live.lab.reveal,false);
+ assert.equal((await f.send(a,{type:'journal',unit:1,kind:'read'})).reason,'closed');
+});
 test("lecture assets require the exact live slide, an open unit or teaching role, and a current token", async () => {
   const f=setup(), p=await f.enrolled("professor"), ta=await f.enrolled("ta2"), a=await f.enrolled();
   const access=(ws,unit=15,n=4)=>f.room.verifyAccess(ws.token,unit,n);

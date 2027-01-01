@@ -1,4 +1,4 @@
-import {units} from './lessons.js?v=3';
+import {units} from './lessons.js?v=7';
 import {trial} from './trials.js';
 import {$,btn,node,close,toast,panel} from './ui.js';
 

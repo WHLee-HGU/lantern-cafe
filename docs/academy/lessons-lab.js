@@ -3,6 +3,7 @@ import {optimization} from './lessons-optimization.js';
 import {graphs} from './lessons-graphs.js';
 import {ordering} from './lessons-ordering.js';
 import {simulate,code} from './lessons-tools.js';
+import {teachingPane} from './lab-guide.js';
 
 export const labs=[...foundations,...optimization,...graphs,...ordering];
 // Keep the most recent trace only. Students following a live presentation
@@ -40,19 +41,26 @@ const animate=area=>{
  };
 };
 
-export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},onBack=()=>{}}){
+export function renderLab(container,{unit,lab=null,lesson=null,following=false,onLab=()=>{},source}){
  const def=labs[unit];if(!def)throw new RangeError('Unknown lesson');
  const root=node('div','alc alc-lab'),wrap=node('div','alc-wrap');
  const title=node('div','alc-head'),intro=node('div','lab-headline');
- intro.append(node('span','alc-kicker',following?'Live demonstration':'Interactive lab',following?'실시간 시연':'알고리즘 실험실'),node('h2','',def.title,def.ko));
+ intro.append(node('span','alc-kicker',(following?'Live':'Interactive lab')+'  ·  '+def.title,(following?'교수자 시연':'실습')+' · '+def.ko),node('h2','',lesson?.title||def.title,lesson?.ko||def.ko));
  title.append(node('div','alc-stamp',String(unit).padStart(2,'0')),intro);
  const invalid=node('div','lab-error');invalid.setAttribute('role','alert');
  const inputs=node('form','lab-fields'),examples=node('div','lab-examples');
  const controls=node('div','lab-controls'),panel=node('div','lab-panels'),visual=node('div','lab-diagram');
  const meters=node('div','lab-values'),art=node('div','alc-art'),caption=node('div','lab-caption');
  const details=node('section','lab-aside'),program=node('div','lab-program'),note=node('div','lab-note');
- const challenge=node('div','lab-challenge');
- challenge.append(node('strong','','Investigate','생각해 보기'),node('span','',def.question,def.qko));
+ const teaching=teachingPane({node,control,unit,lesson,def,following,
+  jump:(sample,n)=>{run(sample,n);stage.scrollIntoView?.({block:'nearest'})},
+  share:()=>{pause();sendState(snapshot())},
+  source:source?()=>{pause();source(snapshot())}:null
+ });
+ title.append(node('p','guide-aim',...teaching.aim));
+ const pauseAt=node('input');pauseAt.type='checkbox';pauseAt.checked=true;
+ const pacing=node('label','guide-pace');
+ pacing.append(pauseAt,node('span','','Pause at questions','각 질문에서 재생을 멈춥니다.'));
  const count=node('output','lab-count'),track=node('input','lab-track');
  const stage=node('div','lab-state');
  track.type='range';track.min='0';track.step='1';track.setAttribute('aria-label','Trace step');track.dataset.ko='실행 단계';
@@ -61,7 +69,7 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
  const inputsList=[];
  const liveTime=()=>performance.now();
  const alive=()=>root.isConnected&&(!root.closest?.('dialog')||root.closest('dialog').open);
- // Live messages carry normalized inputs and a bounded integer, never DOM or code.
+ // Live messages carry inputs, position and teaching choices, never DOM or code.
  // Trailing delivery retains the final frame while a slider is being dragged.
  function sendState(snapshot){
   if(following)return;
@@ -82,7 +90,8 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
   play.setAttribute('aria-pressed','false');
   caption.setAttribute('aria-live','polite');
  }
- function paint(next,notify=true){
+ function snapshot(){return {input:[...trace.input],step,...teaching.state()}}
+ function paint(next,notify=true,saved=null){
   const end=trace.frames.length-1;
   step=Math.max(0,Math.min(end,next));
   const f=trace.frames[step];
@@ -100,8 +109,9 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
   track.value=String(step);track.setAttribute('aria-valuetext','Step '+(step+1)+' of '+(end+1));
   prev.disabled=reset.disabled=!step;
   nextButton.disabled=finish.disabled=step===end;
-  if(!playing||step===end)pause();
-  if(notify)sendState({input:[...trace.input],step});
+  const checkpoint=teaching.update(trace,step,saved);
+  if(!playing||step===end||(checkpoint&&pauseAt.checked&&next>0))pause();
+  if(notify)sendState(snapshot());
  }
  function go(target){pause();paint(target)}
  function advance(){
@@ -118,7 +128,7 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
   if(step===trace.frames.length-1)paint(0);
   timer=setTimeout(advance,delay);
  }
- function run(input,n=0,notify=true){
+ function run(input,n=0,notify=true,saved=null){
   try{trace=buildTrace(unit,input)}
   catch(error){
    pause();
@@ -131,7 +141,7 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
   program.innerHTML=code(trace.program);
   note.replaceChildren(node('strong','',trace.cost,'시간과 공간 복잡도'),node('p','',trace.en,trace.ko));
   track.max=String(trace.frames.length-1);
-  pause();paint(n,notify);return true;
+  pause();paint(n===-1?trace.frames.length-1:n,notify,saved);return true;
  }
  const reset=control('↤','처음으로',()=>go(0)),prev=control('←','한 단계 뒤로',()=>go(step-1));
  const play=control('Play','재생',toggle,'alc-main');
@@ -146,7 +156,6 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
  speed.value=String(delay);speed.onchange=()=>{delay=Number(speed.value)};
  track.oninput=()=>go(Number(track.value));
  if(!following){
-  title.append(control('← Notes','강의 노트로 돌아가기',()=>{pause();sendState(null);onBack()},'lab-back'));
   def.samples.forEach((sample,i)=>examples.append(control('Case '+(i+1),'예제 '+(i+1),()=>run(sample))));
  }
  inputs.append(examples);
@@ -169,9 +178,12 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
  }else controls.append(track,count);
  visual.append(stage,art,meters);
  stage.append(caption);
- details.append(node('div','alc-kicker','Pseudocode','의사 코드'),program,note);
- panel.append(visual,details);
- wrap.append(title,inputs,invalid,challenge,panel,controls);
+ const codeHead=node('div','guide-code');
+ codeHead.append(node('div','alc-kicker','Pseudocode','의사 코드'));
+ if(!following)codeHead.append(pacing);
+ details.append(codeHead,program,note);
+ panel.append(visual,teaching.pane,details);
+ wrap.append(title,inputs,invalid,panel,controls);
  root.append(wrap);container.replaceChildren(root);container.scrollTop=0;
  if(!following){
   root.tabIndex=-1;
@@ -192,9 +204,9 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
  function restore(value){
   if(Array.isArray(value?.input)&&Number.isInteger(value.step)){
    if(trace&&value.input.length===trace.input.length&&trace.input.every((v,i)=>v===value.input[i])){
-    invalid.textContent='';paint(value.step,false);return true;
+    invalid.textContent='';paint(value.step,false,value);return true;
    }
-   if(run(value.input,value.step,false))return true;
+   if(run(value.input,value.step,false,value))return true;
   }
   run(def.samples[0],0,false);
   bilingual(invalid,'This example is unavailable. Showing the first case.','예제를 불러올 수 없어 첫 번째 예시를 표시합니다.');
@@ -202,5 +214,5 @@ export function renderLab(container,{unit,lab=null,following=false,onLab=()=>{},
  }
  if(lab==null)run(def.samples[0],0,true);
  else restore(lab);
- if(following)return {follow:restore};
+ return following?{follow:restore}:{snapshot,pause};
 }

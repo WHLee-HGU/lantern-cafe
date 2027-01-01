@@ -1,5 +1,5 @@
-import {units,renderLesson,stepCount} from './lessons.js?v=3';
-import {labs} from './lessons-lab.js';
+import {units,renderLesson} from './lessons.js?v=7';
+import {labs} from './lessons-lab.js?v=7';
 import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';
@@ -61,32 +61,32 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
   if(mode==='mission'&&me().role==='student'&&!record(i).mission&&here()?.id!==site(i).id){
    travel(site(i).id);toast('At '+site(i).name+' · Start your mission here.','도착했습니다. 여기서 미션을 시작하세요.');return;
   }
-  show(i,0,mode);
+  show(i,mode);
  }
  function courses(only=null,restore=false){
   clearSlide();
   filter=only;
   const place=sites.find(s=>s.id===only);
   openPage('courses',place?.name||'Course atlas',place?.ko||'강의와 미션 목록');
-  if(state.preview)body.append(node('small','', 'Student preview · Explore lessons and labs. Original slides require class enrollment.','학생 체험 · 원본 강의 슬라이드는 로그인한 수강생만 열람할 수 있습니다.'));
+  if(state.preview)body.append(node('small','', 'Student preview · Practice here resets on reload.','학생 체험 · 새로고침하면 연습 기록이 초기화됩니다.'));
   if(only)tools.append(btn('All units','전체 단원',()=>courses()));
   if(state.live)tools.append(btn(prof()?'Resume live':'Follow live','시연 중인 강의 보기',follow,'solid'));
   if(prof()&&state.live)tools.append(btn('End live','실시간 시연 종료',end));
   const staff=me().role!=='student';
-  body.append(desc(prof()?'Present any lesson first. Release opens its review and mission for both sections, independently of your live demonstration.':staff?'Teaching assistant preview · You can explore every lesson and practice mission. Only the professor releases units.':'Learn at your own pace. Visit the marked place for your first mission. Revisit your notes and practice from any study seat.',
-   prof()?'먼저 시연하고, 수업 후 두 분반에 복습 자료와 미션을 공개할 수 있습니다. 시연과 공개는 별도로 동작합니다.':staff?'조교는 모든 단원을 미리 볼 수 있습니다. 단원 공개는 교수자만 가능합니다.':'첫 미션은 해당 장소에서 시작하세요. 복습과 재도전은 공부하는 자리에서도 할 수 있습니다.'));
+  body.append(desc(prof()?'Open a lab to prepare privately. Choose Teach live inside the lab to share it with students who join Live. Release unit opens independent practice and missions for both sections.':staff?'Teaching assistants can explore all labs and practice missions. Only the professor starts a live class or releases a unit.':'Open a lab and predict what happens next. Use Show why for an explanation or Concepts for proofs and worked examples. Visit the marked place for your first mission.',
+   prof()?'Open lab으로 혼자 준비하다가 Teach live를 누르면 Live를 선택한 학생과 실습을 공유합니다. Release unit을 누르면 두 분반에 복습과 미션이 열립니다.':staff?'조교는 모든 단원을 미리 볼 수 있습니다. 단원 공개는 교수자만 가능합니다.':'실습을 열고 다음 결과를 예상해 보세요. Show why로 해설을, Concepts로 증명과 예제 풀이를 확인하세요. 첫 미션은 해당 장소에서 시작합니다.'));
   const list=node('div');body.append(list);
   units.forEach((u,i)=>{
    if(only&&u.site!==only)return;
    const entry=record(i),available=can(i),open=state.open.includes(i);
    const line=row(unitNo(i)+'   '+u.title,site(i).name+'  ·  '+(!open?'Not released':entry.mission?'Mission complete':entry.read?'Reviewed':'Open'),u.ko,site(i).ko+' · '+(!open?'미공개':entry.mission?'미션 완료':entry.read?'복습 완료':'공개'));
    if(available){
+    line.append(btn('Open lab','개인 실습과 강의 해설 열기 · '+u.ko,()=>launch(i,'lecture'),'solid'));
     line.append(btn(entry.quest?'3D quest ✓':'3D quest','현장 3D 미션 · '+u.ko,()=>startQuest(i),'portalBtn'));
-    line.append(btn(prof()?'Preview':'Review','HTML 강의 보기',()=>launch(i,'lecture')));
-    if(prof())line.append(btn('Present','학생들이 함께 볼 수 있는 강의 시연 시작',()=>present(i,0),'solid'),command(i));
+    if(prof())line.append(command(i));
     else{
      const go=!staff&&!entry.mission&&here()?.id!==u.site;
-     line.append(btn(go?'Travel ↗':entry.mission?'Replay':'Mission',go?'미션 장소로 이동':entry.mission?'다시 풀기':'미션 시작',()=>launch(i,'mission'),'solid'));
+     line.append(btn(go?'Travel ↗':entry.mission?'Replay':'Mission',go?'미션 장소로 이동':entry.mission?'다시 풀기':'미션 시작',()=>launch(i,'mission')));
     }
     if(entry.mission||staff)line.append(btn('Make-up','변형 문제 도전',()=>launch(i,'makeup')));
    }else line.append(node('small','', 'Opens in class','수업 후 공개 예정'));
@@ -95,27 +95,21 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
   if(!list.childNodes.length)list.append(btn('Study here · All units','여기에서 복습하기',()=>courses(),'solid'));
   if(restore)body.scrollTop=lastCourseScroll;
  }
- function present(unit,step,detail={}){if(prof())send({type:'present',unit,step,...detail})}
- function end(){send({type:'present',unit:null})}
+ function present(unit,lab){
+  if(prof())send({type:'present',unit,step:0,lab});
+ }
+ function end(){
+  lesson?.viewer?.pause?.();
+  if(lesson?.broadcast)lesson.ending=true;
+  if(!send({type:'present',unit:null})&&lesson)lesson.ending=false;
+ }
  function follow(){
   if(!state.live)return;
-  const {unit,step}=state.live;
-  show(unit,step,'lecture',!prof(),prof(),state.live);
- }
- function turn(target){
-  if(!page('study')||lesson.follow)return;
-  const {i,broadcast,mode}=lesson;
-  if(mode!=='lecture')return;
-  const step=Math.max(0,Math.min(stepCount(i)-1,target));
-  if(step===lesson.step)return;
-  if(broadcast)return present(i,step);
-  show(i,step,mode,false,false);
+  show(state.live.unit,'lecture',!prof(),prof(),state.live);
  }
  function changePage(slide){
-  if(lesson.follow)return;
-  const {i,step,broadcast}=lesson;
-  if(broadcast)return present(i,step,{slide});
-  show(i,step,'lecture',false,false,{slide});
+  if(lesson.follow||lesson.broadcast)return;
+  show(lesson.i,'lecture',false,false,{slide,lab:lesson.lab});
  }
  function reference(reader,active){
   const {i,slide,follow}=active;
@@ -154,17 +148,25 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
  }
  function toolbar(){
   tools.replaceChildren();
-  const {i,step,mode,broadcast,follow:watching}=lesson;
+  const {i,mode,broadcast,follow:watching}=lesson;
   if(!watching&&!broadcast&&mode!=='lecture')tools.append(btn('Report','과제 작성과 다운로드',()=>worksheet(i)));
-  if(!state.preview&&!watching&&mode==='lecture'){
-   tools.append(lesson.slide?btn('Interactive','인터랙티브 강의로 돌아가기',()=>changePage(null)):btn('Slides','원본 강의 페이지 열기',()=>changePage(referencePages[i][0])));
-  }
-  if(watching){
+  if(!watching)tools.append(btn('Lessons','강의 목록으로 돌아가기',()=>courses(filter,true)));
+  if(lesson.slide&&!watching){
+   tools.append(btn('Back to lab','실습을 이어서 보기',()=>changePage(null),'solid'));
+  }else if(watching){
    tools.append(node('strong','caps','Live · Following','교수님의 시연을 따라갑니다'));
-   if(can(i))tools.append(btn('Read alone','실시간 시연에서 나와 개별 복습하기',()=>show(i,step,'lecture')));
+   if(can(i))tools.append(btn('Practice alone','시연을 나와 이 단계부터 직접 실험하기',()=>show(i,'lecture',false,false,{lab:lesson.lab})));
   }else if(prof()){
-   tools.append(broadcast?btn('End live','실시간 시연 종료',end,'solid'):btn('Present','이 단계부터 시연하기',()=>present(i,step,{slide:lesson.slide,lab:lesson.lab}),'solid'),command(i));
-   if(!broadcast)tools.append(btn(mode==='lecture'?'Mission':'Lesson','강의와 미션 미리보기 전환',()=>launch(i,mode==='lecture'?'mission':'lecture')));
+   if(broadcast)tools.append(btn('End live','학생과의 공유를 멈추고 혼자 계속 보기',end,'solid'));
+   else if(mode==='lecture'&&state.live){
+    tools.append(btn('Resume live','진행 중인 수업으로 돌아가기',follow,'solid'),btn('End live','현재 시연 끝내기',end));
+   }else if(mode==='lecture'){
+    tools.append(btn('Teach live','현재 실습부터 Live를 선택한 학생들과 함께 보기',()=>{
+     lesson.viewer?.pause?.();present(i,lesson.viewer?.snapshot?.()||lesson.lab);
+    },'solid'));
+   }
+   tools.append(command(i));
+   if(!broadcast)tools.append(btn(mode==='lecture'?'Mission':'Open lab','실습과 미션 전환',()=>launch(i,mode==='lecture'?'mission':'lecture')));
   }else if(mode==='lecture'){
    const done=record(i).read;
    const b=btn(done?'Reviewed ✓':'Finish review',done?'복습을 완료했습니다':'복습 완료로 기록',()=>send({type:'journal',kind:'read',unit:i}),'solid');
@@ -181,49 +183,49 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
    });wide.dataset.fullscreen='';wide.setAttribute('aria-label','Fullscreen');tools.append(wide);
   }
  }
- function show(i,step,mode,watching=false,broadcast=false,live={}){
+ function show(i,mode,watching=false,broadcast=false,live={}){
   if(!units[i]||(!can(i)&&!watching))return;
   if(page('courses'))lastCourseScroll=body.scrollTop;
-  const n=Math.min(Math.max(0,step),stepCount(i)-1);
   clearSlide();
-  const slide=referencePages[i].includes(live.slide)?live.slide:null;
-  lesson={i,step:n,mode,slide,lab:live.lab||null,follow:watching,broadcast:broadcast&&mode==='lecture'};
-  openPage('study',(broadcast?'● Live':watching?'Following':mode==='lecture'?'Lesson':mode==='mission'?'Mission':'Make-up')+' · '+unitNo(i),
-    broadcast?'실시간 강의 시연 중':watching?'교수자 화면 따라가기':mode==='lecture'?'HTML 강의':mode==='mission'?'미션':'보충 학습');
+  const slide=!state.preview&&referencePages[i].includes(live.slide)?live.slide:null;
+  lesson={i,mode,slide,lab:live.lab||null,follow:watching,broadcast:broadcast&&mode==='lecture'};
+  const [en,ko]=slide?['Reference','원본 강의 자료']:broadcast?['● Teaching live','실시간 시연 중']:watching?['Live','교수자 시연']:mode!=='lecture'?(mode==='mission'?['Mission','미션']:['Make-up','추가 연습']):prof()?['Private lab','내게만 보이는 실습']:['Lab','실습'];
+  openPage('study',en+' · '+unitNo(i),ko);
   toolbar();
   const reader=node('div');reader.id='reader';body.append(reader);
   const active=lesson;
   if(slide)return reference(reader,active);
-  active.viewer=renderLesson(reader,{unit:i,mode,step:n,lab:lesson.lab,following:watching,onLab:value=>{
-   if(lesson!==active||watching||!page('study'))return;
-   lesson.lab=value;if(lesson.broadcast)present(i,n,{lab:value});
-  },onStep:index=>{if(active===lesson)turn(index)},onResult:correct=>{
+  const source=state.preview||watching||broadcast?null:snapshot=>{
+   active.lab=snapshot;changePage(referencePages[i][0]);
+  };
+  active.viewer=renderLesson(reader,{unit:i,mode,lab:lesson.lab,following:watching,source,onLab:value=>{
+   if(lesson!==active||watching||!page('study')||active.ending)return;
+   lesson.lab=value;if(lesson.broadcast)present(i,value);
+  },onResult:correct=>{
    if(active!==lesson||watching||mode==='lecture'||me().role!=='student')return;
    send({type:'journal',unit:i,kind:correct?mode:'attempt',score:correct?100:0});
   }});
-  if(watching)reader.querySelector('.alc-nav')?.remove();
  }
  document.addEventListener('keydown',e=>{
-  if(!page('study')||lesson.mode!=='lecture'||lesson.follow||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable]'))return;
+  if(!page('study')||!lesson.slide||lesson.follow||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable]'))return;
   const dir=['ArrowRight','PageDown'].includes(e.key)?1:['ArrowLeft','PageUp'].includes(e.key)?-1:0;
-  if(!dir||body.querySelector('.alc-lab'))return;
+  if(!dir)return;
   e.preventDefault();
-  if(lesson.slide){
-   const pages=referencePages[lesson.i],target=pages[pages.indexOf(lesson.slide)+dir];
-   if(target)changePage(target);
-  }else turn(lesson.step+dir);
+  const pages=referencePages[lesson.i],target=pages[pages.indexOf(lesson.slide)+dir];
+  if(target)changePage(target);
  });
  function onPresent(changed=true){
   const live=state.live;
   if(!live){
-   if(isFollowing()||page('study')&&lesson.broadcast)return courses();
-   if(page('courses'))refresh();
+   if(isFollowing())return courses();
+   if(page('study')&&lesson.broadcast)return show(lesson.i,'lecture',false,false,{lab:lesson.viewer?.snapshot?.()||lesson.lab});
+   if(page('courses')||page('study'))refresh();
    return;
   }
-  if(isFollowing()&&lesson.i===live.unit&&lesson.step===live.step&&live.lab&&lesson.viewer?.follow&&!live.slide){
+  if(isFollowing()&&lesson.i===live.unit&&live.lab&&lesson.viewer?.follow&&!live.slide){
    lesson.lab=live.lab;lesson.viewer.follow(live.lab);return;
   }
-  if(isFollowing()||prof()&&(!page('study')||lesson.i!==live.unit||lesson.step!==live.step||lesson.slide!==(live.slide||null)||!lesson.broadcast))follow();
+  if(isFollowing()||prof()&&changed&&(!page('study')||lesson.i!==live.unit||!lesson.broadcast))follow();
   else if(changed&&page('courses'))refresh();
  }
  function resync(){
@@ -307,5 +309,5 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
     }
    },'solid line'));
  }
- return {courses,journal,onPresent,refresh,resync,follow,has:id=>units.some((u,i)=>u.site===id&&can(i))};
+ return {courses,journal,onPresent,refresh,resync,follow,openLab:i=>launch(i,'lecture'),has:id=>units.some((u,i)=>u.site===id&&can(i))};
 }

@@ -1,5 +1,5 @@
 import {esc,tip,label,formula,lane,table,bars,network,code} from './lessons-paper.js';
-import {renderLab,labs} from './lessons-lab.js';
+import {renderLab} from './lessons-lab.js?v=7';
 export {renderLab};
 const s=(head,hko,body,bko,art)=>({head,hko,body,bko,art});
 const q=(head,hko,art,choices,correct,body,bko)=>({head,hko,art,choices,correct,body,bko});
@@ -73,39 +73,19 @@ function activity(box,item,onResult,art){
  }
 }
 export function renderLesson(container,options){
- const {unit,step=0,mode='lecture',onStep=()=>{},onResult=()=>{},lab=null,onLab=()=>{},following=false}=options;
+ const {unit,mode='lecture',onResult=()=>{}}=options;
  const u=units[unit];if(!u)throw new RangeError('Unknown lesson');
- const openLab=()=>renderLab(container,{unit,lab,following,onLab,onBack:()=>renderLesson(container,{...options,lab:null})});
- if(mode==='lecture'&&lab!=null)return openLab();
- const len=u.steps.length, n=Math.min(len-1,Math.max(0,Math.floor(Number(step)||0)));
- const lecture=mode==='lecture',item=lecture?u.steps[n]:mode==='makeup'?u.makeup:u.mission;
- const eyebrow=lecture?['Field notes','강의 노트']:mode==='makeup'?['Second attempt','보충 미션']:['Field mission','현장 미션'];
+ if(mode==='lecture')return renderLab(container,{...options,lesson:u});
+ const item=mode==='makeup'?u.makeup:u.mission;
+ const eyebrow=mode==='makeup'?['Second attempt','보충 미션']:['Field mission','현장 미션'];
  const outer=document.createElement('div');outer.className='alc';
  outer.innerHTML='<div class="alc-wrap"><div class="alc-head"><div class="alc-stamp">'+String(unit).padStart(2,'0')+'</div>'+
-  tip(u.title,u.ko,'h2')+(lecture?'<div class="alc-count">'+(n+1)+' / '+len+'</div>':'')+'</div>'+
-  '<div class="alc-body"><div class="alc-art">'+item.art+'</div><div class="alc-right">'+
-  tip(...eyebrow,'div','alc-kicker')+tip(item.head,item.hko,'h3')+(lecture?tip(item.body,item.bko,'p'):'')+'</div></div></div>';
- if(lecture){
-  if(!following){
-   const experiment=document.createElement('button');
-   experiment.className='alc-open-lab';experiment.textContent='Interactive lab';
-   experiment.title=labs[unit].title;experiment.dataset.ko='직접 실험하기 · '+labs[unit].ko;
-   experiment.onclick=openLab;
-   outer.querySelector('.alc-head').append(experiment);
-  }
-  const nav=document.createElement('div');nav.className='alc-nav';
-  const track=u.steps.map((v,i)=>'<button type="button" class="'+(n>i?'alc-walk':'')+'" aria-label="'+esc(v.head)+'" data-ko="'+esc(v.hko)+'" '+(i===n?'aria-current="step"':'')+'></button>').join('');
-  nav.innerHTML=tip('← Back','이전 단계','button')+'<div class="alc-track">'+track+'</div>'+tip('Next →','다음 단계','button','alc-main');
-  const [back,timeline,next]=nav.children;
-  back.disabled=!n;next.disabled=n===len-1;
-  back.onclick=()=>onStep(n-1);next.onclick=()=>onStep(n+1);
-  [...timeline.children].forEach((b,i)=>b.onclick=()=>onStep(i));
-  outer.firstChild.append(nav);
- }else activity(outer.querySelector('.alc-right'),item,onResult,outer.querySelector('.alc-art'));
+  tip(u.title,u.ko,'h2')+'</div><div class="alc-body"><div class="alc-art">'+item.art+'</div><div class="alc-right">'+
+  tip(...eyebrow,'div','alc-kicker')+tip(item.head,item.hko,'h3')+'</div></div></div>';
+ activity(outer.querySelector('.alc-right'),item,onResult,outer.querySelector('.alc-art'));
  for(const b of outer.querySelectorAll('button'))b.type='button';
  container.replaceChildren(outer);container.scrollTop=0;
 }
-
 
 // 00–03 • sorting by hand and measuring the work
 const sample=[27,4,21,38,1,12];

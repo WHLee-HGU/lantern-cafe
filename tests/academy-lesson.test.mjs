@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {units,stepCount,renderLesson} from '../docs/academy/lessons.js';
 import {sites} from '../docs/academy/land-map.js';
+import {labs,buildTrace} from '../docs/academy/lessons-lab.js';
+import {guides,locateQuestion} from '../docs/academy/lab-guide.js';
 
 test('all 23 locations resolve and each lecture, mission and make-up has bilingual text and usable diagrams',()=>{
  assert.equal(units.length,23);
@@ -89,15 +91,20 @@ test('presenter navigation and practice feedback across every unit',t=>{
  t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous});
  const root=new Element();
  for(const [unit,u] of units.entries()){
-  for(let step=0;step<stepCount(unit);step++){
-   const steps=[];
-   renderLesson(root,{unit,step,onStep:index=>steps.push(index)});
-   const [back,track,next]=root.querySelector('.alc-nav').children;
-   assert.equal(track.children.length,stepCount(unit));
-   assert.equal(back.disabled,step===0);assert.equal(next.disabled,step===stepCount(unit)-1);
-   back.click();next.click();
-   assert.deepEqual(steps,[step-1,step+1].filter(i=>i>=0&&i<stepCount(unit)));
+  const lab=renderLesson(root,{unit});
+  assert.ok(root.querySelector('.study-guide'));
+  assert.equal(root.querySelector('.alc-nav'),undefined);
+  assert.equal(lab.snapshot().step,0);
+  const button=title=>root.querySelectorAll('button').find(b=>b.textContent===title);
+  button('Concepts').click();
+  const links=root.querySelector('.guide-index').querySelectorAll('button');
+  assert.ok(links.length>=u.steps.length+3);
+  for(const [i,b] of links.entries()){
+   b.click();assert.equal(lab.snapshot().topic,i);
+   assert.equal(root.querySelector('.guide-topic').firstChild.textContent,b.textContent);
   }
+  button('Questions').click();
+  assert.equal(lab.snapshot().topic,-1);
   for(const mode of ['mission','makeup']){
    const q=u[mode],grades=[];
    renderLesson(root,{unit,mode,onResult:g=>grades.push(g)});
@@ -144,7 +151,8 @@ test('lecturer lab controls, whole-trace playback, scrub, editing and read-only 
  const inside=(name,el=root)=>el.querySelector('.'+name);
  const useButton=(text,el=root)=>el.querySelectorAll('button').find(b=>b.textContent===text);
  renderLesson(root,{unit:11,onLab:data=>sent.push(data)});
- useButton('Interactive lab').click();
+ assert.equal(useButton('Interactive lab'),undefined);
+ inside('guide-pace').firstChild.checked=false;
  assert.equal(sent.length,1);
  assert.equal(sent[0].step,0);
  const count=inside('lab-count');
@@ -187,7 +195,65 @@ test('lecturer lab controls, whole-trace playback, scrub, editing and read-only 
  assert.match(inside('lab-error',follower).textContent,/unavailable/);
  assert.equal(controller.follow(sent.at(-1)),true);
  assert.equal(inside('lab-error',follower).textContent,'');
- useButton('← Notes').click();tick(19500);
- assert.equal(sent.at(-1),null);
- assert.ok(inside('alc-nav'));
+ assert.equal(inside('guide-answer').hidden,true);
+ assert.equal(inside('guide-mark').textContent,'Your experiment');
+ useButton('Start guide →').click();tick(19500);
+ assert.equal(sent.at(-1).step,0);
+ useButton('Show why').click();tick(20100);
+ assert.equal(sent.at(-1).reveal,true);
+ controller.follow(sent.at(-1));
+ assert.equal(inside('guide-answer',follower).hidden,false);
+ assert.equal(inside('guide-answer',follower).textContent,inside('guide-answer').textContent);
+ useButton('Concepts').click();tick(20600);
+ assert.equal(sent.at(-1).topic,0);
+ controller.follow(sent.at(-1));
+ assert.equal(inside('guide-reading',follower).hidden,false);
+ assert.equal(inside('guide-topic',follower).firstChild.textContent,guides[11].topics[0][0][0]);
+ useButton('Questions').click();tick(21100);
+ useButton('Next question →').click();tick(21600);
+ assert.equal(sent.at(-1).reveal,false);
+ assert.equal(sent.at(-1).topic,-1);
+ inside('guide-pace').firstChild.checked=true;
+ useButton('↤').click();tick(22100);
+ useButton('Play').click();tick(50000);
+ assert.equal(sent.at(-1).step,guides[11].stops[1][1]);
+ assert.ok(useButton('Play'));
+});
+
+test('every question, explanation and worked example is bilingual and targets a real case and frame',t=>{
+ const previous=globalThis.document;
+ globalThis.document={createElement:tag=>new Element(tag)};
+ t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous});
+ t.mock.method(globalThis,'setTimeout',()=>0);
+ const bilingual=pair=>{
+  assert.equal(pair.length,2);
+  assert.ok(pair[0].trim()&&/[가-힣]/.test(pair[1]),pair[0]);
+  assert.doesNotMatch(pair[0],/undefined|NaN|<script/i);
+ };
+ assert.equal(guides.length,units.length);
+ for(const [unit,g] of guides.entries()){
+  const root=new Element(),view=renderLesson(root,{unit});
+  bilingual(g.aim);
+  assert.ok(g.stops.length>=4&&g.topics.length>=3);
+  assert.deepEqual(g.stops[0].slice(0,2),[0,0]);
+  assert.deepEqual(new Set(g.stops.map(s=>s[0])),new Set([0,1,2]));
+  for(const topic of g.topics)topic.forEach(bilingual);
+  const click=text=>root.querySelectorAll('button').find(b=>b.textContent===text).click();
+  for(const [index,[example,n,title,ask,why]] of g.stops.entries()){
+   [title,ask,why].forEach(bilingual);
+   const trace=buildTrace(unit,labs[unit].samples[example]),frame=n===-1?trace.frames.length-1:n;
+   assert.ok(trace.frames[frame],unit+' / '+index);
+   assert.equal(locateQuestion(g,labs[unit].samples,trace,frame).current,index);
+   if(index)click('Next question →');
+   assert.deepEqual(view.snapshot(),{input:trace.input,step:frame,topic:-1,reveal:false});
+   assert.equal(root.querySelector('.guide-prompt').textContent,ask[0]);
+   assert.equal(root.querySelector('.guide-answer').hidden,true);
+   click('Show why');
+   assert.equal(view.snapshot().reveal,true);
+   assert.equal(root.querySelector('.guide-answer').textContent,why[0]);
+  }
+  click('First question ↺');
+  assert.equal(view.snapshot().step,0);
+  assert.equal(view.snapshot().reveal,false);
+ }
 });
