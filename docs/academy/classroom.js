@@ -1,5 +1,5 @@
-import {units,renderLesson} from './lessons.js?v=7';
-import {labs} from './lessons-lab.js?v=7';
+import {units,renderLesson} from './lessons.js?v=8';
+import {labs} from './lessons-lab.js?v=8';
 import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';

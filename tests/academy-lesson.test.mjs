@@ -185,12 +185,16 @@ test('lecturer lab controls, whole-trace playback, scrub, editing and read-only 
  assert.equal(follower.firstChild,outer);
  assert.equal(inside('lab-count',follower).textContent,count.textContent);
  const form=inside('lab-fields'),field=form.querySelector('input');
+ useButton('Edit input').click();
+ assert.equal(form.dataset.open,'yes');
  const submit=()=>form.onsubmit({preventDefault(){}});
  field.value='invalid';submit();
  assert.match(inside('lab-error').textContent,/vertices/);
  field.value='sr rv';submit();
  assert.equal(inside('lab-error').textContent,'');
  assert.equal(sent.at(-1).input[0],'sr rv');
+ assert.equal(form.dataset.open,'no');
+ assert.match(inside('lab-summary').textContent,/sr rv/);
  assert.equal(controller.follow({step:1,input:['<script>']}),false);
  assert.match(inside('lab-error',follower).textContent,/unavailable/);
  assert.equal(controller.follow(sent.at(-1)),true);

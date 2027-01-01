@@ -1,5 +1,5 @@
 import {introGuides} from './guide-intro.js';
-import {graphGuides} from './guide-graph.js';
+import {graphGuides} from './guide-graph.js?v=8';
 import {advancedGuides} from './guide-advanced.js';
 
 export const guides=[...introGuides,...graphGuides,...advancedGuides];
@@ -103,7 +103,7 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
   state:()=>({topic,reveal:shown}),
   update(trace,step,snapshot){
    const loc=locateQuestion(guide,def.samples,trace,step);
-   if(!snapshot&&current===loc.current&&example===loc.example&&mark.textContent)return false;
+   if(!snapshot&&current===loc.current&&next===loc.next&&example===loc.example&&mark.textContent)return false;
    current=loc.current;next=loc.next;example=loc.example;
    shown=!!snapshot?.reveal&&current>=0;
    if(snapshot&&snapshot.topic!==topic)select(snapshot.topic,false);

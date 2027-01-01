@@ -117,7 +117,7 @@ export const graphGuides=[
  ],
  topics:[
   [['Three colors, two events','세 가지 색과 두 사건'],
-   ['White means undiscovered. When a vertex first enters the queue it turns gray, and it stays gray through its own scan. Once the last neighbor has been checked it turns black. This separates knowing the distance to a vertex from finishing the work of expanding it.','White는 미발견 상태입니다. 처음 enqueue할 때 gray가 되고 자신의 이웃을 조사하는 동안 gray를 유지합니다. 마지막 이웃까지 확인하면 black으로 바뀝니다. 이 구분으로 vertex까지의 거리를 안 시점과 이웃 탐색을 마친 시점을 나눕니다.']],
+   ['In textbook BFS, white means unseen, gray means discovered and black means fully scanned. A vertex gets its distance when it enters the queue. It turns black only after its last neighbor has been checked. In the lab, pale green marks queued vertices and dark green marks those already dequeued, including a scan in progress. Gold highlights the latest event.','교재의 BFS에서 white는 미발견, gray는 발견, black은 이웃 탐색 완료입니다. Enqueue 시점에 거리가 정해지고 마지막 이웃을 확인해야 black이 됩니다. 여기서 연녹색은 queue에 있는 vertex, 진녹색은 탐색 중인 vertex를 포함해 이미 dequeue한 vertex입니다. 금색은 가장 최근에 처리한 대상을 가리킵니다.']],
   [['Where the running time goes','실행 시간 계산'],
    ['Initialization touches all V vertices. A full scan of the first map removes 8 vertices from the queue and examines 18 adjacency entries for 9 undirected bridges. With adjacency lists the total is O(V + E). A matrix scan may inspect V positions for each of V dequeues.','초기화는 V개의 vertex를 모두 다룹니다. 첫 지도에서는 8번 dequeue하고 무방향 다리 9개에 해당하는 adjacency 항목 18개를 확인합니다. Adjacency list를 쓰면 총 O(V + E)입니다. 행렬에서는 V번의 dequeue마다 V칸을 확인할 수도 있습니다.']],
   [['Solve a maze','미로에서 경로 찾기'],

@@ -1,5 +1,5 @@
 import {esc,tip,label,formula,lane,table,bars,network,code} from './lessons-paper.js';
-import {renderLab} from './lessons-lab.js?v=7';
+import {renderLab} from './lessons-lab.js?v=8';
 export {renderLab};
 const s=(head,hko,body,bko,art)=>({head,hko,body,bko,art});
 const q=(head,hko,art,choices,correct,body,bko)=>({head,hko,art,choices,correct,body,bko});

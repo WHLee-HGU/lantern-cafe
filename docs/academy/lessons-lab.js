@@ -3,7 +3,7 @@ import {optimization} from './lessons-optimization.js';
 import {graphs} from './lessons-graphs.js';
 import {ordering} from './lessons-ordering.js';
 import {simulate,code} from './lessons-tools.js';
-import {teachingPane} from './lab-guide.js';
+import {teachingPane} from './lab-guide.js?v=8';
 
 export const labs=[...foundations,...optimization,...graphs,...ordering];
 // Keep the most recent trace only. Students following a live presentation
@@ -49,11 +49,19 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
  title.append(node('div','alc-stamp',String(unit).padStart(2,'0')),intro);
  const invalid=node('div','lab-error');invalid.setAttribute('role','alert');
  const inputs=node('form','lab-fields'),examples=node('div','lab-examples');
+ const summary=node('div','lab-summary');
+ const edit=control('','',()=>editor(inputs.dataset.open!=='yes'),'lab-edit');
+ function editor(open){
+  inputs.dataset.open=open?'yes':'no';
+  edit.setAttribute('aria-expanded',String(open));
+  bilingual(edit,open?'Hide input':'Edit input',open?'입력 접기':'입력 바꾸기');
+ }
+ editor(false);
  const controls=node('div','lab-controls'),panel=node('div','lab-panels'),visual=node('div','lab-diagram');
  const meters=node('div','lab-values'),art=node('div','alc-art'),caption=node('div','lab-caption');
  const details=node('section','lab-aside'),program=node('div','lab-program'),note=node('div','lab-note');
  const teaching=teachingPane({node,control,unit,lesson,def,following,
-  jump:(sample,n)=>{run(sample,n);stage.scrollIntoView?.({block:'nearest'})},
+  jump:(sample,n)=>{editor(false);run(sample,n);stage.scrollIntoView?.({block:'nearest'})},
   share:()=>{pause();sendState(snapshot())},
   source:source?()=>{pause();source(snapshot())}:null
  });
@@ -77,7 +85,7 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   clearTimeout(queued);
   const deliver=()=>{
    queued=null;
-   if(!alive()&&pending!==null)return;
+   if(!alive())return;
    last=liveTime();
    onLab(pending);
   };
@@ -137,6 +145,8 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   }
   invalid.textContent='';
   trace.input.forEach((v,i)=>inputsList[i].value=v);
+  const values=trace.input.map((v,i)=>def.fields[i].options?.find(([key])=>key===v)?.[1]||v);
+  bilingual(summary,values.map((v,i)=>def.fields[i].name+' '+v).join('  ·  '),values.map((v,i)=>def.fields[i].ko+' '+v).join('  ·  '));
   [...examples.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(def.samples[i].every((v,j)=>v===trace.input[j]))));
   program.innerHTML=code(trace.program);
   note.replaceChildren(node('strong','',trace.cost,'시간과 공간 복잡도'),node('p','',trace.en,trace.ko));
@@ -159,6 +169,8 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   def.samples.forEach((sample,i)=>examples.append(control('Case '+(i+1),'예제 '+(i+1),()=>run(sample))));
  }
  inputs.append(examples);
+ if(!following)inputs.append(edit);
+ inputs.append(summary);
  def.fields.forEach(({name,ko,options},i)=>{
   const lab=node('label',options?'lab-select':def.samples.some(s=>s[i].length>20)?'lab-data lab-wide':'lab-data');
   const field=node(options?'select':'input');
@@ -173,7 +185,7 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
  });
  if(!following){
   const apply=control('Apply','입력 적용',null,'alc-main');apply.type='submit';inputs.append(apply);
-  inputs.onsubmit=e=>{e.preventDefault();run(inputsList.map(el=>el.value))};
+  inputs.onsubmit=e=>{e.preventDefault();if(run(inputsList.map(el=>el.value)))editor(false)};
   controls.append(reset,prev,play,nextButton,finish,track,count,speed);
  }else controls.append(track,count);
  visual.append(stage,art,meters);

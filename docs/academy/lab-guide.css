@@ -99,3 +99,50 @@
  .alc-lab .lab-diagram>.alc-art svg{min-height:128px;max-height:156px}
  .alc-lab .lab-caption{font-size:17px;min-height:0}
 }
+
+/* Keep distances legible over a vertical edge, especially on a projector. */
+.alc .alc-art svg text[fill="#273f35"]{paint-order:stroke;stroke:#f3f4e9;stroke-width:5px;stroke-linejoin:round}
+.lab-edit,.lab-summary{display:none}
+#reader{overflow-anchor:none}
+#panel.study #gloss{width:max-content;max-width:min(500px,92vw)}
+@media(min-width:961px) and (max-height:820px){
+ .alc.alc-lab{padding-top:10px}
+ .alc-lab .alc-head{padding-bottom:8px}
+ .alc-lab .alc-stamp{width:46px;height:46px;font-size:18px}
+ .alc-lab h2{font-size:27px}
+ #body .alc-lab .lab-fields{margin:6px 0 8px}
+ #body .alc-lab .lab-fields label{gap:1px}
+ .alc-lab .lab-panels{gap:8px 24px;margin:8px 0}
+ .alc-lab .lab-caption{min-height:1.6em}
+ .alc-lab .lab-diagram>.alc-art{min-height:36vh;padding:12px;gap:10px}
+ .alc-lab .lab-diagram>.alc-art svg{max-height:30vh}
+ .alc-lab .lab-diagram{gap:6px}
+ .guide-tabs{margin-bottom:6px}
+ .guide-tabs button{min-height:31px;padding:0 4px 4px}
+ .guide-walk{padding:8px 13px 10px}
+ .guide-actions{margin-top:8px}
+ .guide-heading .guide-pick{min-height:30px}
+ .alc-lab .guide-prompt{margin:5px 0}
+ .alc-lab .alc-code>div{padding:.1em .8em}
+ .alc-lab .guide-answer{font-size:15px;margin:7px 0;padding:6px 10px}
+}
+@media(max-width:720px){
+ .alc-lab .lab-fields .lab-examples{flex:1 1 60%}
+ .alc-lab .lab-fields .lab-examples button{padding:4px 1px}
+ .alc-lab .lab-edit{display:block;min-height:34px;font-size:12px;border-radius:9px;padding:5px 8px;font-weight:600;background:#e0ebde}
+ #body .alc-lab .lab-fields[data-open=no] label,#body .alc-lab .lab-fields[data-open=no] .alc-main{display:none}
+ #body .lab-fields[data-open=no] .lab-summary{display:block;width:100%;font:500 12px/1.4 system-ui;color:#455e55;overflow-wrap:anywhere}
+ .alc-lab .lab-controls .lab-track{flex:1 1 calc(100% - 85px)}
+ .alc-lab .lab-controls button{order:1}
+ .alc-lab .lab-controls .lab-speed{order:2}
+ .alc-lab .lab-controls .lab-count{min-width:0;flex:0 0 79px}
+ .alc-lab .lab-controls .lab-track,.alc-lab .lab-controls .lab-count{order:0}
+ .alc-lab .guide-walk{scroll-margin-block:38px 105px}
+ .alc-lab .lab-diagram>.alc-art{gap:8px}
+}
+@media(max-width:385px){
+ .alc-lab .lab-controls{gap:4px}
+ .alc-lab .lab-controls button{min-width:29px}
+ .alc-lab .lab-controls .lab-speed{width:4.1em}
+ .alc-lab .lab-controls .alc-main{min-width:4em;padding-inline:4px}
+}
