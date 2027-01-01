@@ -1,9 +1,9 @@
 import {foundations} from './lessons-foundations.js';
-import {optimization} from './lessons-optimization.js?v=10';
-import {graphs} from './lessons-graphs.js?v=10';
+import {optimization} from './lessons-optimization.js?v=11';
+import {graphs} from './lessons-graphs.js?v=11';
 import {ordering} from './lessons-ordering.js';
 import {simulate,code} from './lessons-tools.js';
-import {teachingPane} from './lab-guide.js?v=10';
+import {teachingPane} from './lab-guide.js?v=11';
 
 export const labs=[...foundations,...optimization,...graphs,...ordering];
 // Keep the most recent trace only. Students following a live presentation
@@ -44,6 +44,7 @@ const animate=area=>{
 export function renderLab(container,{unit,lab=null,lesson=null,following=false,onLab=()=>{},source}){
  const def=labs[unit];if(!def)throw new RangeError('Unknown lesson');
  const root=node('div','alc alc-lab'),wrap=node('div','alc-wrap');
+ root.dataset.paired=[8,10,11,12,16,17].includes(unit)?'yes':'no';
  const title=node('div','alc-head'),intro=node('div','lab-headline');
  intro.append(node('span','alc-kicker',(following?'Live':'Interactive lab')+'  ·  '+def.title,(following?'교수자 시연':'실습')+' · '+def.ko),node('h2','',lesson?.title||def.title,lesson?.ko||def.ko));
  title.append(node('div','alc-stamp',String(unit).padStart(2,'0')),intro);
@@ -118,12 +119,16 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   prev.disabled=reset.disabled=!step;
   nextButton.disabled=finish.disabled=step===end;
   const checkpoint=teaching.update(trace,step,saved);
-  if(playing&&checkpoint&&pauseAt.checked&&next>0&&globalThis.matchMedia?.('(max-width:720px)')?.matches)
-   teaching.pane.scrollIntoView?.({block:'start'});
+  if(playing&&checkpoint&&pauseAt.checked&&next>0)teaching.focusQuestion();
+  else if(playing||following&&step>0&&!checkpoint)keepDiagramVisible();
   if(!playing||step===end||(checkpoint&&pauseAt.checked&&next>0))pause();
   if(notify)sendState(snapshot());
  }
- function go(target){pause();paint(target)}
+ function keepDiagramVisible(){
+  if(root.dataset.paired==='yes'&&root.dataset.view==='lab'&&globalThis.matchMedia?.('(max-width:720px)')?.matches)
+   art.scrollIntoView?.({block:'nearest'});
+ }
+ function go(target){pause();paint(target);keepDiagramVisible()}
  function advance(){
   if(!alive()){pause();return}
   if(document.hidden){pause();return}

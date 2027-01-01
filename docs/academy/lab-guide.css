@@ -246,3 +246,28 @@
  .lab-pair .pair-graph .alc-caption{display:none}
  .lab-diagram .lab-pair .pair-grid .alc-caption{font-size:10px}
 }
+
+/* On phones, reserve the first screen for the graph and the complete table.
+   Questions remain one tap away and stack immediately below the drawing. */
+@media(max-width:720px){
+ .guide-topic .concept-kind{order:-1}
+ .alc-lab[data-view=lab][data-paired=yes] .study-guide{display:contents}
+ .alc-lab[data-paired=yes] .guide-tabs{order:-1;margin:0}
+ .alc-lab[data-paired=yes] .guide-tabs button:first-child::after{content:"";display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);width:5px;height:5px;margin:0 1px 3px 9px}
+ .alc-lab[data-paired=yes] .lab-panels{gap:8px}
+ .alc-lab[data-paired=yes] .alc-head{padding:0 0 6px;gap:8px}
+ .alc-lab[data-paired=yes] .alc-head :is(.guide-aim,.alc-kicker){display:none}
+ .alc-lab[data-paired=yes] .alc-head h2{font-size:21px}
+ .alc-lab[data-paired=yes] .alc-stamp{width:34px;height:34px;font-size:14px}
+ .alc-lab[data-paired=yes] .guide-walk,.alc-lab[data-paired=yes] .lab-diagram>.alc-art{scroll-margin-block:8px 94px}
+ .alc-lab[data-paired=yes] .lab-values:empty{display:none}
+ .alc-lab[data-paired=yes] .lab-values{gap:6px;min-height:0}
+ .alc-lab[data-paired=yes] .lab-meter{font-size:12px}
+ .alc-lab[data-paired=yes] .lab-diagram>.alc-art .alc-table{min-width:0}
+}
+@media(max-width:720px) and (max-height:740px){
+ #body .alc-lab[data-paired=yes] .lab-fields[data-open=no] .lab-summary{display:none}
+ .alc-lab[data-paired=yes] .lab-panels{gap:5px;margin:4px 0}
+ .alc-lab[data-paired=yes] .lab-diagram .lab-pair .alc-table span{min-height:1.4em}
+ .alc-lab[data-paired=yes] .lab-caption{font-size:17px}
+}

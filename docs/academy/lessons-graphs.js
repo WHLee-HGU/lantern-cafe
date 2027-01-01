@@ -1,6 +1,6 @@
 import {lab,field,source,indices,marks,costs,formula,table,grid,fail,output,rowTokens,aToZ} from './lessons-tools.js';
 import {network} from './lessons-paper.js?v=10';
-import {routeMap,alongside} from './trace-network.js';
+import {routeMap,alongside} from './trace-network.js?v=11';
 
 // Edge lists retain the given neighbor order. Edges always use dense numeric
 // indices internally, with labels assigned once so transposition is lossless.

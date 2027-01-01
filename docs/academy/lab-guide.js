@@ -38,7 +38,7 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
  const text=(el,[en,ko])=>{el.textContent=en;el.dataset.ko=ko};
  let current=-1,next=0,example=-1,topic=-1,shown=false;
  const indexButtons=[];
- const questions=control('Questions','실행 단계별 질문과 해설',()=>select(-1));
+ const questions=control('Questions','실행 단계별 질문과 해설',()=>{select(-1);focusQuestion()});
  const concepts=control('Concepts','개념과 예제 그림을 전체 화면으로 보기',()=>select(lastTopic));
  let lastTopic=0,labScroll=0;
  const bar=node('div','concept-bar'),footer=node('div','concept-footer'),count=node('span','concept-count');
@@ -77,7 +77,9 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
   e.preventDefault();e.stopPropagation();
  }
  function focusQuestion(){
-  if(globalThis.matchMedia?.('(max-width:720px)')?.matches)pane.scrollIntoView?.({block:'start'});
+  if(!globalThis.matchMedia?.('(max-width:720px)')?.matches)return;
+  if(root.dataset.paired==='yes')walk.scrollIntoView?.({block:'nearest'});
+  else pane.scrollIntoView?.({block:'start'});
  }
  const reveal=control('Show why','해설 펼치기',()=>{shown=!shown;display();share();focusQuestion()});
  const previous=control('‹','앞 질문으로 이동',()=>seek((current<0?next:current)-1));
@@ -161,7 +163,7 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
  read.append(bar,contents,chapter,footer);
  pane.append(nav,walk,read);
  select(-1,false);
- return {pane,key,aim:guide.aim,
+ return {pane,key,focusQuestion,aim:guide.aim,
   state:()=>({topic,reveal:shown}),
   update(trace,step,snapshot){
    const loc=locateQuestion(guide,def.samples,trace,step);
