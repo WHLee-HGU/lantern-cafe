@@ -99,7 +99,7 @@ function openNote(item){
   reading.timer=setTimeout(()=>{if(dlg.open&&reading?.viewer===viewer)askAbout(item)},500);
  },'pill askLaunch');
  ask.onmousedown=e=>e.preventDefault();
- toolbar.append(read,ask);
+ toolbar.append(read);if(window.cafeAsk)toolbar.append(ask);
  body.append(toolbar,viewer);
 }
 function download(item){
@@ -139,7 +139,9 @@ function assignment(item){
  });
  editor.oninput=()=>{t.answer=editor.value;t.done=false;save();update()};
  const buttons=el('div','courseRow');
- buttons.append(done,btn('AI에게 물어보기',()=>askAbout(item,true),'pill askLaunch'),btn('답안 내려받기',()=>download(item)));
+ buttons.append(done);
+ if(window.cafeAsk)buttons.append(btn('AI에게 물어보기',()=>askAbout(item,true),'pill askLaunch'));
+ buttons.append(btn('답안 내려받기',()=>download(item)));
  update();panel.append(editor,buttons,hint);body.append(panel);
 }
 function room(){

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#163e38">
+ <meta name="referrer" content="no-referrer">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+ <title>Highbell Academy · Algorithm World</title>
+ <link rel="icon" href="../lantern.svg"><link rel="apple-touch-icon" href="../icon-180.png">
+ <link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="lessons.css">
+</head>
+<body>
+ <canvas id="field" aria-label="3D campus · Drag to turn, scroll to zoom"></canvas>
+ <div id="tags"></div>
+ <div id="gate">
+  <div id="identity"><img src="seal.svg" width="46" height="55" alt="">Algorithm World</div>
+  <section id="loginBox">
+   <div class="caps" data-ko="알고리즘 분석 · 수업 전용">Algorithms Analysis</div>
+   <h1>Highbell <br>Academy</h1>
+   <div id="faculty"></div>
+   <nav id="joinTabs"><button data-ko="로그인" aria-pressed="true">Sign in</button><button data-ko="수업 코드로 가입하기">Enroll</button></nav>
+   <form id="access">
+    <div class="pair" hidden id="newFields">
+     <label><span data-ko="교수자 또는 분반별 초대 코드">Class code</span><input name="code" maxlength="100" autocomplete="off" spellcheck="false"></label>
+     <label><span data-ko="게임에 표시되는 닉네임">Nickname</span><input name="nick" maxlength="16" autocomplete="off"></label>
+     <label><span data-ko="실명 · 다른 학생에게 비공개">Full name</span><input name="name" maxlength="60" autocomplete="name"></label>
+     <label><span data-ko="이메일 · 다른 학생에게 비공개">Email</span><input name="email" type="email" maxlength="254" autocomplete="email"></label>
+    </div>
+    <label><span data-ko="8자리 학번 또는 교직원용 식별 번호">School ID</span><input name="number" inputmode="numeric" placeholder="8 digits" pattern="[0-9]{8}" maxlength="8" required autocomplete="username"></label>
+    <label><span data-ko="수업용 비밀번호 · 10자 이상, 학교 비밀번호와 다르게 설정하세요">Password</span><input name="password" type="password" minlength="10" maxlength="128" required autocomplete="current-password" placeholder="At least 10 characters"></label>
+    <small id="privacy" hidden data-ko="계정 정보와 학습 기록은 수업 서버에 저장됩니다. 다른 사람에게는 닉네임과 캐릭터, 활동 상태와 XP가 보입니다. 학교 비밀번호를 재사용하지 마세요.">Use a new password. The class server stores your account and learning journal. Classmates see your nickname, character, status and XP.</small>
+    <p id="reason" role="status"></p>
+    <button id="enter" class="solid" type="submit" data-ko="학교에 들어가기">Enter campus</button>
+   </form>
+   <p class="micro" data-ko="영어 문장에 마우스를 올리거나 길게 누르면 한국어가 보입니다.">Hover or hold for Korean · 한국어 도움말</p>
+  </section>
+ </div>
+ <main id="hud" hidden>
+  <section id="top">
+   <button id="area" class="float"><img src="seal.svg" width="30" height="38" alt=""><span><strong>Highbell</strong><small id="count"></small></span></button>
+   <button id="broadcast" class="float" hidden></button>
+   <div id="skyButtons" class="float"></div>
+  </section>
+  <aside id="dock" class="float"></aside>
+  <div id="pin"></div>
+  <div id="stick"><i></i></div>
+  <button id="self" class="float"><img alt=""><span><strong></strong><small></small></span></button>
+  <button id="where" class="float"></button>
+ </main>
+ <dialog id="panel" aria-labelledby="panelTitle">
+  <header><h2 id="panelTitle"></h2><div id="tools"></div><button id="close" aria-label="Close" data-ko="닫기">×</button></header>
+  <div id="body"></div>
+ </dialog>
+ <div id="alert" role="status" hidden></div><div id="gloss" role="tooltip" lang="ko" hidden></div>
+ <script src="../controls.js"></script>
+ <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -361,7 +361,7 @@ function exercise() {
     ${window.cafeStudy?.canTravel?.()&&!options.seatName?button('travel','이 섬까지 걸어가기　↗','aw-visit'):''}</section>
     <section class="aw-panel">
       <div class="aw-line aw-ask-row"><span class="aw-eyebrow">${borrowed?'종이배에서 펼친 문제':'탐험 0'+(i+1)}</span>
-        ${button('ask','AI에게 물어보기','aw-ask','aria-haspopup="dialog"')}</div>
+        ${window.cafeAsk?button('ask','AI에게 물어보기','aw-ask','aria-haspopup="dialog"'):''}</div>
       <h3>${meta.question}</h3><p>${view.prompt}</p>
       <div class="aw-actions">${view.actions}</div>
       ${result?'<p class="aw-feedback '+(view.win?'win':'')+'">'+result+'</p>':''}

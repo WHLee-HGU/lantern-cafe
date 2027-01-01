@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { AcademyRoom } from "./academy.js";
 import room from "../docs/room.json" with { type: "json" };
 
 // Each hall shares the original painting and walk-up coordinates. The first
@@ -42,9 +43,16 @@ export default {
     const url = new URL(request.url);
     if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
     if (url.pathname === "/health") return new Response("ok", { headers: { "Cache-Control": "no-store" } });
-    if (url.pathname !== "/ws") return new Response(null, { status: 404 });
+    if (url.pathname !== "/ws" && url.pathname !== "/academy") return new Response(null, { status: 404 });
     if (!originAllowed(request.headers.get("Origin"))) return new Response(null, { status: 403 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
+    if (url.pathname === "/academy") {
+      // No credentials, role, section or room IDs in URLs. The public café
+      // cannot address the private classroom's distinct object namespace.
+      if (url.search) return new Response(null, { status: 400 });
+      if (!env.ACADEMY) return new Response(null, { status: 503 });
+      return env.ACADEMY.get(env.ACADEMY.idFromName("academy-v1")).fetch(request);
+    }
     const tokens = url.searchParams.getAll("room");
     if (tokens.length !== 1 || !/^[A-Za-z0-9_-]{22,64}$/.test(tokens[0])) return new Response(null, { status: 400 });
     const id = env.ROOMS.idFromName(tokens[0]);
@@ -174,6 +182,12 @@ function send(ws, text) {
 
 function error(ws, reason) {
   send(ws, JSON.stringify({ type: "error", reason }));
+}
+
+export class Academy extends AcademyRoom {
+  constructor(ctx, env) {
+    super(ctx, env, { validDrawing, cleanSketch, cleanText, take });
+  }
 }
 
 export class CafeRoom extends DurableObject {
