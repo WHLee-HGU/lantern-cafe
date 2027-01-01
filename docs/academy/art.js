@@ -1,8 +1,9 @@
+import {friends} from './friends.js';
 // All three staff figures are cut from the same illustrated paper, with a
 // different silhouette, uniform, and teaching prop for each appointment.
 export const roles={professor:'Professor',ta1:'TA · 01',ta2:'TA · 02',student:'Student'};
 export const titles={professor:'교수자',ta1:'조교 1',ta2:'조교 2',student:'학생'};
-export const presets=['cat','bunny','dino','sprout','rice','puff'];
+export const presets=['cat','bunny','dino','sprout','rice','puff',...Object.keys(friends)];
 const outline='#503629';
 const owl=`<path fill="#8c5339" d="M37 86 Q22 62 30 36 Q43 37 55 45 Q77 34 98 42 L122 34 Q128 57 113 82Z"/>
 <path fill="#33584d" d="M48 104 Q31 119 20 158 L40 153 L34 166 Q72 176 118 164 L112 155 L133 159 Q121 119 103 103Z"/>
@@ -53,8 +54,9 @@ function figure(role,body){
 }
 const staff={professor:figure('professor',owl),ta1:figure('ta1',hare),ta2:figure('ta2',fox)};
 export function portrait(p){
- if(staff[p.role])return staff[p.role];
+ if(staff[p.role]&&(!p.avatar||p.avatar==='staff'))return staff[p.role];
  if(p.avatar?.startsWith('data:image/png;base64,'))return p.avatar;
+ if(Object.hasOwn(friends,p.avatar))return friends[p.avatar];
  return '../avatars/'+(presets.includes(p.avatar)?p.avatar:'cat')+'.png';
 }
 // Add a hand-inked headset without changing the student's source picture.
@@ -75,8 +77,12 @@ export function sticker(p,pic){
  const c=art.getContext('2d');c.translate(180,412-h);
  c.shadowColor='#fff2d5';c.shadowBlur=4;
  c.drawImage(sheet,x,y,r-x+1,b-y+1,-w/2,0,w,h);c.shadowBlur=0;
+ if(p.drink){
+  c.save();c.translate(Math.min(w*.38,100),h*.77);
+  const scale=Math.min(1,w/180,h/170);c.scale(scale,scale);drawCup(c,p.drink);c.restore();
+ }
  if(p.mode==='focus'){
-  c.translate(0,h*(p.role==='ta1'?.5:.41));c.scale(Math.min(1,w/256),Math.min(1,h/300));
+  c.translate(0,h*(p.role==='ta1'&&p.avatar==='staff'?.5:.41));c.scale(Math.min(1,w/256),Math.min(1,h/300));
   c.lineCap='round';
   for(const [color,width] of [['#2e2a36',18],['#425264',11],['#9ba2a6',3]]){
    c.beginPath();c.moveTo(-120,4);c.bezierCurveTo(-132,-166,132,-166,120,4);c.strokeStyle=color;c.lineWidth=width;c.stroke();
@@ -88,4 +94,40 @@ export function sticker(p,pic){
   }
  }
  return art;
+}
+// Reuse the hand-painted menu icon on the cutout in the world.
+export function drawCup(c,drink){
+ const [body,foam,liquid]=({
+  tea:['#87b5a3','#fff1c5','#bd7337'],latte:['#d48665','#fff2d6','#c28356'],
+  soda:['#80c4ce','#e8fff2','#51909c'],cocoa:['#bf6a70','#fad8bb','#734438'],
+  milky:['#9a93c7','#fff5cd','#d8cdff']
+ })[drink]||['#94bb96','#fff8d9','#a36947'];
+ c.save();c.lineJoin=c.lineCap='round';c.lineWidth=6;c.strokeStyle='#54382e';
+ const curve=(x,y,w,h,fill,edge=true)=>{
+  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=fill;c.fill();if(edge)c.stroke();
+ };
+ if(drink==='soda'){
+  c.beginPath();c.moveTo(6,-4);c.lineTo(20,-54);c.lineTo(39,-60);c.strokeStyle='#437669';c.lineWidth=9;c.stroke();
+  c.strokeStyle='#54382e';c.lineWidth=6;
+ }else{
+  c.beginPath();c.moveTo(32,-5);c.bezierCurveTo(76,-22,64,26,36,25);c.lineWidth=17;c.stroke();
+  c.lineWidth=6;c.strokeStyle=body;c.stroke();c.strokeStyle='#54382e';
+  for(const x of [-12,9]){
+   c.beginPath();c.moveTo(x,-36);c.bezierCurveTo(x+8,-45,x-11,-49,x+2,-59);
+   c.strokeStyle='#fff9e2';c.lineWidth=5;c.stroke();c.strokeStyle='#54382e';c.lineWidth=6;
+  }
+ }
+ c.beginPath();c.moveTo(-44,-16);c.lineTo(-36,22);c.bezierCurveTo(-30,52,29,52,36,22);c.lineTo(44,-16);c.closePath();c.fillStyle=body;c.fill();c.stroke();
+ curve(0,-15,44,15,foam);curve(0,-13,36,9,liquid,false);
+ if(drink==='tea'){
+  c.save();c.translate(-5,-14);c.rotate(-.35);curve(0,0,12,5,'#8fbd73',false);c.restore();
+ }else if(drink==='soda'){
+  curve(-25,-21,14,14,'#f2ca60');curve(-25,-21,9,9,foam,false);
+ }else for(const s of [-1,1])curve(s*6,-14,9,5,foam,false);
+ c.fillStyle=foam;c.beginPath();
+ for(let i=0;i<10;i++){
+  const r=i%2?6:14,ang=i*Math.PI/5;
+  c.lineTo(r*Math.sin(ang),17-r*Math.cos(ang));
+ }
+ c.fill();c.restore();
 }

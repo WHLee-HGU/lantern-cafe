@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Highbell Academy · Algorithm World",
+  "short_name": "Highbell",
+  "description": "Learn algorithms, explore the campus and study together at Highbell Academy.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff9eb",
+  "theme_color": "#163e38",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

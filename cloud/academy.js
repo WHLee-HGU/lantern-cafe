@@ -1,15 +1,24 @@
 import { DurableObject } from "cloudflare:workers";
 import { seats } from "../docs/academy/land-map.js";
+import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
+import { drinks, levels } from "../docs/academy/economy.js";
 
 // This object never joins an anonymous /ws room. The admission secret belongs
 // in the Worker secret ACADEMY_CODES, never in wrangler.jsonc or a client URL.
-const chairs = new Map(seats.map(s => [s.id, s]));
+const chairs = new Map(seats.map(s => [s.id, { ...s, dir: Number(s.id.slice(1)) % 2 ? -1 : 1 }]));
+for (const chair of indoorSeats) {
+  const drawing = furniture[chair.site].chairs.find(c => c.id === chair.id);
+  chairs.set(chair.id, { ...chair, dir: drawing.angle < 0 ? -1 : 1 });
+}
 const entryKeys = ["professor", "ta1", "ta2", "A", "B"];
-const avatars = new Set(["cat", "bunny", "dino", "sprout", "rice", "puff"]);
+const avatars = new Set(["cat", "bunny", "dino", "sprout", "rice", "puff", "fox", "otter", "owl", "bear"]);
+const preset = (avatar, staff) => avatars.has(avatar) || (staff && avatar === "staff");
+const themes = new Set(["sage", "rose", "sky", "amber"]);
 const modes = new Set(["focus", "chat", "question"]);
-const rewards = new Map([["read", [15,5]], ["mission", [60,20]], ["makeup", [30,10]]]);
-const prices = new Map([["tea",[0,5]], ["latte",[60,10]], ["soda",[150,15]], ["cocoa",[300,25]], ["milky",[450,40]]]);
-const moves = new Map([["jump",60], ["dance",150]]);
+const rewards = new Map([["read", [15,5]], ["mission", [60,20]], ["makeup", [30,10]], ["quest",[40,15]]]);
+const prices = new Map(drinks.map(([id,,,xp,cost]) => [id, [xp,cost]]));
+const moves = new Map([["wave",levels[0]], ["jump",levels[2]], ["dance",levels[5]], ["hover",levels[19]]]);
+const STUDY = 5 * 60000;
 const isUnit = n => Number.isInteger(n) && n >= 0 && n <= 22;
 const position = ({ x, z, dir }) => Number.isFinite(x) && Number.isFinite(z) &&
   Math.abs(x) <= 120 && Math.abs(z) <= 120 && (dir === 1 || dir === -1);
@@ -52,10 +61,23 @@ function nickname(value) {
 function publicFields(member) {
   const { id, nick, role, section, avatar, xp, drink, share, journal } = member;
   const progress = share ? Object.values(journal).filter(j => j.mission).length : null;
-  return { id, nick, role, section, avatar, xp, drink, progress };
+  const quests = share ? Object.values(journal).filter(j => j.quest).length : null;
+  return { id, nick, role, section, avatar, xp, drink, progress, quests };
 }
-function privateFields({ journal, xp, coins, drink, share }) {
-  return { journal, xp, coins, drink, share };
+function normalize(member) {
+  if (member.role === "professor") member.xp = member.coins = 9999;
+  if (!member.appearance) {
+    // Legacy clients drew a staff portrait even though they saved "cat".
+    if (member.role !== "student" && member.avatar === "cat") member.avatar = "staff";
+    member.appearance = 1;
+  }
+  member.notes ??= {};
+  member.theme ??= "sage";
+  member.studyMinutes ??= 0;
+  return member;
+}
+function privateFields({ journal, xp, coins, drink, share, theme, notes, studyMinutes }) {
+  return { journal, xp, coins, drink, share, theme, notes, studyMinutes };
 }
 function send(ws, data) {
   if (ws.readyState !== 1) return;
@@ -63,7 +85,7 @@ function send(ws, data) {
   catch { ws.close(); }
 }
 const fail = (ws, reason) => send(ws, { type: "error", reason });
-const fresh = () => ({ read: false, mission: false, makeup: false, attempts: 0, rating: null, score: null, note: "" });
+const fresh = () => ({ read: false, mission: false, makeup: false, quest: false, attempts: 0, rating: null, score: null, note: "" });
 
 export class AcademyRoom extends DurableObject {
   constructor(ctx, env, validators) {
@@ -78,14 +100,46 @@ export class AcademyRoom extends DurableObject {
     this.open = this.read("open") ?? [0];
     this.live = this.read("live") ?? null;
     this.notes = this.read("notes") ?? [];
+    this.stats = this.read("stats");
+    if (!this.stats) {
+      // Existing users have made at least one visit. No historic login
+      // telemetry is available, so count exactly one per existing account.
+      let visitors = 0;
+      for (const _ of this.kv.list({ prefix: "member:" })) visitors++;
+      this.stats = { visitors, visits: visitors };
+      this.write("stats", this.stats);
+    }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
     for (const ws of ctx.getWebSockets()) {
       const session = ws.deserializeAttachment();
-      if (session && ws.readyState === 1) this.clients.set(ws, session);
+      if (session && ws.readyState === 1) {
+        if (session.player && !session.version) {
+          Object.assign(session.player, publicFields(this.member(session.player.id)));
+          session.version = 2;
+          if (session.player.seat) session.studySince = Date.now();
+          ws.serializeAttachment(session);
+        }
+        this.clients.set(ws, session);
+      }
     }
   }
 
   read(key) { return JSON.parse(this.kv.get(key) ?? "null"); }
+  member(id) { return normalize(this.read("member:" + id)); }
+  // This RPC takes only the token supplied in the request header. Neither
+  // credentials nor account fields are returned to the asset gateway.
+  async #tokenMember(token) {
+    if (!this.codes || typeof token !== "string" || !/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(token)) return null;
+    const hash = await digest(token);
+    const member = this.read("member:" + token.slice(0,32));
+    return member?.access?.hash === hash && member.access.expires > Date.now() ? normalize(member) : null;
+  }
+  async verifyAccess(token, unit, slide) {
+    if (!isUnit(unit) || !Number.isInteger(slide) || slide < 1 || slide > 60) return false;
+    const member = await this.#tokenMember(token);
+    return !!member && (member.role !== "student" || this.open.includes(unit) ||
+      (this.live?.unit === unit && this.live.slide === slide));
+  }
   write(key, data) { this.kv.put(key, JSON.stringify(data)); }
   active(ws, s) { return this.clients.get(ws) === s && ws.readyState === 1; }
   async fetch() {
@@ -107,15 +161,22 @@ export class AcademyRoom extends DurableObject {
       send(ws, text);
     }
   }
-  visible(p) {
-    return p.avatar ? p : { ...p, avatar: this.kv.get("art:" + p.id) ?? "cat" };
+  visible(p, owner = false) {
+    const room = roomAt(p.x,p.z);
+    const pos = !owner && room?.id === "home" ? { ...p, x: room.x, z: room.z, dir: 1 } : p;
+    return pos.avatar ? pos : { ...pos, avatar: this.kv.get("art:" + p.id) ?? "cat" };
   }
   publish(s, skip) {
-    this.broadcast({ type: "player", player: this.visible(s.player) }, skip);
+    const visitor = this.visible(s.player);
+    if (roomAt(s.player.x,s.player.z)?.id !== "home") return this.broadcast({ type: "player", player: visitor }, skip);
+    for (const [ws, peer] of this.clients) {
+      if (ws === skip || !peer.player || peer.expires <= Date.now()) continue;
+      send(ws, { type: "player", player: peer === s ? this.visible(s.player, true) : visitor });
+    }
   }
   save(ws, s, member, force = false) {
     // Keep all private progress and uploaded images outside WebSocket attachments.
-    this.write("member:" + member.id, member);
+    this.write("member:" + member.id, normalize(member));
     const before = s.player, fields = publicFields(member);
     if (force || Object.keys(fields).some(k => before[k] !== fields[k])) {
       Object.assign(s.player, fields);
@@ -135,13 +196,14 @@ export class AcademyRoom extends DurableObject {
       if (!p || session.expires <= Date.now()) continue;
       if (p.id === id) {
         previous = p;
+        if (p.seat) s.studySince = session.studySince;
         this.disconnect(remote, "replaced", false);
         continue;
       }
       // Large custom portraits are delivered separately so the welcome
       // packet stays small in a classroom of 60 or more illustrated avatars.
       if (!p.avatar && bytes >= 420000) {
-        players.push({ ...p, avatar: "cat" });
+        players.push(this.visible({ ...p, avatar: "cat" }));
         supplements.push(p);
       } else {
         const view = this.visible(p);
@@ -151,13 +213,14 @@ export class AcademyRoom extends DurableObject {
     }
     const initial = previous ?? { x: 0, z: 0, dir: 1, seat: null, mode: "focus" };
     s.player = { ...initial, ...publicFields(member) };
+    s.version = 2;
     s.expires = member.access.expires;
     s.seen = Date.now();
     ws.serializeAttachment(s);
-    players.push(this.visible(s.player));
+    players.push(this.visible(s.player, true));
     this.expireNotes();
     send(ws, { type: "welcome", id, token, players, private: privateFields(member),
-      open: this.open, live: this.live, notes: this.notes });
+      open: this.open, live: this.live, notes: this.notes, stats: this.stats });
     for (const p of supplements) send(ws, { type: "player", player: this.visible(p) });
     this.publish(s, ws);
   }
@@ -175,11 +238,9 @@ export class AcademyRoom extends DurableObject {
     try {
       if (data.type === "resume") {
         const { token } = data;
-        if (typeof token !== "string" || !/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(token)) return fail(ws, "expired");
-        const hash = await digest(token);
+        const member = await this.#tokenMember(token);
         if (!this.active(ws, s)) return;
-        const member = this.read("member:" + token.slice(0,32));
-        if (!member?.access || member.access.hash !== hash || member.access.expires <= Date.now()) return fail(ws, "expired");
+        if (!member) return fail(ws, "expired");
         if (this.roomFull(member.id)) return fail(ws, "full");
         return this.join(ws, s, member, token);
       }
@@ -196,8 +257,9 @@ export class AcademyRoom extends DurableObject {
         email = label(data.email, 254);
         nick = nickname(data.nick);
         if (!name || !nick || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) return fail(ws, "invalid");
-        avatar = data.avatar ?? "cat";
-        if (!avatars.has(avatar)) {
+        const staff = ticket !== "A" && ticket !== "B";
+        avatar = data.avatar ?? (staff ? "staff" : "cat");
+        if (!preset(avatar, staff)) {
           if (typeof avatar !== "string" || !await this.guard.validDrawing(avatar)) return fail(ws, "profile");
           picture = avatar;
           avatar = null;
@@ -221,7 +283,7 @@ export class AcademyRoom extends DurableObject {
         if (this.kv.get("identity:" + number)) return fail(ws, "registered");
         if (this.roomFull(id)) return fail(ws, "full");
         member = { id, nick, avatar, role: staff ? ticket : "student", section: staff ? "" : ticket,
-          xp: 0, coins: 0, drink: null, share: false, journal: {} };
+          xp: 0, coins: 0, drink: null, share: false, journal: {}, appearance: 1 };
         if (staff) this.kv.put("role:" + ticket, id);
         this.write("identity:" + number, { name, email, id, salt, hash });
         if (picture) this.kv.put("art:" + id, picture);
@@ -238,12 +300,16 @@ export class AcademyRoom extends DurableObject {
           return fail(ws, "credentials");
         }
         if (this.roomFull(id)) return fail(ws, "full");
-        member = this.read("member:" + id);
+        member = this.member(id);
         this.kv.delete("misses:" + id);
         this.kv.delete("blocked:" + id);
       }
       member.access = { hash: key, expires: Date.now() + WEEK };
-      this.write("member:" + id, member);
+      this.write("member:" + id, normalize(member));
+      this.stats.visits++;
+      if (registering) this.stats.visitors++;
+      this.write("stats", this.stats);
+      this.broadcast({ type: "stats", stats: this.stats });
       this.join(ws, s, member, token);
     } finally {
       this.processing.delete(ws);
@@ -257,7 +323,7 @@ export class AcademyRoom extends DurableObject {
         (avatar !== undefined && typeof avatar !== "string")) return fail(ws, "profile");
     if (this.processing.has(ws) || !this.guard.take(s, "profile", 1, 3)) return fail(ws, "slow");
     ws.serializeAttachment(s);
-    const custom = avatar !== undefined && !avatars.has(avatar);
+    const custom = avatar !== undefined && !preset(avatar, s.player.role !== "student");
     if (custom) {
       this.processing.add(ws);
       try {
@@ -267,7 +333,7 @@ export class AcademyRoom extends DurableObject {
       }
       if (!this.active(ws, s) || s.expires <= Date.now()) return;
     }
-    const member = this.read("member:" + s.player.id);
+    const member = this.member(s.player.id);
     member.nick = nick;
     if (share !== undefined) member.share = share;
     if (avatar !== undefined) {
@@ -293,7 +359,20 @@ export class AcademyRoom extends DurableObject {
     // A demonstration can precede release. Following it never counts as a
     // student's own attempt or unlocks student missions on the server.
     if (unit !== null && (!isUnit(unit) || !Number.isInteger(step) || step < 0 || step > 4096)) return fail(ws, "invalid");
-    this.live = unit === null ? null : { unit, step };
+    const next = unit === null ? null : { unit, step };
+    if (next && data.slide != null) {
+      if (!Number.isInteger(data.slide) || data.slide < 1 || data.slide > 60) return fail(ws, "invalid");
+      next.slide = data.slide;
+    }
+    if (next && data.lab != null) {
+      const { input, step: labStep } = data.lab;
+      if (!Array.isArray(input) || !Number.isInteger(labStep)) return fail(ws, "invalid");
+      const fields = input.slice(0,8);
+      if (!fields.every(value => typeof value === "string")) return fail(ws, "invalid");
+      next.lab = { input: fields.map(value => [...value].slice(0,200).join("")),
+        step: Math.max(0,Math.min(9999,labStep)) };
+    }
+    this.live = next;
     this.write("live", this.live);
     this.broadcast({ type: "present", live: this.live });
   }
@@ -301,9 +380,14 @@ export class AcademyRoom extends DurableObject {
     const { unit, kind, rating, note, score } = data;
     if (!isUnit(unit)) return fail(ws, "invalid");
     if (s.player.role === "student" && !this.open.includes(unit)) return fail(ws, "closed");
-    const member = this.read("member:" + s.player.id);
+    const member = this.member(s.player.id);
     const record = member.journal[unit] ?? fresh();
-    if (kind === "assess") {
+    if (kind === "work") {
+      const answers = data.answers;
+      if (!Array.isArray(answers) || answers.length !== 3 ||
+          !answers.every(s => typeof s === "string" && s.length <= 800)) return fail(ws, "invalid");
+      record.answers = answers.map(s => s.trim());
+    } else if (kind === "assess") {
       if (rating == null && note === undefined) return fail(ws, "invalid");
       if (rating != null) {
         if (!Number.isInteger(rating) || rating < 1 || rating > 4) return fail(ws, "invalid");
@@ -313,6 +397,10 @@ export class AcademyRoom extends DurableObject {
         if (typeof note !== "string" || note.length > 1200 || [...note].length > 600) return fail(ws, "invalid");
         record.note = note.trim();
       }
+    } else if (kind === "quest") {
+      // Field activities have their own reward and never overwrite the
+      // last scored practice or a reflection on the underlying concept.
+      if (score !== 100) return fail(ws, "invalid");
     } else if (kind === "attempt" || kind === "mission" || kind === "makeup") {
       // Formative practice is reported by the learning client, not an exam
       // score. Rewards depend on the server's prior state, not client XP.
@@ -334,13 +422,59 @@ export class AcademyRoom extends DurableObject {
   buy(ws, s, { drink }) {
     const price = prices.get(drink);
     if (!price) return fail(ws, "invalid");
-    const member = this.read("member:" + s.player.id);
+    const member = this.member(s.player.id);
     if (member.drink === drink) return send(ws, { type: "private", private: privateFields(member) });
     if (member.xp < price[0]) return fail(ws, "locked");
     if (member.coins < price[1]) return fail(ws, "coins");
     member.coins -= price[1];
     member.drink = drink;
     this.save(ws, s, member);
+  }
+  gift(ws, s, { id, drink }) {
+    if (s.player.role !== "professor") return fail(ws, "forbidden");
+    if (!prices.has(drink) || typeof id !== "string") return fail(ws, "invalid");
+    for (const [receiver, peer] of this.clients) {
+      if (peer.player?.id !== id || peer.expires <= Date.now() || receiver.readyState !== 1) continue;
+      if (peer.player.role !== "student") return fail(ws, "forbidden");
+      const member = this.member(id);
+      member.drink = drink;
+      this.save(receiver, peer, member);
+      const notice = { type: "gift", from: s.player.id, to: id, drink };
+      send(receiver, notice);
+      return send(ws, notice);
+    }
+    return fail(ws, "away");
+  }
+  home(ws, s, { theme, date, text }) {
+    if (theme === undefined && date === undefined) return fail(ws, "invalid");
+    const member = this.member(s.player.id);
+    if (theme !== undefined) {
+      if (!themes.has(theme)) return fail(ws, "invalid");
+      if (theme === "amber" && member.xp < levels[24]) return fail(ws, "locked");
+      member.theme = theme;
+    }
+    if (date !== undefined || text !== undefined) {
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10) !== date ||
+          typeof text !== "string" || text.length > 1200 || [...text].length > 600) return fail(ws, "invalid");
+      if (!text.trim()) delete member.notes[date];
+      else {
+        if (!(date in member.notes) && Object.keys(member.notes).length >= 366) return fail(ws, "full");
+        member.notes[date] = text.trim();
+      }
+    }
+    this.save(ws, s, member);
+  }
+  credit(s, end) {
+    if (!s.player?.seat || !Number.isFinite(s.studySince)) return;
+    const blocks = Math.floor((Math.min(end,s.expires) - s.studySince) / STUDY);
+    if (blocks < 1) return;
+    s.studySince += STUDY * blocks;
+    const member = this.member(s.player.id);
+    member.studyMinutes += blocks * 5;
+    member.xp += blocks * 5;
+    member.coins += blocks * 2;
+    return normalize(member);
   }
   expireNotes() {
     if (this.notes.length && this.notes[0].at + WEEK <= Date.now()) {
@@ -395,7 +529,7 @@ export class AcademyRoom extends DurableObject {
       return fail(ws, "credentials");
     }
     if (type === "logout") {
-      const member = this.read("member:" + p.id);
+      const member = this.member(p.id);
       member.access = null;
       this.write("member:" + p.id, member);
       return this.disconnect(ws, "logout");
@@ -404,8 +538,13 @@ export class AcademyRoom extends DurableObject {
       if (p.seat || !take(s, "move", 14, 24)) return;
       const { x, z, dir } = data;
       if (!position(data)) return fail(ws, "invalid");
+      const room = roomAt(x,z);
+      const anonymous = room?.id === "home";
+      const alreadyHome = anonymous && roomAt(p.x,p.z)?.id === "home";
       Object.assign(p, { x, z, dir });
       ws.serializeAttachment(s);
+      if (alreadyHome) return;
+      if (anonymous) return this.broadcast({ type, id: p.id, x: room.x, z: room.z, dir: 1 }, ws);
       return this.broadcast({ type, id: p.id, x, z, dir }, ws);
     }
     if (!take(s, "events", 8, 18)) return fail(ws, "slow");
@@ -414,6 +553,8 @@ export class AcademyRoom extends DurableObject {
     if (type === "present" || type === "release") return this.teach(ws, s, data);
     if (type === "journal") return this.journal(ws, s, data);
     if (type === "buy") return this.buy(ws, s, data);
+    if (type === "gift") return this.gift(ws, s, data);
+    if (type === "home") return this.home(ws, s, data);
     if (type === "chat" || type === "note" || type === "remove") {
       if (!take(s, "social", 1, 5)) return fail(ws, "slow");
       ws.serializeAttachment(s);
@@ -422,7 +563,8 @@ export class AcademyRoom extends DurableObject {
     if (type === "action") {
       if (!moves.has(data.action)) return fail(ws, "invalid");
       if (p.xp < moves.get(data.action)) return fail(ws, "locked");
-      return this.broadcast({ type, id: p.id, action: data.action });
+      const event = { type, id: p.id, action: data.action };
+      return roomAt(p.x,p.z)?.id === "home" ? send(ws,event) : this.broadcast(event);
     }
     if (type === "mode") {
       if (!modes.has(data.mode)) return fail(ws, "invalid");
@@ -436,7 +578,8 @@ export class AcademyRoom extends DurableObject {
       for (const other of this.clients.values()) {
         if (other.player?.seat === chair.id && other.expires > Date.now()) return fail(ws, "taken");
       }
-      Object.assign(p, { x: chair.x, z: chair.z, seat: chair.id, dir: +chair.id.slice(1) % 2 ? -1 : 1 });
+      if (!p.seat) s.studySince = Date.now();
+      Object.assign(p, { x: chair.x, z: chair.z, seat: chair.id, dir: chair.dir });
     } else if (type === "stand") {
       // Standing up and travelling are one transition. A late chair echo
       // would otherwise pull the traveller back to the previous location.
@@ -444,7 +587,10 @@ export class AcademyRoom extends DurableObject {
         if (!position(data)) return fail(ws, "invalid");
         Object.assign(p, { x: data.x, z: data.z, dir: data.dir });
       }
+      const earned = this.credit(s, Date.now());
       p.seat = null;
+      delete s.studySince;
+      if (earned) return this.save(ws, s, earned, true);
     } else return fail(ws, "invalid");
     ws.serializeAttachment(s);
     this.publish(s);
@@ -462,6 +608,11 @@ export class AcademyRoom extends DurableObject {
     this.clients.delete(ws);
     if (notify && s?.player) {
       for (const other of this.clients.values()) if (other.player?.id === s.player.id) return;
+      if (s.player.seat) {
+        const seen = Math.max(s.seen, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0);
+        const earned = this.credit(s, Date.now() - seen <= 45000 ? Date.now() : seen);
+        if (earned) this.write("member:" + earned.id, earned);
+      }
       // A device handoff uses notify=false and retains the live step.
       // An actual departure must not strand students in a stale lecture.
       if (s.player.role === "professor" && this.live) {
@@ -493,6 +644,9 @@ export class AcademyRoom extends DurableObject {
       else if (ws.readyState !== 1 || (s.player ? now - seen > 150000 : now - s.joinedAt > 180000)) {
         this.drop(ws);
         if (ws.readyState === 1) ws.close(1001, "Connection expired");
+      } else if (s.player?.seat && now - seen <= 45000) {
+        const earned = this.credit(s, now);
+        if (earned) this.save(ws, s, earned);
       }
     }
     this.expireNotes();

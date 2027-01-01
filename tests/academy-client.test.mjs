@@ -8,9 +8,18 @@ import {sites} from '../docs/academy/land-map.js';
 import {portrait} from '../docs/academy/art.js';
 
 test('staff portraits are distinct, and a closed topic never seals a café or the library',()=>{
- const staff=['professor','ta1','ta2'].map(role=>portrait({role,avatar:'cat'}));
+ const staff=['professor','ta1','ta2'].map(role=>portrait({role,avatar:'staff'}));
  assert.equal(new Set(staff).size,3);
  assert.ok(staff.every(pic=>pic.startsWith('data:image/svg+xml')));
+ const avatars=['cat','bunny','dino','sprout','rice','puff','fox','otter','owl','bear'];
+ assert.equal(new Set(avatars.map(avatar=>portrait({role:'student',avatar}))).size,10);
+ for(const role of ['professor','ta1','ta2']){
+  assert.ok(staff.includes(portrait({role})));
+  for(const avatar of [...avatars,'data:image/png;base64,QUJD']){
+   assert.equal(portrait({role,avatar}),portrait({role:'student',avatar}));
+  }
+ }
+ assert.ok(!staff.includes(portrait({role:'student',avatar:'staff'})));
  const lessons=new Set(['academy']),access=id=>available(id,lessons);
  for(const s of sites){
   const free=['cafe','stars','library','academy'].includes(s.id);
@@ -69,7 +78,13 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  ids.self.append(new Node('img'),new Node('strong'),new Node('small'));
  access.elements={password:{}};access.reset=()=>{};
  const doc=new Node();doc.getElementById=k=>ids[k];doc.body=new Node();doc.createElement=tag=>new Node(tag);doc.createElementNS=(_,tag)=>new Node(tag);
- let ws;
+ let ws,sound,requested;
+ class Audio{
+  constructor(){sound=this;this.paused=true;this.currentTime=0}
+  play(){this.paused=false;this.onplay?.();return Promise.resolve()}
+  pause(){this.paused=true;this.onpause?.()}
+  removeAttribute(){}load(){}
+ }
  const events=[];
  class Socket{
   constructor(){ws=this;this.readyState=1}
@@ -81,7 +96,9 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
   return next(id,ctx);
  }});
  t.after(()=>hooks.deregister());
- Object.assign(globalThis,{document:doc,WebSocket:Socket,sessionStorage:{setItem(){},getItem(){},removeItem(){}},
+ Object.assign(globalThis,{document:doc,WebSocket:Socket,Audio,fetch:async(url,o)=>{
+    requested={url,...o};return new Response(new Blob(['page']));
+   },sessionStorage:{setItem(){},getItem(){},removeItem(){}},
    FormData:class extends Map{constructor(){super()}},setInterval(){},setTimeout(){},clearTimeout(){}});
  await import('../docs/academy/app.js');
  const rx=data=>ws.onmessage({data:JSON.stringify(data)});
@@ -93,6 +110,18 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  };
  join();
  assert.equal(ids.faculty.children.length,3);
+ assert.ok(!sound.paused&&sound.src.endsWith('lantern.mp3'));
+ ids.skyButtons.button('Music').click();body.button('Pause').click();
+ assert.equal(sound.paused,true);ids.close.click();
+ rx({type:'stats',stats:{visitors:72,visits:88}});assert.equal(ids.visitors.textContent,'72 visitors · 88 visits');
+ rx({type:'player',player:{...member,id:'student',role:'student',section:'A',nick:'Finch'}});
+ dock.button('Map').click();body.button('Lantern Café').click();
+ assert.equal(events.at(-1).z,99);ids.pin.button('Drinks').click();
+ const [to,drink]=body.querySelectorAll('select');to.value='student';to.onchange();drink.value='soda';
+ body.button('Send gift').click();
+ assert.deepEqual(events.at(-1),{type:'gift',id:'student',drink:'soda'});
+ ids.close.click();ids.pin.button('Go outside').click();
+ assert.equal(events.at(-1).z,-5);
  dock.button('Lessons').click();
  body.querySelectorAll('button').filter(b=>b.textContent==='Present')[11].click();
  assert.deepEqual(events.at(-1),{type:'present',unit:11,step:0});
@@ -101,6 +130,12 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  body.querySelector('.alc-nav').children[2].click();
  assert.equal(events.at(-1).step,1);
  tools.button('Release unit').click();assert.deepEqual(events.at(-1),{type:'release',unit:11,open:true});
+ tools.button('Slides').click();assert.equal(events.at(-1).slide,2);
+ rx({type:'present',live:{unit:11,step:0,slide:2}});
+ assert.equal(requested.headers.Authorization,'Bearer synthetic');assert.ok(requested.url.endsWith('/page/11/2'));
+ tools.button('Interactive').click();assert.equal(events.at(-1).slide,null);
+ rx({type:'present',live:{unit:11,step:0}});
+ assert.ok(body.button('Interactive lab'));
  rx({type:'logout'});member.role='student';join();
  rx({type:'present',live:{unit:11,step:2}});ids.broadcast.click();
  assert.equal(body.querySelector('.alc-nav'),undefined);
@@ -122,11 +157,25 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  rx({type:'error',reason:'slow'});assert.equal(panel.dataset.page,'reflect');
  rx({type:'private',private:{...entry,journal:{11:{rating:2,note:'Explain why.'}}}});
  assert.equal(panel.dataset.page,'journal');
+ body.button('Report').click();
+ assert.equal(panel.dataset.page,'worksheet');
+ const fields=body.querySelectorAll('textarea');fields[0].value='trial';
+ body.button('Save draft').click();
+ assert.deepEqual(events.at(-1),{type:'journal',unit:11,kind:'work',answers:['trial','','']});
  ids.close.click();dock.button('Seats').click();
  body.button('01 · Available').click();assert.equal(events.at(-1).seat,'c0');
  rx({type:'player',player:{...member,seat:'c0'}});
  assert.equal(panel.dataset.page,'courses');
  body.button('Review').click();assert.ok(tools.button('Finish review'));
+ ids.close.click();dock.button('Map').click();body.button('Willow Library').click();
+ assert.equal(events.at(-1).type,'stand');assert.equal(events.at(-1).z,99);
+ ids.pin.button('Take a seat').click();
+ body.button('01 · Available').click();assert.equal(events.at(-1).seat,'il0');
+ ids.close.click();dock.button('Map').click();body.button('My Study').click();
+ ids.pin.button('My desk').click();assert.equal(panel.dataset.page,'home');
+ ids.close.click();dock.button('Lessons').click();body.button('3D quest').click();
+ assert.equal(ids.quest.hidden,false);
+ ids.quest.button('Exit').click();assert.equal(ids.quest.hidden,true);
  rx({type:'logout'});member.role='ta1';join();dock.button('Lessons').click();
  assert.equal(body.button('Present'),undefined);
  assert.equal(body.button('Release unit'),undefined);

@@ -50,7 +50,16 @@ function compact(points){
 
 export function commons({state,me,send}){
  let draft='',memo='',sketch=[],view=null,pendingChat,pendingNote;
- let audio,index=0,single=false;
+ let audio,index=0,single=false,autostart=true;
+ function autoplay(){
+  if(!autostart||typeof Audio==='undefined'||audio&&!audio.paused)return;
+  const a=player();
+  // Restored sessions may require the first trusted tap or keypress.
+  a.play().catch(()=>{});
+ }
+ for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{
+  if(me()&&autostart&&(!audio||audio.paused))autoplay();
+ },true);
  function chat(){
   openPage('chat','Common room','친구와 대화');
   tools.append(btn('Board','중앙 게시판',board));
@@ -248,7 +257,7 @@ export function commons({state,me,send}){
 
  function player(){
   if(audio)return audio;
-  const a=new Audio();audio=a;a.preload='none';a.volume=.48;
+  const a=new Audio();audio=a;a.preload='none';a.volume=.23;
   a.src='../music/'+tracks[index][0]+'.mp3';
   const update=()=>{if(a===audio&&page('music'))view?.update()};
   a.onplay=a.onpause=a.onloadedmetadata=update;
@@ -261,7 +270,8 @@ export function commons({state,me,send}){
   const a=player();
   if(i!==index||a.error){
    index=i;a.src='../music/'+tracks[i][0]+'.mp3';
-  }else if(!a.paused){a.pause();return}
+  }else if(!a.paused){autostart=false;a.pause();return}
+  autostart=true;
   a.play().catch(e=>{
    if(a===audio&&e.name!=='AbortError')toast('Open Music and press Play to retry.','음악에서 재생을 다시 눌러 주세요.');
   });
@@ -277,7 +287,9 @@ export function commons({state,me,send}){
   seek.setAttribute('aria-label','Playback position');
   seek.style.accentColor='var(--pine)';
   seek.oninput=()=>{a.currentTime=Number(seek.value);time()};
-  actions.append(playButton,next,repeat,timer);
+  const volume=node('input');volume.type='range';volume.min=0;volume.max=100;volume.value=Math.round(a.volume*100);
+  volume.oninput=()=>{a.volume=Number(volume.value)/100};
+  actions.append(playButton,next,repeat,timer,textField('Volume','음량',volume));
   now.append(node('span','caps','Now playing','선택한 곡'),title,seek,actions);
   body.append(now,node('small','','The four tracks loop in order. Music continues when you close this panel.',
    '기본은 네 곡을 순서대로 반복합니다. 창을 닫아도 음악이 계속 재생됩니다.'));
@@ -306,9 +318,9 @@ export function commons({state,me,send}){
   view={kind:'music',time,update};update();
  }
  function reset(){
-  const a=audio;audio=null;view=null;single=false;index=0;
+  const a=audio;audio=null;view=null;single=false;autostart=true;index=0;
   if(a){a.pause();a.removeAttribute('src');a.load()}
   draft='';memo='';sketch=[];pendingNote=pendingChat=null;
  }
- return {chat,board,music,refresh,reset};
+ return {chat,board,music,refresh,reset,autoplay};
 }

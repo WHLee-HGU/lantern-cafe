@@ -1,0 +1,96 @@
+/* Room labels and the expedition view share the campus palette. */
+#area #visitors{font-size:11px;color:#895334}
+#pin{max-width:calc(100vw - 470px);flex-wrap:wrap;justify-content:center}
+#pin button{font-size:.88rem}
+#pin button:first-child:not(.solid){background:#fff0cb}
+#panel.seats .grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+#panel.seats .bar+.bar,#panel.map .bar{margin:10px 0 17px}
+#panel.seats .grid button{padding:11px 6px;overflow-wrap:anywhere}
+.portalBtn{color:#6a4029;border-color:#dfb276;background:#f8e5bb}
+.portalBtn:before{content:"✧";margin-right:.38em}
+#tools{flex-wrap:wrap}
+#reader.reference{display:flex;flex-direction:column;height:100%;min-height:0;background:#193530}
+.slideFrame{display:grid;place-items:center;flex:1;overflow:auto;min-height:0;color:#fdf4dd}
+.slideFrame small{color:#fdf4dd}
+.slideFrame img{display:block;width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;cursor:zoom-in}
+.slideFrame:not(.zoom){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.slideFrame.zoom{display:block}
+.slideFrame.zoom img{width:max(1440px,155%);height:auto;cursor:zoom-out}
+.reference .bar{padding:10px max(15px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom));background:var(--vellum)}
+.reference select{width:auto}
+#tags .rune{pointer-events:auto;cursor:pointer;text-align:center;min-width:44px;color:#173c35;background:#fff6d8;border:2px solid #bf8e52;box-shadow:0 4px 9px #30292233;padding:7px 10px;border-radius:16px;font-size:15px}
+#tags .rune.lit{color:#ffecac;background:#295749;border-color:#ffe098}
+#tags .rune:hover{border-color:#ffce7f;box-shadow:0 0 0 4px #fff4cf99}
+#hud.onQuest :is(#where,#self,#dock,#skyButtons,#top,#pin){display:none}
+#quest{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(635px,95vw);background:#fffaedfa;border:1px solid #edd7b7;border-radius:19px;padding:11px 18px;box-shadow:var(--shadow);line-height:1.32;max-height:95dvh;overflow:auto}
+.questTitle,.questBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.questTitle strong{font:600 20px Georgia,serif;flex:1}
+.questTitle small{font-weight:700;color:var(--gold)}
+#quest button{font-size:13px;padding:7px 13px}
+#quest progress{width:100%;accent-color:var(--pine);height:7px;display:block;margin:5px 0 9px}
+#quest .objective{font-size:14px}
+#quest .trail{min-height:1.6em;display:block;color:#80552a;margin-top:4px;font-variant-numeric:tabular-nums}
+.questBar{margin-top:6px}
+.questBar .solid{margin-left:auto}
+.miniMap{position:relative;aspect-ratio:2;background:#dbe5c7;border-radius:15px;margin:10px 0}
+.miniMap button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
+.miniMap i{position:absolute;height:4px;background:#6a805d;transform-origin:0 center}
+.miniMap i.lit{background:#e7a448}
+@media(max-width:1080px){
+ #pin{max-width:calc(100vw - 148px);bottom:92px}
+ #pin button{font-size:12px}
+}
+@media(max-width:760px),(max-height:560px){
+ #visitors{white-space:nowrap}
+ #area #visitors,#area #count{font-size:10px}
+ #broadcast{top:78px}
+ #where{max-width:41vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #self{max-width:54vw}
+ #self span{min-width:0}
+ #self small{font-size:10px}
+ #self strong{white-space:nowrap}
+ #pin{bottom:84px;max-width:calc(100vw - 132px);justify-content:flex-end}
+ #pin button{padding:8px 10px}
+ #quest{top:max(6px,env(safe-area-inset-top));padding:9px 12px}
+ #quest .objective{font-size:13px}
+ #quest button{font-size:11px;padding:7px 8px}
+ #quest .questTitle strong{font-size:17px}
+ #quest .trail{font-size:11px}
+ #quest progress{margin:3px 0 5px}
+ .questBar{gap:5px}
+ #tags .rune{font-size:12px;min-width:34px;padding:6px 7px}
+ #hud.onQuest #stick{bottom:24px}
+ .reference .bar{padding:6px;gap:5px;font-size:12px}
+ .reference select,.reference .bar button{font-size:12px;padding:6px}
+}
+@media(max-width:445px){
+ #pin{right:9px}
+ #area img{display:none}
+ #skyButtons button{padding:7px}
+ #tags .rune{font-size:11px;padding:6px 4px}
+}
+@media(max-height:650px) and (min-height:541px){
+ #dock button{padding:5px 3px}
+ #pin{right:74px;max-width:calc(100vw - 190px)}
+}
+@media(max-height:540px){
+ #pin{max-width:calc(100vw - 420px);bottom:12px;right:50%;justify-content:center}
+ #pin button{font-size:11px;padding:6px}
+ #dock button{padding:3px 4px}
+ #dock{top:65px}
+ #quest{width:30vw;top:50%;left:8px;transform:translateY(-50%);font-size:11px;padding:10px}
+ #quest:has(.miniMap){width:min(96vw,550px);left:50%;transform:translate(-50%,-50%)}
+ #hud.onQuest #stick{right:10px;left:auto;width:74px;height:74px;bottom:10px}
+ .questBar .solid{margin-left:0}
+}
+@media(max-width:650px) and (max-height:540px){
+ #pin{max-width:62vw;bottom:70px;right:10px;transform:none}
+}
+#shortcut{display:block;font-size:12px;margin:5px auto 0;border:none;color:var(--gold);box-shadow:none;background:transparent;text-decoration:underline}
+.journal progress{display:block;accent-color:var(--pine);width:100%;height:10px;margin:12px 0}
+.worksheet textarea{margin-top:6px;font-weight:400;font-size:16px}
+@media(max-height:650px){#tags .rune{font-size:11px;padding-inline:4px}}
+.shop .row>div{min-width:115px;flex:1}
+.shop .row canvas{flex-shrink:0}
+#tags .spot.doorway{color:#ffedbf;border-color:#f3d08d;background:#27483ee6}
+#pin .portalBtn{background:#fff0bc}

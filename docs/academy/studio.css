@@ -1,0 +1,48 @@
+/* The sketchbook and the reward shelf share the academy's paper surfaces. */
+.artBench{display:grid;grid-template-columns:minmax(260px,43%) minmax(0,1fr);gap:24px;margin-top:20px}
+.artDrawing{background:#f0e9d8;border:1px solid #d6c5a3;border-radius:18px;padding:18px 12px;text-align:center;align-self:start}
+.artDrawing .pad{width:min(100%,260px);height:auto;cursor:crosshair;background-color:#fffdf6;background-image:radial-gradient(#dccbad82 1px,transparent 1px);background-size:16px 16px}
+.artDrawing .bar,.inkBox{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap}
+.artDrawing .bar button{padding:.55em .9em}
+.inkBox{margin:4px 0 16px}
+.inkBox button{width:clamp(28px,5vw,34px);height:clamp(28px,5vw,34px);border-radius:50%;padding:0;border:3px solid #fffdf6;box-shadow:0 1px 3px #58321d35}
+.inkBox button[aria-pressed=true]{outline:2px solid var(--pine);outline-offset:1px}
+.artForm{display:flex;flex-direction:column;gap:10px;min-width:0}
+.artForm input,.entryDate input,.home textarea{margin-top:5px;font-size:16px;font-weight:400}
+.artForm .shareLine{display:flex!important;align-items:center;margin-bottom:7px;gap:5px}
+.shareLine input{width:17px;height:17px;flex:none}
+.artChoices{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:4px}
+.artChoices .thumb img{width:100%;aspect-ratio:1/1.1;height:auto;display:block}
+.artChoices .thumb[aria-pressed=true]{background:#ecf3db!important;outline:2px solid #417562;outline-offset:1px}
+.artChoices .uniform{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.85rem;padding:6px}
+.artChoices .uniform img{height:37px}
+.shop progress{width:min(300px,100%);height:8px;display:block;accent-color:var(--pine)}
+.shop .callout .bar{margin:12px 0}
+.xpDetail{border-top:1px solid #cdd5c5;padding-top:12px;font-size:.9rem}
+.xpDetail summary{cursor:pointer;font-weight:600}
+.perk{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:6px;padding:6px 0}
+.presentForm,.entryDate{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:12px 0}
+.presentForm label,.entryDate label{flex:1;min-width:min(145px,100%)}
+.presentForm select,.entryDate input{display:block;min-height:44px;width:100%;font-size:16px;margin-top:4px;font-weight:500}
+.presentForm button,.entryDate button{min-height:45px}
+.themeChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px}
+.themeChoices button{padding:8px;font-size:.88rem}
+.themeChoices button::before{content:"";display:block;height:40px;border-radius:7px;margin-bottom:7px;background:linear-gradient(120deg,var(--dye) 50%,var(--trim) 50% 75%,#f9debb 75%)}
+.themeChoices .sage{--dye:#679473;--trim:#9ebc7b}
+.themeChoices .rose{--dye:#ba5d6a;--trim:#e9a694}
+.themeChoices .sky{--dye:#456e9b;--trim:#8ab7c1}
+.themeChoices .amber{--dye:#b87339;--trim:#deb55d}
+.home textarea{background:repeating-linear-gradient(#fffefa 0 27px,#ede8d9 27px 28px);line-height:28px;padding-block:0;min-height:141px}
+.entryList{display:flex;margin-top:14px;align-items:center;flex-wrap:wrap;gap:6px}
+.entryList button{font-size:.84rem;padding:5px 9px}
+@media(max-width:640px){
+ .artBench{grid-template-columns:1fr;gap:17px;margin-top:12px}
+ .artDrawing{padding:10px 6px}
+ .artDrawing .pad{width:min(220px,100%);margin:6px auto}
+ .artForm{display:grid;grid-template-columns:minmax(0,1fr)}
+ .artChoices{gap:6px}
+ .shop .callout,.shop .card,.home .card{padding:13px}
+ .themeChoices{grid-template-columns:1fr 1fr}
+ .presentForm button{flex:1;white-space:nowrap}
+}
+@media(max-width:410px){#panel.studio #panelTitle{font-size:17px}#panel.studio #tools button{padding:6px;font-size:11px}}

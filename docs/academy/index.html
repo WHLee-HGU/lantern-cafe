@@ -5,10 +5,11 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#163e38">
  <meta name="referrer" content="no-referrer">
- <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://hgu-lantern-cafe.nicole-family-27da2896.workers.dev wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
  <title>Highbell Academy · Algorithm World</title>
+ <link rel="manifest" href="site.webmanifest">
  <link rel="icon" href="../lantern.svg"><link rel="apple-touch-icon" href="../icon-180.png">
- <link rel="stylesheet" href="academy.css?v=2"><link rel="stylesheet" href="lessons.css">
+ <link rel="stylesheet" href="academy.css?v=3"><link rel="stylesheet" href="lessons.css?v=3"><link rel="stylesheet" href="studio.css?v=3"><link rel="stylesheet" href="expansion.css?v=3">
 </head>
 <body>
  <canvas id="field" aria-label="3D campus · Drag to turn, scroll to zoom"></canvas>
@@ -34,15 +35,17 @@
     <button id="enter" class="solid" type="submit" data-ko="학교에 들어가기">Enter campus</button>
    </form>
    <p class="micro" data-ko="영어 문장에 마우스를 올리거나 길게 누르면 한국어가 보입니다.">Hover or hold for Korean · 한국어 도움말</p>
+   <button id="shortcut" type="button" data-ko="홈 화면이나 바탕화면에 바로가기 추가">Add shortcut</button>
   </section>
  </div>
  <main id="hud" hidden>
   <section id="top">
-   <button id="area" class="float"><img src="seal.svg" width="30" height="38" alt=""><span><strong>Highbell</strong><small id="count"></small></span></button>
+   <button id="area" class="float"><img src="seal.svg" width="30" height="38" alt=""><span><strong>Highbell</strong><small id="count"></small><small id="visitors"></small></span></button>
    <button id="broadcast" class="float" hidden></button>
    <div id="skyButtons" class="float"></div>
   </section>
   <aside id="dock" class="float"></aside>
+  <section id="quest" hidden></section>
   <div id="pin"></div>
   <div id="stick"><i></i></div>
   <button id="self" class="float"><img alt=""><span><strong></strong><small></small></span></button>
@@ -54,6 +57,6 @@
  </dialog>
  <div id="alert" role="status" hidden></div><div id="gloss" role="tooltip" lang="ko" hidden></div>
  <script src="../controls.js"></script>
- <script type="module" src="app.js?v=2"></script>
+ <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

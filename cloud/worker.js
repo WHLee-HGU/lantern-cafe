@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { reference } from "./reference.js";
 import { AcademyRoom } from "./academy.js";
 import room from "../docs/room.json" with { type: "json" };
 
@@ -41,6 +42,10 @@ function originAllowed(origin) {
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/page/")) {
+      const origin = request.headers.get("Origin");
+      return originAllowed(origin) ? reference(request,env,origin) : new Response(null,{status:403});
+    }
     if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
     if (url.pathname === "/health") return new Response("ok", { headers: { "Cache-Control": "no-store" } });
     if (url.pathname !== "/ws" && url.pathname !== "/academy") return new Response(null, { status: 404 });

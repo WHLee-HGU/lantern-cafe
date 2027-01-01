@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { randomUUID } from "node:crypto";
 import { seats } from "../docs/academy/land-map.js";
+import { indoorSeats, rooms } from "../docs/academy/inn-map.js";
+import { level, levels } from "../docs/academy/economy.js";
 
 const hooks = registerHooks({
   resolve(spec, context, next) {
@@ -46,6 +48,7 @@ const reg = (number, key = "A") => ({ type: "register", code: codes[key], number
 function setup(secret = codes) {
   const kv = new Map(), sockets = [];
   kv.put = (key, value) => kv.set(key, value);
+  kv.list = ({ prefix }) => new Map([...kv].filter(([key]) => key.startsWith(prefix)));
   const ctx = {
     storage: { kv, async setAlarm(at) { ctx.nextAlarm = at; } },
     getWebSockets: () => sockets.filter(ws => ws.readyState === 1),
@@ -227,6 +230,23 @@ test("repeated challenges count attempts and only earn once; self-assessments ne
   assert.equal((await f.send(c,{type:"action",action:"dance"})).reason,"locked");
 });
 
+test("worksheet answers persist privately without rewards, while sharing reveals counts only",async()=>{
+  const f=setup(),a=await f.enrolled(),b=await f.enrolled();
+  const answers=["private example","my own observation","second case"];
+  const post=(unit,answers)=>f.send(a,{type:"journal",unit,kind:"work",answers});
+  assert.equal((await post(11,answers)).reason,"closed");
+  assert.equal((await post(0,[...answers,0])).reason,"invalid");
+  assert.equal((await post(0,["","x".repeat(801),""])).reason,"invalid");
+  const {private:saved}=await post(0,answers);
+  assert.deepEqual(saved.journal[0].answers,answers);
+  assert.equal(saved.xp,0);
+  await f.send(a,{type:"journal",unit:0,kind:"quest",score:100});
+  assert.equal(b.last.player.quests,null);
+  await f.send(a,{type:"profile",share:true});
+  assert.equal(b.last.player.quests,1);
+  assert.ok(!JSON.stringify(b.received).includes(answers[0]));
+});
+
 test("focus mutes chat, drawings persist until removed by author/staff or seven-day expiry", async t => {
   let now=1800000000000;
   t.mock.method(Date,"now",()=>now);
@@ -251,4 +271,131 @@ test("focus mutes chat, drawings persist until removed by author/staff or seven-
   assert.deepEqual(JSON.parse(f.kv.get("notes")),[]);
   assert.equal(a.last.reason,"expired");
   assert.equal((await f.send(await f.connect(),{type:"resume",token:b.token})).reason,"expired");
+});
+
+test("historic counts backfill once, resume keeps the visit, sign-in adds one, staff portrait migration runs once", async () => {
+  const f=setup(), prof=await f.enrolled("professor"), a=await f.enrolled();
+  assert.deepEqual(a.last.stats,{visitors:2,visits:2});
+  f.kv.delete("stats");
+  const key="member:"+prof.id, legacy=JSON.parse(f.kv.get(key));
+  delete legacy.appearance;
+  Object.assign(legacy,{avatar:"cat",xp:15,coins:10});
+  f.kv.put(key,JSON.stringify(legacy));
+  f.wake();
+  const back=await f.connect();
+  const w=await f.send(back,{type:"resume",token:prof.token});
+  assert.deepEqual(w.stats,{visitors:2,visits:2});
+  assert.equal(w.players.at(-1).avatar,"staff");
+  assert.equal(w.private.xp,9999);
+  assert.equal(w.private.coins,9999);
+  await f.send(back,{type:"profile",avatar:"cat"});
+  const next=await f.send(await f.connect(),{type:"login",number:prof.number,password});
+  assert.equal(next.players.at(-1).avatar,"cat");
+  assert.equal(next.players.at(-1).role,"professor");
+  assert.deepEqual(next.stats,{visitors:2,visits:3});
+  assert.equal((await f.send(a,{type:"profile",avatar:"staff"})).reason,"profile");
+});
+
+test("lecture assets require the exact live slide, an open unit or teaching role, and a current token", async () => {
+  const f=setup(), p=await f.enrolled("professor"), ta=await f.enrolled("ta2"), a=await f.enrolled();
+  const access=(ws,unit=15,n=4)=>f.room.verifyAccess(ws.token,unit,n);
+  for(const staff of [p,ta])assert.ok(await access(staff));
+  assert.equal(await access(a),false);
+  assert.equal(await access(a,0),true);
+  assert.equal(await access(p,30),false);
+  assert.equal(await access(ta,3,61),false);
+  const lab={step:12345,input:Array(10).fill("x".repeat(240))};
+  await f.send(p,{type:"present",unit:15,step:2,slide:4,lab});
+  assert.equal(a.last.live.lab.step,9999);
+  assert.equal(a.last.live.lab.input.length,8);
+  assert.equal(a.last.live.lab.input[0].length,200);
+  f.wake();
+  assert.ok(await access(a));
+  assert.equal(await access(a,15,3),false);
+  await f.send(p,{type:"present",unit:15,step:3,slide:null});
+  assert.equal(await access(a),false);
+  await f.send(p,{type:"release",unit:15,open:true});
+  assert.ok(await access(a));
+  await f.send(a,{type:"logout"});
+  assert.equal(await access(a),false);
+});
+
+test("a professor can send any menu drink privately and never spend the student's balance", async () => {
+  const f=setup(), p=await f.enrolled("professor"), ta=await f.enrolled("ta1"), a=await f.enrolled();
+  const gift={type:"gift",id:a.id,drink:"milky"};
+  for(const sender of [ta,a])assert.equal((await f.send(sender,gift)).reason,"forbidden");
+  assert.equal((await f.send(p,{...gift,id:ta.id})).reason,"forbidden");
+  assert.equal((await f.send(p,{...gift,drink:"unknown"})).reason,"invalid");
+  assert.equal((await f.send(p,gift)).to,a.id);
+  assert.deepEqual(a.last,p.last);
+  assert.equal(a.received.at(-2).private.coins,0);
+  assert.equal(a.received.at(-2).private.drink,"milky");
+  assert.ok(!ta.received.some(m=>m.type==="gift"));
+  const bought=await f.send(p,{type:"buy",drink:"cocoa"});
+  assert.equal(bought.private.coins,9999);
+  assert.equal((await f.send(p,{type:"journal",kind:"read",unit:3})).private.xp,9999);
+  await f.send(a,{type:"logout"});
+  assert.equal((await f.send(p,gift)).reason,"away");
+});
+
+test("private daily notes and study locations stay private, and each field quest rewards once", async () => {
+  const f=setup(), a=await f.enrolled(), b=await f.enrolled();
+  const date="2027-01-02",text="Tomorrow I will verify my recurrence";
+  const settings={type:"home",date,text,theme:"rose"};
+  assert.equal((await f.send(a,{...settings,date:"2027-02-29"})).reason,"invalid");
+  assert.equal((await f.send(a,{...settings,theme:"amber"})).reason,"locked");
+  assert.equal((await f.send(a,settings)).private.notes[date],text);
+  const r=rooms.find(r=>r.id==="home");
+  await f.send(a,{type:"move",x:r.x+1,z:r.z+2,dir:-1});
+  assert.equal(b.last.x,r.x);
+  assert.equal(b.last.z,r.z);
+  const count=b.received.length;
+  await f.send(a,{type:"move",x:r.x+2,z:r.z-1,dir:-1});
+  assert.equal(b.received.length,count);
+  await f.send(a,{type:"profile",avatar:"owl"});
+  assert.equal(b.last.player.avatar,"owl");
+  assert.equal(b.last.player.z,r.z);
+  const q={type:"journal",kind:"quest",unit:0,score:100};
+  assert.equal((await f.send(a,{...q,unit:4})).reason,"closed");
+  assert.equal((await f.send(a,q)).private.coins,15);
+  const saved=(await f.send(a,q)).private;
+  assert.equal(saved.xp,40);
+  assert.equal(saved.journal[0].quest,true);
+  assert.equal(saved.journal[0].attempts,0);
+  f.wake();
+  const back=await f.connect();
+  const w=await f.send(back,{type:"resume",token:a.token});
+  assert.equal(w.private.theme,"rose");
+  assert.equal(w.private.notes[date],text);
+  assert.equal((await f.send(back,{...settings,text:""})).private.notes[date],undefined);
+  assert.ok(!JSON.stringify(b.received).includes(text));
+  assert.equal(levels.length,30);
+  assert.equal(level(23*(60+15+30+40)),30);
+});
+
+test("indoor study awards only whole five-minute intervals across hibernation and handoff", async t => {
+  let now=1800000000000;
+  t.mock.method(Date,"now",()=>now);
+  const f=setup(), a=await f.enrolled(), b=await f.enrolled();
+  assert.equal(new Set([...seats,...indoorSeats].map(s=>s.id)).size,220);
+  const chair=indoorSeats.find(s=>s.id==="ia63");
+  await f.send(a,{type:"sit",seat:chair.id});
+  assert.equal(b.last.player.x,chair.x);
+  assert.equal((await f.send(b,{type:"sit",seat:chair.id})).reason,"taken");
+  f.wake();
+  now+=300000;
+  a.autoTime=b.autoTime=new Date(now);
+  await f.room.alarm();
+  assert.equal(a.last.private.studyMinutes,5);
+  assert.equal(a.last.private.xp,5);
+  assert.equal(a.last.private.coins,2);
+  now+=250000;
+  const fresh=await f.connect();
+  await f.send(fresh,{type:"resume",token:a.token});
+  now+=50000;
+  const res=await f.send(fresh,{type:"stand"});
+  assert.equal(res.private.studyMinutes,10);
+  assert.equal(res.private.coins,4);
+  assert.equal(res.private.xp,10);
+  assert.equal(b.last.player.seat,null);
 });
