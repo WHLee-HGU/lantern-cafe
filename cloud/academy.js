@@ -113,10 +113,13 @@ export class AcademyRoom extends DurableObject {
     for (const ws of ctx.getWebSockets()) {
       const session = ws.deserializeAttachment();
       if (session && ws.readyState === 1) {
-        if (session.player && !session.version) {
-          Object.assign(session.player, publicFields(this.member(session.player.id)));
-          session.version = 2;
-          if (session.player.seat) session.studySince = Date.now();
+        if (session.player && (session.version ?? 0) < 3) {
+          if (!session.version) {
+            Object.assign(session.player, publicFields(this.member(session.player.id)));
+            if (session.player.seat) session.studySince = Date.now();
+          }
+          session.player.hovering ??= false;
+          session.version = 3;
           ws.serializeAttachment(session);
         }
         this.clients.set(ws, session);
@@ -163,7 +166,7 @@ export class AcademyRoom extends DurableObject {
   }
   visible(p, owner = false) {
     const room = roomAt(p.x,p.z);
-    const pos = !owner && room?.id === "home" ? { ...p, x: room.x, z: room.z, dir: 1 } : p;
+    const pos = !owner && room?.id === "home" ? { ...p, x: room.x, z: room.z, dir: 1, hovering: false } : p;
     return pos.avatar ? pos : { ...pos, avatar: this.kv.get("art:" + p.id) ?? "cat" };
   }
   publish(s, skip) {
@@ -212,8 +215,8 @@ export class AcademyRoom extends DurableObject {
       }
     }
     const initial = previous ?? { x: 0, z: 0, dir: 1, seat: null, mode: "focus" };
-    s.player = { ...initial, ...publicFields(member) };
-    s.version = 2;
+    s.player = { hovering: false, ...initial, ...publicFields(member) };
+    s.version = 3;
     s.expires = member.access.expires;
     s.seen = Date.now();
     ws.serializeAttachment(s);
@@ -540,10 +543,13 @@ export class AcademyRoom extends DurableObject {
       if (!position(data)) return fail(ws, "invalid");
       const room = roomAt(x,z);
       const anonymous = room?.id === "home";
-      const alreadyHome = anonymous && roomAt(p.x,p.z)?.id === "home";
+      const wasHome = roomAt(p.x,p.z)?.id === "home";
       Object.assign(p, { x, z, dir });
       ws.serializeAttachment(s);
-      if (alreadyHome) return;
+      if (anonymous && wasHome) return;
+      // A private study never broadcasts gestures. Synchronize the public
+      // pose when crossing its threshold, including landing while inside.
+      if (wasHome || (anonymous && p.hovering)) return this.publish(s,ws);
       if (anonymous) return this.broadcast({ type, id: p.id, x: room.x, z: room.z, dir: 1 }, ws);
       return this.broadcast({ type, id: p.id, x, z, dir }, ws);
     }
@@ -561,10 +567,27 @@ export class AcademyRoom extends DurableObject {
       return this.social(ws, s, data);
     }
     if (type === "action") {
-      if (!moves.has(data.action)) return fail(ws, "invalid");
-      if (p.xp < moves.get(data.action)) return fail(ws, "locked");
-      const event = { type, id: p.id, action: data.action };
-      return roomAt(p.x,p.z)?.id === "home" ? send(ws,event) : this.broadcast(event);
+      const { action, active } = data;
+      const cancel = action === "cancel";
+      const explicit = action === "hover" && active !== undefined;
+      if (!cancel && !moves.has(action)) return fail(ws, "invalid");
+      if (explicit && typeof active !== "boolean") return fail(ws, "invalid");
+      if (!cancel && !(explicit && !active) && p.xp < moves.get(action)) return fail(ws, "locked");
+      if (action === "hover" && active !== false && p.seat) return fail(ws, "invalid");
+      const privateRoom = roomAt(p.x,p.z)?.id === "home";
+      // Persistent flight is transient player state. The old action without
+      // an active flag still triggers just the client's five-second animation.
+      if (explicit || (cancel && p.hovering)) {
+        const hovering = !cancel && active;
+        const changed = hovering !== p.hovering;
+        p.hovering = hovering;
+        ws.serializeAttachment(s);
+        if (changed && !privateRoom) this.publish(s);
+        else send(ws, { type: "player", player: this.visible(p,true) });
+        if (explicit) return;
+      }
+      const event = { type, id: p.id, action };
+      return privateRoom ? send(ws,event) : this.broadcast(event);
     }
     if (type === "mode") {
       if (!modes.has(data.mode)) return fail(ws, "invalid");
@@ -579,7 +602,7 @@ export class AcademyRoom extends DurableObject {
         if (other.player?.seat === chair.id && other.expires > Date.now()) return fail(ws, "taken");
       }
       if (!p.seat) s.studySince = Date.now();
-      Object.assign(p, { x: chair.x, z: chair.z, seat: chair.id, dir: chair.dir });
+      Object.assign(p, { x: chair.x, z: chair.z, seat: chair.id, dir: chair.dir, hovering: false });
     } else if (type === "stand") {
       // Standing up and travelling are one transition. A late chair echo
       // would otherwise pull the traveller back to the previous location.
@@ -589,6 +612,7 @@ export class AcademyRoom extends DurableObject {
       }
       const earned = this.credit(s, Date.now());
       p.seat = null;
+      p.hovering = false;
       delete s.studySince;
       if (earned) return this.save(ws, s, earned, true);
     } else return fail(ws, "invalid");

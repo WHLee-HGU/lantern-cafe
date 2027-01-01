@@ -5,18 +5,21 @@ import {units} from './lessons.js?v=3';
 import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=3';
 import {available} from './districts.js';
-import {classrooms} from './classroom.js?v=3';
-import {studio} from './studio.js?v=3';
-import {commons} from './commons.js?v=3';
+import {classrooms} from './classroom.js?v=4';
+import {studio} from './studio.js?v=4';
+import {commons} from './commons.js?v=4';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
 
+import {controls,statuses,gestures} from './play.js';
 import {shortcut} from './pin.js';
 $('shortcut').onclick=shortcut;
 const seats=[...terrace,...indoorSeats];
 const valid=(x,z)=>indoorWalk(x,z)||walkable(x,z);
 const inside=()=>me()&&roomAt(me().x,me().z);
 const endpoint='wss://hgu-lantern-cafe.nicole-family-27da2896.workers.dev/academy';
-const state={quest:null,stats:{},people:new Map(),notes:[],chat:[],live:null,open:[],personal:null};
+const preview=new URLSearchParams(globalThis.location?.search||'').get('view')==='student';
+let demo;
+const state={preview,quest:null,stats:{},people:new Map(),notes:[],chat:[],live:null,open:[],personal:null};
 const form=$('access'),tabs=$('joinTabs').children;
 const tokenKey='highbell:session';
 let token,socket,uid,world,waiting=false,tries=0,reconnect,timeout,lastPing,evening=false,lastPlace,flat=false,online=false;
@@ -44,16 +47,19 @@ function here(){
  return sites.find(s=>dist(p,s)<5.85||(['cafe','stars','library'].includes(s.id)&&Math.abs(p.x-s.x)<9&&p.z<=s.z&&p.z>s.z-14)||s.id==='lake'&&((p.x-39)/15.4)**2+((p.z+21)/11.2)**2<1)||null;
 }
 function send(data){
+ if(preview)return demo?.send(data)??false;
  if(socket?.readyState!==1||!online){toast('Reconnecting · Please retry.','다시 연결한 뒤 시도해 주세요.');return false}
  socket.send(JSON.stringify(data));return true;
 }
 async function slidePage(i,n,signal){
+ if(preview)throw new Error('Class access required');
  const url=endpoint.replace('wss:','https:').replace('/academy','/page/')+i+'/'+n;
  const res=await fetch(url,{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',signal});
  if(!res.ok)throw new Error('Unavailable');
  return res.blob();
 }
-const shared={state,me,send,travel,here,logout,enter,slidePage,startQuest:i=>trips.start(i)};
+const actions=controls({me,send});
+const shared={state,me,send,trigger:actions.trigger,travel,here,logout,enter,slidePage,startQuest:i=>trips.start(i)};
 const trips=fieldTrips({...shared,status,reset:()=>world?.reset(),flat:()=>flat,review:()=>study.journal()});
 const study=classrooms(shared),social=commons(shared),desk=studio(shared);
 const unlocked=id=>available(id,study);
@@ -79,6 +85,7 @@ const messages={
  'forbidden':'Professor access only. · 교수자만 사용할 수 있습니다.'
 };
 function saveSession(value){
+ if(preview)return;
  token=value;
  try{if(value)sessionStorage.setItem(tokenKey,value);else sessionStorage.removeItem(tokenKey)}catch{}
 }
@@ -98,13 +105,14 @@ function lock(v){
 function abandon(reason){
  clearTimeout(timeout);clearTimeout(reconnect);saveSession(null);
  const old=socket;socket=null;old?.close();lock(false);online=false;
- trips.leave();uid=null;state.people.clear();state.chat=[];state.notes=[];state.personal=null;state.live=null;social.reset();
+ trips.leave();uid=null;actions.update();state.people.clear();state.chat=[];state.notes=[];state.personal=null;state.live=null;social.reset();
  world?.reset();close();lastPlace=null;
  $('hud').hidden=true;$('gate').hidden=false;
  form.reset();gate(false);
  $('reason').textContent=messages[reason]||'';
 }
 function logout(){
+ if(preview){demo?.dispose();social.reset();location.assign('./');return}
  if(online)send({type:'logout'});
  abandon('logout');
 }
@@ -124,11 +132,11 @@ function connect(auth){
  };
 }
 setInterval(()=>{
- if(!online)return;
+ if(preview||!online)return;
  if(Date.now()-lastPing>95000)socket.close();
  else send({type:'ping'});
 },29000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)send({type:'ping'})});
+document.addEventListener('visibilitychange',()=>{if(!preview&&!document.hidden&&online)send({type:'ping'})});
 function receive(m){
  if(m.type==='error'){
   if(m.reason==='expired'||!online){
@@ -153,7 +161,7 @@ function receive(m){
    if(!me().seat&&me().x===0&&me().z===0&&state.people.size>1){
     const spawn=arrival(me());if(spawn!==me())relocate(spawn);
    }
-   toast(me().role==='professor'?'Open Lessons to present or release a unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
+   if(!preview)toast(me().role==='professor'?'Open Lessons to present or release a unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
   }else{
    if(last?.seat&&!me().seat&&!busy(chairOf(last)))send({type:'sit',seat:last.seat});
    else if(!me().seat&&last&&!last.seat)relocate(last);
@@ -168,6 +176,10 @@ function receive(m){
   case 'gift':desk.giftNotice(m);break;
   case 'player':{
    const self=m.player.id===uid,oldSeat=me().seat,oldMode=me().mode;
+   const previous=state.people.get(m.player.id);
+   for(const [key] of gestures){
+    if(previous?.[key]!=null&&!(key==='hover'&&(m.player.seat||m.player.hovering!=null)))m.player[key]=previous[key];
+   }
    state.people.set(m.player.id,m.player);
    if(self&&m.player.seat)trips.leave();
    if(self&&m.player.seat&&oldSeat!==m.player.seat){
@@ -198,18 +210,25 @@ function receive(m){
   }
   case 'chat':state.chat.push(m);if(state.chat.length>80)state.chat.shift();social.refresh('chat');break;
   case 'notes':state.notes=m.notes;social.refresh('notes');break;
-  case 'action':if(p)p[m.action]=performance.now();break;
+  case 'action':actions.animate(p,m.action);break;
  }
 }
-function modeName(mode){return ({focus:'Focus',question:'Questions',chat:'Chat'})[mode]}
+function modeName(mode){return statuses[mode]?.[0]||''}
 function status(){
  const self=me();if(!self)return;
- desk.refresh();
+ desk.refresh();actions.update();
  const count=[...state.people.values()].filter(p=>p.seat).length;
  $('count').textContent=state.people.size+' online · '+count+' studying';
  $('visitors').textContent=(state.stats.visitors??state.people.size)+' visitors · '+(state.stats.visits??state.people.size)+' visits';
  $('visitors').dataset.ko='누적 방문자(계정) · 누적 방문 횟수';
  $('area').dataset.ko='접속 '+state.people.size+'명 · 공부 중 '+count+'명 · 접속자와 순위 보기';
+ if(preview){
+  $('schoolName').textContent='Student preview';
+  $('count').textContent=(state.people.size-1)+' sample classmates';
+  $('visitors').textContent='Local only · Resets on reload';
+  $('visitors').dataset.ko='실제 수업과 분리된 체험입니다. 새로고침하면 초기화됩니다.';
+  $('area').dataset.ko='학생 체험 · 예시 캐릭터 목록';
+ }
  const live=$('broadcast');
  live.hidden=!state.live;
  if(state.live){live.textContent='● Live  ·  '+String(state.live.unit).padStart(2,'0');live.dataset.ko='교수자의 시연에 참여하기'}
@@ -217,7 +236,7 @@ function status(){
  const box=$('self'),src=portrait(self);
  if(box.firstElementChild.getAttribute('src')!==src)box.firstElementChild.src=src;
  box.querySelector('strong').textContent=self.nick;
- box.querySelector('small').textContent='Lv. '+level(self.xp)+(self.role==='professor'?' MAX':'')+' · '+state.personal.coins+' coins · '+modeName(self.mode);
+ box.querySelector('small').textContent='Lv. '+level(self.xp)+(self.role==='professor'?' MAX':'')+' · '+state.personal.coins+' coins';
  box.dataset.ko='캐릭터와 보상 · '+titles[self.role];
  if(page('roster'))roster();
  if(page('seats'))seatList();
@@ -303,8 +322,9 @@ function seatList(which,indoor=interior){
 function roster(){
  const top=body.scrollTop;
  openPage('roster','Campus directory','접속자와 순위');
- body.append(node('strong','', $('visitors').textContent,'누적 방문자 수는 계정 기준입니다. 방문 횟수는 집계 시작 전 계정당 1회에 이후 가입과 로그인을 더합니다.'),node('p','micro','Visitors are unique accounts. Visits count one per existing account, plus enrollments and sign-ins since tracking began.','재연결은 횟수에 포함되지 않습니다.'));
- body.append(desc('Online now · Students ranked by XP. Mission and quest counts appear only when shared. Ratings and reflection notes are private.','현재 접속자 XP 순위입니다. 미션 완료 수는 선택 공개이며 자기평가와 메모는 본인만 볼 수 있습니다.'));
+ if(preview)body.append(desc('These classmates and their study records are examples. This preview has no connection to your class.','학생과 기록은 예시입니다. 실제 수업에 접속하지 않는 체험입니다.'));
+ else body.append(node('strong','', $('visitors').textContent,'누적 방문자 수는 계정 기준입니다. 방문 횟수는 집계 시작 전 계정당 1회에 이후 가입과 로그인을 더합니다.'),node('p','micro','Visitors are unique accounts. Visits count one per existing account, plus enrollments and sign-ins since tracking began.','재연결은 횟수에 포함되지 않습니다.'));
+ if(!preview)body.append(desc('Online now · Students ranked by XP. Mission and quest counts appear only when shared. Ratings and reflection notes are private.','현재 접속자 XP 순위입니다. 미션 완료 수는 선택 공개이며 자기평가와 메모는 본인만 볼 수 있습니다.'));
  const list=[...state.people.values()].sort((a,b)=>Number(a.role!=='student')-Number(b.role!=='student')||b.xp-a.xp);
  for(const [i,p] of list.entries()){
   const seat=chairOf(p);
@@ -367,7 +387,8 @@ function help(){
   ['Move','Use WASD, arrows, the joystick or tap the ground. Drag to look around. Pinch or scroll to zoom.','이동','방향키, WASD, 조이스틱 또는 바닥 터치로 이동하고 화면을 끌어 시점을 바꿉니다.'],
   ['Class','Open Lessons to present with the arrow keys. Students can follow Live or study later, once the unit is released.','수업','Lessons에서 시연하고 화살표로 진행합니다. 학생은 Live를 누르거나 단원 공개 후 복습할 수 있습니다.'],
   ['Practice','Travel to a topic to start your first mission. Review from a study seat. Save your confidence and private notes in Journal.','연습','첫 미션은 해당 장소에서 시작합니다. 자리에서 복습하고 수첩에 이해도와 메모를 남기세요.'],
-  ['Community','Focus mode blocks messages and adds headphones. Use Chat to switch modes. Choose your character for rewards and settings.','소통','방해 금지 모드에서는 헤드셋이 표시되며 채팅이 차단됩니다. Chat에서 상태를 변경하고 캐릭터를 눌러 보상을 확인하세요.'],
+  ['Actions','Use the lower right buttons to wave, jump, dance or hover. Choose Land to come down, or Undo to stop all actions.','동작','오른쪽 아래에서 동작을 선택하세요. Land로 내려오거나 Undo로 모든 동작을 멈출 수 있습니다.'],
+  ['Community','Choose Status to switch between Focus, Question and Open to chat. Class chat reaches both sections. Focus adds headphones and mutes chat.','소통','Status 버튼으로 상태를 변경하세요. 채팅은 두 분반에 공개됩니다. 방해 금지 모드에서는 헤드셋이 표시되며 채팅이 차단됩니다.'],
   ['Korean help','Hover or hold the English text for Korean.','번역','영어 텍스트에 마우스를 올리거나 길게 누르세요.']
  ])body.append(row(a,b,c,d));
 }
@@ -376,7 +397,7 @@ $('skyButtons').append(tool('music','Music','로파이 음악',social.music,fals
  tool('focus','Reset camera','시점 초기화',()=>world?.reset(),false),tool('help','Help','도움말',help,false));
 $('dock').append(tool('map','Map','월드 지도',atlas),tool('lessons','Lessons','강의와 미션',()=>study.courses()),
  tool('journal','Journal','학습 수첩과 자기평가',study.journal),tool('seat','Seats','카페와 도서관 좌석',()=>seatList(['cafe','stars','library','academy'].includes(here()?.id)?here().id:activePlace,!!inside()&&inside().id!=='home')),
- tool('chat','Chat','대화와 집중 상태',social.chat),tool('board','Board','공동 게시판',social.board));
+ tool('chat','Chat','두 분반 공개 대화',social.chat),tool('board','Board','공동 게시판',social.board));
 $('area').onclick=roster;$('where').onclick=atlas;$('broadcast').onclick=study.follow;$('self').onclick=desk.profile;
 for(const role of ['ta1','professor','ta2']){
  const img=pic(portrait({role}),roles[role]);img.dataset.ko=titles[role];img.title=roles[role];$('faculty').append(img);
@@ -389,12 +410,23 @@ form.onsubmit=e=>{
  $('reason').textContent='Connecting…';social.autoplay();
  connect({type:$('newFields').hidden?'login':'register',...inputs});
 };
-try{token=sessionStorage.getItem(tokenKey)}catch{}
-if(token)connect({type:'resume',token});
+if(preview){
+ $('gate').hidden=true;
+ import('./student.js').then(({createStudentPreview})=>{
+  demo=createStudentPreview(receive);demo.start();
+ }).catch(()=>{
+  $('gate').hidden=false;
+  $('reason').textContent='Preview unavailable. Reload or visit the class entrance.';
+  form.onsubmit=e=>{e.preventDefault();location.assign('./')};
+ });
+}else{
+ try{token=sessionStorage.getItem(tokenKey)}catch{}
+ if(token)connect({type:'resume',token});
+}
 function fallback(){
  flat=true;$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=3').then(({start})=>{
+import('./walk.js?v=4').then(({start})=>{
  world=start({state,me,send,seat,openPortal,visit:id=>here()?.id===id&&rooms.some(r=>r.id===id)?enter(id):travel(id),exitRoom,desk,lessons:()=>study.courses(),near,evening,unlocked,blocked:()=>panel.open||!online,onLost:fallback});
 }).catch(error=>{console.warn('Campus rendering unavailable',error.name);fallback()});

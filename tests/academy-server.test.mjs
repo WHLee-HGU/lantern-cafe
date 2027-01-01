@@ -399,3 +399,86 @@ test("indoor study awards only whole five-minute intervals across hibernation an
   assert.equal(res.private.xp,10);
   assert.equal(b.last.player.seat,null);
 });
+
+const hover = active => ({type:"action",action:"hover",active});
+const cancel = {type:"action",action:"cancel"};
+
+test("explicit hover lasts through snapshots, handoff, hibernation, profile and progress updates until landing", async t=>{
+  let now=1800000000000;
+  t.mock.method(Date,"now",()=>now);
+  const f=setup(), p=await f.enrolled("professor"), b=await f.enrolled();
+  assert.equal(b.last.players.find(row=>row.id===p.id).hovering,false);
+  assert.equal((await f.send(p,hover(true))).player.hovering,true);
+  assert.equal(b.last.player.hovering,true);
+  await f.send(p,{type:"move",x:4,z:6,dir:-1});
+  now+=20000;
+  f.wake();
+  await f.send(p,{type:"mode",mode:"chat"});
+  assert.equal(b.last.player.hovering,true);
+  await f.send(p,{type:"profile",avatar:"bear"});
+  assert.equal(b.last.player.hovering,true);
+  await f.send(p,{type:"buy",drink:"tea"});
+  assert.equal(b.last.player.hovering,true);
+  const c=await f.enrolled("B");
+  const row=c.last.players.find(player=>player.id===p.id);
+  assert.equal(row.hovering,true);
+  assert.equal(row.x,4);
+  const other=await f.connect();
+  const joined=await f.send(other,{type:"resume",token:p.token});
+  assert.equal(joined.players.find(player=>player.id===p.id).hovering,true);
+  await f.send(other,hover(false));
+  assert.equal(c.last.player.hovering,false);
+  assert.equal(other.last.player.hovering,false);
+  assert.equal((await f.send(other,hover(false))).player.hovering,false);
+});
+
+test("timed hover remains an action, landing and cancelling need no unlock, seats and travel end persistent hover",async()=>{
+  const f=setup(), p=await f.enrolled("professor"), b=await f.enrolled();
+  assert.equal((await f.send(b,hover(true))).reason,"locked");
+  assert.equal((await f.send(b,hover(false))).player.hovering,false);
+  assert.equal((await f.send(b,cancel)).action,"cancel");
+  for(const bad of [null,1,"false"])assert.equal((await f.send(p,hover(bad))).reason,"invalid");
+  await f.send(p,{type:"action",action:"hover"});
+  assert.deepEqual(b.last,{type:"action",id:p.id,action:"hover"});
+  assert.equal(p.attachment.player.hovering,false);
+  await f.send(p,hover(true));
+  await f.send(p,{type:"action",action:"wave"});
+  await f.send(p,cancel);
+  assert.equal(b.received.at(-2).player.hovering,false);
+  assert.deepEqual(b.last,{type:"action",id:p.id,action:"cancel"});
+  assert.deepEqual(p.last,b.last);
+  await f.send(p,hover(true));
+  await f.send(b,{type:"sit",seat:"c0"});
+  assert.equal((await f.send(p,{type:"sit",seat:"c0"})).reason,"taken");
+  assert.equal(p.attachment.player.hovering,true);
+  await f.send(p,{type:"sit",seat:"ic1"});
+  assert.equal(b.last.player.hovering,false);
+  assert.equal((await f.send(p,hover(true))).reason,"invalid");
+  await f.send(p,{type:"stand"});
+  await f.send(p,hover(true));
+  await f.send(p,{type:"stand",x:4,z:-15,dir:-1});
+  assert.equal(b.last.player.hovering,false);
+  assert.equal(b.last.player.z,-15);
+});
+
+test("legacy sessions get a grounded state and private study gestures stay inside the room",async()=>{
+  const f=setup(), p=await f.enrolled("professor"), b=await f.enrolled();
+  p.attachment.version=2;
+  delete p.attachment.player.hovering;
+  f.wake();
+  assert.equal(p.attachment.player.hovering,false);
+  const home=rooms.find(room=>room.id==="home");
+  await f.send(p,{type:"move",x:home.x+1,z:home.z,dir:-1});
+  const count=b.received.length;
+  await f.send(p,hover(true));
+  assert.equal(p.last.player.x,home.x+1);
+  await f.send(p,cancel);
+  assert.equal(p.last.action,"cancel");
+  await f.send(p,hover(true));
+  assert.equal(b.received.length,count);
+  const late=await f.enrolled();
+  assert.equal(late.last.players.find(player=>player.id===p.id).hovering,false);
+  await f.send(p,{type:"move",x:0,z:0,dir:1});
+  assert.equal(b.last.player.hovering,true);
+  assert.equal(b.last.player.x,0);
+});

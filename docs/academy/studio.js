@@ -12,12 +12,12 @@ function today(){
 const readout=(el,en,ko)=>{el.textContent=en;el.dataset.ko=ko};
 const prof=p=>p.role==='professor';
 const levelText=p=>'Level '+level(p.xp)+(level(p.xp)===30?' · MAX':'');
-export function studio({state,me,send,logout,here,enter}){
+export function studio({state,me,send,logout,here,enter,trigger}){
  let giftView,homeView;
  function profile(){
   const p=me();
   openPage('studio','My character','내 캐릭터와 계정');
-  tools.append(btn('Sign out','로그아웃',logout));
+  tools.append(btn(state.preview?'Exit preview':'Sign out',state.preview?'체험 종료 후 수업 로그인 화면으로':'로그아웃',logout));
   const head=row(p.nick,roles[p.role]+(p.section?' · '+p.section:'')+'  ·  '+levelText(p)+'  ·  '+p.xp+' XP',
    p.nick,titles[p.role]+' · '+level(p.xp)+'레벨');
   head.prepend(pic(portrait(p),roles[p.role]));
@@ -29,6 +29,7 @@ export function studio({state,me,send,logout,here,enter}){
   const form=node('section','artForm');
   form.append(textField('Nickname · no IDs or emails','닉네임에 학번과 이메일은 넣지 마세요.',nick),shareline);
   body.append(head);
+  if(state.preview)body.append(desc('This preview stays on your device. Reloading resets your character and progress.','이 기기 안에서만 체험합니다. 새로고침하면 캐릭터와 진도가 초기화됩니다.'));
   const getAvatar=editor(p,form);
   tools.prepend(btn('Save changes','변경사항 저장',()=>{
    if(!nick.value.trim()||/@|\d{8}/.test(nick.value))return toast('Choose a nickname without an ID or email.','닉네임을 확인하세요.');
@@ -120,7 +121,7 @@ export function studio({state,me,send,logout,here,enter}){
   holder.append(node('span','caps','Drawing desk','그림 그리기'),picture,colors,edit);
   form.append(node('span','caps','Choose a character','기본 캐릭터 선택'),wrap,
    btn('Upload photo','사진 업로드 · PNG, JPEG, WebP',()=>image.click()),image,
-   node('small','','Your nickname and character appear in class. Only the smaller portrait is uploaded when you save.','닉네임과 캐릭터는 수업에 공개됩니다. 저장할 때만 작은 캐릭터 이미지가 서버로 전송됩니다.'));
+   state.preview?node('small','','Pictures stay in this preview.','사진은 기기 안의 체험 화면에만 표시됩니다.'):node('small','','Your nickname and character appear in class. Only the smaller portrait is uploaded when you save.','닉네임과 캐릭터는 수업에 공개됩니다. 저장할 때만 작은 캐릭터 이미지가 서버로 전송됩니다.'));
   box.append(holder,form);body.append(box);
   return ()=>{
    if(loading){toast('Loading your picture…','그림을 불러오는 중입니다.');return false}
@@ -158,10 +159,8 @@ export function studio({state,me,send,logout,here,enter}){
   }
   const acts=node('div','bar');
   for(const [name,ko,id,tier] of [['Wave','손 흔들기','wave',1],['Jump','점프','jump',3],['Dance','춤추기','dance',6],['Hover','공중에 떠오르기','hover',20]]){
-   const b=btn(name+(l<tier?' · Lv. '+tier:''),ko,()=>{
-    if(id==='hover'&&me().seat)return toast('Stand up first to hover.','자리에서 일어난 뒤 공중에 떠오를 수 있어요.');
-    if(send({type:'action',action:id}))close();
-   },'solid');
+   const landing=id==='hover'&&self.hovering;
+   const b=btn((landing?'Land':name)+(l<tier?' · Lv. '+tier:''),landing?'내려오기':ko,()=>{if(trigger(id))close()},'solid');
    b.disabled=l<tier;acts.append(b);
   }
   panel.append(acts,detail);

@@ -1,10 +1,5 @@
 import {node,btn,tools,body,openPage,page,toast,row,desc,textField} from './ui.js';
 
-const modes=[
- ['focus','Focus','방해 금지','Headphones on. You will not send or receive chat.','헤드셋을 착용하고 대화를 주고받지 않습니다.'],
- ['question','Question','질문 모드','A question mark appears by your name. Ask your classmates here.','닉네임 옆에 물음표가 표시됩니다. 친구에게 질문을 남겨 보세요.'],
- ['chat','Open to chat','일상 대화','Both sections can chat here. Classmates in Focus mode will not receive messages.','두 분반이 함께 대화합니다. 방해 금지 중인 친구에게는 메시지가 가지 않습니다.']
-];
 const tracks=[
  ['lantern','First Page by Lantern Light','등불 아래 첫 페이지','Electric piano and soft rain','나지막한 전자 피아노와 빗소리'],
  ['garden','A Moonlit Walk','달빛 정원의 산책','Acoustic guitar in the garden','산책하듯 가볍게 흐르는 기타'],
@@ -61,26 +56,24 @@ export function commons({state,me,send}){
   if(me()&&autostart&&(!audio||audio.paused))autoplay();
  },true);
  function chat(){
-  openPage('chat','Common room','친구와 대화');
+  openPage('chat',state.preview?'Chat preview':'Class chat','수업 공개 채팅');
   tools.append(btn('Board','중앙 게시판',board));
-  const bar=node('div','bar'),hint=node('p','line'),log=node('div'),form=node('form','bar');
+  const hint=node('p','line'),log=node('div'),form=node('form','bar');
   const input=node('input','grow'),submit=node('button','solid','Send','보내기');
   log.id='chatLog';log.setAttribute('role','log');log.setAttribute('aria-label','Class messages');
   input.setAttribute('aria-label','Message to classmates');input.maxLength=160;
   input.autocomplete='off';input.value=draft;input.style.fontSize='16px';
   input.oninput=()=>{draft=input.value;updateMode()};
   form.append(input,submit);
-  const buttons=modes.map(([mode,en,ko])=>btn(en,ko,()=>{
-   if(mode!==me().mode)send({type:'mode',mode});
-  }));
-  bar.append(...buttons);
-  body.append(bar,hint,log,form,node('p','micro','Messages are temporary. Keep personal details out of chat.','대화는 일시적입니다. 개인정보는 적지 마세요.'));
+  const audience=state.preview?
+   desc('Only you can see this practice chat. In class, messages go to both sections.','학생 체험에서는 나만 볼 수 있어요. 실제 수업 대화는 두 분반에 공개됩니다.'):
+   desc('Public to both sections and staff. Everyone in Question or Open to chat receives your messages.','두 분반과 교직원이 함께 쓰는 공개 대화입니다. 질문·일상 대화 상태인 모두에게 전달됩니다.');
+  body.append(audience,hint,log,form,node('p','micro','Messages are temporary. Keep personal details out of chat.','대화는 일시적입니다. 개인정보는 적지 마세요.'));
   function updateMode(){
-   const mode=me()?.mode||'focus', muted=mode==='focus';
-   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(modes[i][0]===mode)));
-   const info=modes.find(m=>m[0]===mode)||modes[0];
-   status(hint,info[3],info[4]);input.disabled=muted;
-   input.placeholder=muted?'Choose Question or Open to chat.':'Write to your classmates…';
+   const muted=me()?.mode==='focus';
+   hint.hidden=!muted;
+   status(hint,'Focus is on. Close chat and use Status to allow messages.','방해 금지 중입니다. 채팅창을 닫고 Status 버튼으로 상태를 변경하세요.');input.disabled=muted;
+   input.placeholder=muted?'Focus is on':state.preview?'Try a message…':'Message both sections…';
    submit.disabled=muted||!plain(input.value)||!!pendingChat;
   }
   function messages(first=false){
@@ -121,7 +114,7 @@ export function commons({state,me,send}){
   });
   const clear=btn('Clear drawing','그림 지우기',()=>{sketch=[];repaint()});
   const ink=node('small','grow');
-  const info=node('small','grow','Everyone in class can read the latest 30 notes for up to 7 days.','두 분반이 최신 쪽지 30개를 최대 7일간 함께 봅니다.');
+  const info=state.preview?node('small','grow','Practice board · Only you see these notes.','체험 게시판 · 나만 볼 수 있습니다.'):node('small','grow','Everyone in class can read the latest 30 notes for up to 7 days.','두 분반이 최신 쪽지 30개를 최대 7일간 함께 봅니다.');
   header.append(info,toggle);
   input.value=memo;input.maxLength=160;input.rows=2;input.style.fontSize='16px';
   input.placeholder='Study plans, a question or a hint…';
@@ -132,7 +125,7 @@ export function commons({state,me,send}){
   details.append(node('summary','','Add a sketch','손그림 추가'),pad,pencil);
   counter.className='grow';
   footer.append(counter,post);
-  editor.append(textField('Public note · No personal details','모두에게 보이는 쪽지입니다. 개인정보는 쓰지 마세요.',input),details,footer);
+  editor.append(textField(state.preview?'Practice note':'Public note · No personal details',state.preview?'연습용 쪽지':'모두에게 보이는 쪽지입니다. 개인정보는 쓰지 마세요.',input),details,footer);
   body.append(header,editor,list);
   function showForm(open){
    editor.hidden=!open;

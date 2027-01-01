@@ -9,7 +9,7 @@
  <title>Highbell Academy · Algorithm World</title>
  <link rel="manifest" href="site.webmanifest">
  <link rel="icon" href="../lantern.svg"><link rel="apple-touch-icon" href="../icon-180.png">
- <link rel="stylesheet" href="academy.css?v=3"><link rel="stylesheet" href="lessons.css?v=3"><link rel="stylesheet" href="studio.css?v=3"><link rel="stylesheet" href="expansion.css?v=3">
+ <link rel="stylesheet" href="academy.css?v=3"><link rel="stylesheet" href="lessons.css?v=3"><link rel="stylesheet" href="studio.css?v=3"><link rel="stylesheet" href="expansion.css?v=3"><link rel="stylesheet" href="play.css?v=4">
 </head>
 <body>
  <canvas id="field" aria-label="3D campus · Drag to turn, scroll to zoom"></canvas>
@@ -40,8 +40,12 @@
  </div>
  <main id="hud" hidden>
   <section id="top">
-   <button id="area" class="float"><img src="seal.svg" width="30" height="38" alt=""><span><strong>Highbell</strong><small id="count"></small><small id="visitors"></small></span></button>
+   <button id="area" class="float"><img src="seal.svg" width="30" height="38" alt=""><span><strong id="schoolName">Highbell</strong><small id="count"></small><small id="visitors"></small></span></button>
    <button id="broadcast" class="float" hidden></button>
+   <div id="presence">
+    <button id="statusToggle" class="float" aria-controls="statusOptions" aria-expanded="false" aria-label="Change status" data-ko="내 상태 변경"></button>
+    <div id="statusOptions" class="float" role="group" aria-label="Choose status" hidden></div>
+   </div>
    <div id="skyButtons" class="float"></div>
   </section>
   <aside id="dock" class="float"></aside>
@@ -49,6 +53,7 @@
   <div id="pin"></div>
   <div id="stick"><i></i></div>
   <button id="self" class="float"><img alt=""><span><strong></strong><small></small></span></button>
+  <div id="actions" class="float" role="group" aria-label="Character actions"></div>
   <button id="where" class="float"></button>
  </main>
  <dialog id="panel" aria-labelledby="panelTitle">
@@ -57,6 +62,6 @@
  </dialog>
  <div id="alert" role="status" hidden></div><div id="gloss" role="tooltip" lang="ko" hidden></div>
  <script src="../controls.js"></script>
- <script type="module" src="app.js?v=3"></script>
+ <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

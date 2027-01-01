@@ -1,0 +1,238 @@
+import {seats} from './land-map.js';
+import {indoorSeats,furniture} from './inn-map.js';
+import {drinks,levels} from './economy.js';
+import {presets} from './art.js';
+
+const open=Array.from({length:23},(_,i)=>i);
+const awards=new Map([['read',[15,5]],['mission',[60,20]],['makeup',[30,10]],['quest',[40,15]]]);
+const chairs=new Map(seats.map(s=>[s.id,{...s,dir:Number(s.id.slice(1))%2?-1:1}]));
+for(const s of indoorSeats){
+ const {angle}=furniture[s.site].chairs.find(c=>c.id===s.id);
+ chairs.set(s.id,{...s,dir:angle<0?-1:1});
+}
+const entry=()=>({read:false,mission:false,makeup:false,quest:false,attempts:0,rating:null,score:null,note:''});
+const position=({x,z,dir})=>Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=120&&Math.abs(z)<=120&&(dir===1||dir===-1);
+const memo=text=>typeof text==='string'&&text.length<=1200&&[...text].length<=600;
+function messageText(text){
+ if(typeof text!=='string'||text.length>640)return '';
+ const plain=text.normalize('NFC').replace(/\s+/gu,' ').replace(/\p{C}/gu,'').replaceAll('<','＜').replaceAll('>','＞').trim();
+ return [...plain].length<=160?plain:'';
+}
+function drawing(points=[]){
+ if(!Array.isArray(points)||points.length>360)return null;
+ const out=[];
+ for(const point of points){
+  if(!Array.isArray(point)||point.length!==2)return null;
+  const [x,y]=point;
+  if(x===-1&&y===-1){
+   if(out.length&&out.at(-1)[0]!==-1)out.push([-1,-1]);
+  }else{
+   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>300||y<0||y>160)return null;
+   out.push([Math.round(x*10)/10,Math.round(y*10)/10]);
+  }
+ }
+ if(out.at(-1)?.[0]===-1)out.pop();
+ return out;
+}
+const student=(id,nick,avatar,mode,x,z,dir=1)=>({
+ id,nick,avatar,mode,x,z,dir,role:'student',section:'',seat:null,hovering:false,xp:0,drink:null,progress:null,quests:null
+});
+function sit(player,{id,x,z,dir}){
+ Object.assign(player,{x,z,dir,seat:id,hovering:false});
+}
+function classmates(){
+ const friends=[
+  student('demo-1','Fern','bunny','focus',-2.1,-3.8),
+  student('demo-2','Pip','fox','question',2.1,-4.6,-1),
+  student('demo-3','Mochi','puff','chat',.7,-8,-1)
+ ];
+ for(const [seat,nick,avatar,mode] of [['ic19','Clover','sprout','focus'],['is20','Maple','bear','chat'],['il9','Pebble','otter','question']]){
+  const friend=student('demo-'+seat,nick,avatar,mode);
+  sit(friend,chairs.get(seat));friends.push(friend);
+ }
+ return friends;
+}
+
+// One isolated preview per entry. No account, storage, or remote transport.
+// Copy the snapshot before queueing it: the renderer moves its own avatar
+// optimistically and the editor records pending drafts after send() returns.
+export function createStudentPreview(receive){
+ const self=student('demo-self','Scout','cat','chat',0,0);
+ const peers=classmates();
+ const personal={journal:{},xp:levels[19],coins:300,drink:null,share:false,theme:'sage',notes:{},studyMinutes:0};
+ self.xp=personal.xp;
+ let online=false,disposed=false,notes=[],nextNote=0,studySince=null,studyTimer;
+ function emit(message){
+  const snapshot=JSON.stringify(message);
+  queueMicrotask(()=>{if(!disposed)receive(JSON.parse(snapshot))});
+ }
+ const error=(reason='invalid')=>emit({type:'error',reason});
+ const publish=()=>emit({type:'player',player:self});
+ function save(force=false){
+  const entries=Object.values(personal.journal);
+  const progress=personal.share?entries.filter(r=>r.mission).length:null;
+  const quests=personal.share?entries.filter(r=>r.quest).length:null;
+  const {xp,drink}=personal;
+  if(force||xp!==self.xp||drink!==self.drink||progress!==self.progress||quests!==self.quests){
+   Object.assign(self,{xp,drink,progress,quests});publish();
+  }
+  emit({type:'private',private:personal});
+ }
+ function credit(){
+  if(!self.seat||studySince===null)return false;
+  const block=5*60000,count=Math.floor((Date.now()-studySince)/block);
+  if(count<1)return false;
+  studySince+=count*block;
+  personal.studyMinutes+=5*count;personal.xp+=5*count;personal.coins+=2*count;
+  return true;
+ }
+ // The preview never opens a socket, so it has no classroom heartbeat.
+ // A seat change continues the same session. Stand and dispose end it.
+ function startStudy(){
+  studySince=Date.now();
+  studyTimer=setInterval(()=>{if(online&&credit())save()},5*60000);
+  studyTimer?.unref?.();
+ }
+ function stopStudy(){
+  clearInterval(studyTimer);studyTimer=undefined;studySince=null;
+ }
+ function journal({unit,kind,score,answers,rating,note}){
+  if(!open.includes(unit))return error();
+  const record=personal.journal[unit]??entry();
+  if(kind==='work'){
+   if(!Array.isArray(answers)||answers.length!==3||!answers.every(s=>typeof s==='string'&&s.length<=800))return error();
+   record.answers=answers.map(s=>s.trim());
+  }else if(kind==='assess'){
+   if(rating==null&&note===undefined)return error();
+   if(rating!=null&&(!Number.isInteger(rating)||rating<1||rating>4))return error();
+   if(note!==undefined&&!memo(note))return error();
+   if(rating!=null)record.rating=rating;
+   if(note!==undefined)record.note=note.trim();
+  }else if(kind==='quest'){
+   if(score!==100)return error();
+  }else if(['attempt','mission','makeup'].includes(kind)){
+   if(!Number.isInteger(score)||score<0||score>100||(kind==='attempt'?score===100:score!==100))return error();
+   if(kind==='makeup'&&!record.mission)return error('attempt');
+   record.attempts++;record.score=score;
+  }else if(kind!=='read')return error();
+  const award=awards.get(kind);
+  if(award&&!record[kind]){
+   record[kind]=true;personal.xp+=award[0];personal.coins+=award[1];
+  }
+  personal.journal[unit]=record;save();
+ }
+ function home({theme,date,text}){
+  if(theme===undefined&&date===undefined)return error();
+  if(theme!==undefined){
+   if(!['sage','sky','rose','amber'].includes(theme))return error();
+   if(theme==='amber'&&personal.xp<levels[24])return error('locked');
+  }
+  if(date!==undefined||text!==undefined){
+   if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||
+      new Date(date).toISOString().slice(0,10)!==date||!memo(text))return error();
+   if(!text.trim())delete personal.notes[date];
+   else{
+    if(!(date in personal.notes)&&Object.keys(personal.notes).length>=366)return error('full');
+    personal.notes[date]=text.trim();
+   }
+  }
+  if(theme!==undefined)personal.theme=theme;
+  save();
+ }
+ function profile({nick=self.nick,avatar=self.avatar,share=personal.share}){
+  if(typeof nick!=='string'||typeof avatar!=='string'||typeof share!=='boolean')return error('profile');
+  nick=nick.trim().normalize('NFC');
+  if(!nick||[...nick].length>16||/[<@>\p{C}\p{Zl}\p{Zp}]|\d{8}/u.test(nick))return error('profile');
+  if(!presets.includes(avatar)&&(avatar.length>174786||!/^data:image\/png;base64,[a-zA-Z0-9+/]+={0,2}$/.test(avatar)))return error('profile');
+  Object.assign(self,{nick,avatar});personal.share=share;save(true);
+ }
+ function board(data){
+  notes=notes.filter(n=>n.at+7*86400000>Date.now());
+  if(data.type==='remove'){
+   const note=notes.find(n=>n.id===data.id);
+   if(!note)return error();
+   if(note.author!==self.id)return error('forbidden');
+   notes=notes.filter(n=>n!==note);
+  }else{
+   const text=messageText(data.text),sketch=drawing(data.sketch);
+   if(!sketch||(!text&&(!sketch.length||(data.text!==undefined&&data.text!==''))))return error();
+   notes.push({id:'demo-note-'+(++nextNote),author:self.id,nick:self.nick,text,sketch,at:Date.now()});
+   notes=notes.slice(-30);
+  }
+  emit({type:'notes',notes});
+ }
+ function dispatch(data){
+  const {type,mode,action,x,z,dir,seat,drink}=data;
+  switch(type){
+   case 'ping':
+    if(credit())save();
+    return emit({type:'pong'});
+   case 'logout':
+    stopStudy();online=false;return emit({type:'logout',reason:'logout'});
+   case 'profile':return profile(data);
+   case 'journal':return journal(data);
+   case 'home':return home(data);
+   case 'mode':
+    if(!['chat','focus','question'].includes(mode))return error();
+    self.mode=mode;return publish();
+   case 'move':
+    // As in the classroom, movement is rendered immediately by this client.
+    if(self.seat)return;
+    if(!position(data))return error();
+    Object.assign(self,{x,z,dir});return;
+   case 'sit':{
+    const chair=chairs.get(seat);
+    if(!chair)return error();
+    if(peers.some(p=>p.seat===seat))return error('taken');
+    if(!self.seat)startStudy();
+    sit(self,chair);return publish();
+   }
+   case 'stand':
+    if(x!==undefined||z!==undefined||dir!==undefined){
+     if(!position(data))return error();
+     Object.assign(self,{x,z,dir});
+    }
+    const earned=credit();
+    self.seat=null;self.hovering=false;stopStudy();
+    return earned?save(true):publish();
+   case 'action':
+    if(action==='hover'&&data.active!==false&&self.seat)return error();
+    if(action==='hover'&&data.active!==undefined){
+     if(typeof data.active!=='boolean')return error();
+     self.hovering=data.active;return publish();
+    }
+    if(action==='cancel'&&self.hovering){self.hovering=false;publish()}
+    if(!['wave','dance','jump','hover','cancel'].includes(action))return error();
+    return emit({type:'action',id:self.id,action});
+   case 'buy':{
+    const item=drinks.find(d=>d[0]===drink);
+    if(!item)return error();
+    if(drink===personal.drink)return save();
+    if(personal.xp<item[3])return error('locked');
+    if(personal.coins<item[4])return error('coins');
+    personal.coins-=item[4];personal.drink=drink;return save();
+   }
+   case 'chat':{
+    if(self.mode==='focus')return error('focus');
+    const text=messageText(data.text);
+    if(!text)return error();
+    return emit({type:'chat',id:self.id,nick:self.nick,text});
+   }
+   case 'note':case 'remove':return board(data);
+   case 'present':case 'release':case 'gift':return error('forbidden');
+   default:return error();
+  }
+ }
+ function start(){
+  if(disposed||online)return false;
+  online=true;
+  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,notes,live:null,stats:{}});
+  return true;
+ }
+ function send(data){
+  if(!online||disposed)return false;
+  dispatch(data??{});return true;
+ }
+ function dispose(){stopStudy();disposed=true;online=false}
+ return {start,send,dispose};
+}

@@ -110,6 +110,29 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  };
  join();
  assert.equal(ids.faculty.children.length,3);
+ const {actions,statusToggle,statusOptions}=ids;
+ assert.equal(actions.button('Jump').disabled,true);
+ statusToggle.click();assert.equal(statusOptions.hidden,false);
+ statusOptions.button('Question').click();assert.deepEqual(events.at(-1),{type:'mode',mode:'question'});
+ assert.equal(statusOptions.hidden,true);
+ rx({type:'player',player:{...member,mode:'question',xp:9999}});
+ dock.button('Chat').click();assert.equal(body.button('Question'),undefined);
+ assert.ok(body.querySelector('p').textContent.includes('both sections'));ids.close.click();
+ for(const name of ['Wave','Jump','Dance']){
+  actions.button(name).click();
+  assert.deepEqual(events.at(-1),{type:'action',action:name.toLowerCase()});
+  rx({...events.at(-1),id:'demo'});
+  assert.equal(actions.button(name).attrs['aria-pressed'],'true');
+ }
+ actions.button('Hover').click();assert.deepEqual(events.at(-1),{type:'action',action:'hover',active:true});
+ rx({type:'player',player:{...member,xp:9999,hovering:true}});
+ actions.button('Land').click();assert.equal(events.at(-1).active,false);
+ rx({type:'player',player:{...member,xp:9999,hovering:false}});
+ actions.button('Undo').click();assert.deepEqual(events.at(-1),{type:'action',action:'cancel'});
+ rx({...events.at(-1),id:'demo'});
+ assert.equal(actions.button('Undo').disabled,true);
+ assert.equal(actions.button('Dance').attrs['aria-pressed'],'false');
+ assert.equal(actions.button('Hover').attrs['aria-pressed'],'false');
  assert.ok(!sound.paused&&sound.src.endsWith('lantern.mp3'));
  ids.skyButtons.button('Music').click();body.button('Pause').click();
  assert.equal(sound.paused,true);ids.close.click();

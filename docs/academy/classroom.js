@@ -68,6 +68,7 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
   filter=only;
   const place=sites.find(s=>s.id===only);
   openPage('courses',place?.name||'Course atlas',place?.ko||'강의와 미션 목록');
+  if(state.preview)body.append(node('small','', 'Student preview · Explore lessons and labs. Original slides require class enrollment.','학생 체험 · 원본 강의 슬라이드는 로그인한 수강생만 열람할 수 있습니다.'));
   if(only)tools.append(btn('All units','전체 단원',()=>courses()));
   if(state.live)tools.append(btn(prof()?'Resume live':'Follow live','시연 중인 강의 보기',follow,'solid'));
   if(prof()&&state.live)tools.append(btn('End live','실시간 시연 종료',end));
@@ -155,7 +156,7 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
   tools.replaceChildren();
   const {i,step,mode,broadcast,follow:watching}=lesson;
   if(!watching&&!broadcast&&mode!=='lecture')tools.append(btn('Report','과제 작성과 다운로드',()=>worksheet(i)));
-  if(!watching&&mode==='lecture'){
+  if(!state.preview&&!watching&&mode==='lecture'){
    tools.append(lesson.slide?btn('Interactive','인터랙티브 강의로 돌아가기',()=>changePage(null)):btn('Slides','원본 강의 페이지 열기',()=>changePage(referencePages[i][0])));
   }
   if(watching){

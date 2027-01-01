@@ -1,0 +1,122 @@
+/* World controls share the warm paper palette of the lesson panels. */
+.symbol{display:inline-flex;line-height:1;align-items:center;justify-content:center;flex-shrink:0}
+.symbol svg{display:block;width:1.35em;height:1.35em}
+.badge{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;line-height:1.08;white-space:nowrap;border-radius:999px;font:700 14px/1.08 system-ui,sans-serif}
+.badge em{font-style:normal}
+.badge[data-mode=focus]{background:#e2e7fc;color:#39436d}
+.badge[data-mode=question]{background:#ffe7ac;color:#793c19}
+.badge[data-mode=chat]{background:#cdeed7;color:#19583e}
+#presence{position:relative;pointer-events:auto;margin-left:auto}
+#statusToggle{border-radius:16px;padding:8px 11px;gap:7px}
+#statusToggle:after{content:"";width:6px;height:6px;border:solid #456259;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);margin:0 2px}
+#statusToggle[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+#statusToggle small{margin:0;font-weight:700;color:#37574b}
+#statusOptions{position:absolute;right:0;top:calc(100% + 6px);width:min(285px,92vw);padding:7px;display:grid;gap:2px;background:#fffcf2;box-shadow:0 8px 30px #24362f55}
+#statusOptions button{display:grid;text-align:left;gap:3px;justify-items:start;font-weight:600;padding:10px 12px;border:1px solid transparent;background:transparent;color:var(--pine)}
+#statusOptions button:hover{background:#f9f0db}
+#statusOptions button[aria-pressed=true]{background:#edf2e6;border-color:#b3c6ad}
+#statusOptions small{margin:3px 2px;line-height:1.35}
+#skyButtons{margin-left:0}
+#top{z-index:5}
+#tags span:is(.visitor,.guide){
+ display:flex;flex-direction:column-reverse;align-items:center;gap:3px;
+ font-size:13px;line-height:1.15;max-width:175px;overflow-wrap:anywhere;text-align:center;
+ padding:3px 9px 5px;border:1px solid #ffedc876;background:#19372dec;
+ border-radius:13px;box-shadow:0 3px 7px #0d302842;z-index:1
+}
+#tags span.guide{background:#75472eea}
+#tags span[data-self=yes]{z-index:2;border-color:#fff2c3}
+#tags .badge{font-size:15px;margin:1px -5px 0;min-width:calc(100% + 10px);padding:4px 9px;letter-spacing:-.02em;border-radius:10px}
+#tags .badge .symbol svg{width:19px;height:19px}
+#tags .distant .badge em{display:none}
+#tags .distant .badge{min-width:0}
+#tags span.distant{font-size:11px}
+#actions{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));right:max(var(--edge),env(safe-area-inset-right));padding:5px;gap:1px;border-radius:19px;background:#fff9eefa}
+#actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;border-radius:14px;background:transparent;border:1px solid transparent;min-width:57px;height:56px;padding:3px 7px;color:#24493e}
+#actions button .symbol{transition:transform .16s}
+#actions .symbol svg{width:25px;height:25px}
+#actions b{font:650 11px/1.2 system-ui,sans-serif}
+#actions small{position:absolute;top:-12px;font-size:10px;background:#2d4c45;color:#fff8d9;padding:2px 5px;border-radius:8px;margin:0}
+#actions button:disabled{opacity:.58}
+#actions button[data-action=cancel]{border-left:1px solid #dcd3c1;border-top-left-radius:0;border-bottom-left-radius:0;margin-left:3px;color:#7e4534}
+#actions button:hover:not(:disabled){background:#f1e8d4}
+#actions button:hover:not(:disabled) .symbol{transform:translateY(-2px)}
+#actions button[aria-pressed=true]{background:#215848;color:#fff7df}
+#hud.onQuest :is(#actions,#presence){display:none}
+#where{top:max(104px,calc(env(safe-area-inset-top) + 90px));bottom:auto;left:var(--edge);right:auto;padding:7px 12px;font-size:13px}
+#pin{bottom:100px;max-width:calc(100vw - 330px)}
+#hud:not(.onQuest) #stick{bottom:106px}
+#alert{bottom:19%}
+#hud.onQuest+#panel:not([open])~#alert{bottom:10%}
+@media(max-width:760px),(max-height:620px){
+ #statusToggle{padding:6px 9px;gap:5px}
+ #statusToggle .badge{font-size:12px;padding:5px 8px}
+ #skyButtons{margin-left:auto}
+ #presence{position:absolute;right:0;top:52px}
+ #statusOptions{top:calc(100% + 5px)}
+ #actions{padding:4px;bottom:max(10px,env(safe-area-inset-bottom));border-radius:15px}
+ #actions button{min-width:45px;height:48px;padding:3px 5px;border-radius:11px}
+ #actions .symbol svg{width:21px;height:21px}
+ #actions b{font-size:10px}
+ #pin{bottom:89px;right:var(--edge);left:auto;transform:none;max-width:calc(100vw - 130px);justify-content:flex-end}
+ #hud:not(.onQuest) #stick{bottom:89px}
+ #where{top:82px}
+ #broadcast{top:110px;max-width:130px}
+ #tags span:is(.visitor,.guide){font-size:11px;max-width:122px;padding:2px 6px 4px}
+ #tags .badge{font-size:13px;margin:0 -4px;min-width:calc(100% + 8px);padding:4px 6px}
+ #tags .badge .symbol svg{width:16px;height:16px}
+ #self{max-width:calc(100vw - 275px)}
+}
+@media(max-width:480px){
+ #actions button{min-width:41px;padding:2px 4px}
+ #self{max-width:calc(100vw - 253px);height:58px}
+ #self strong{font-size:13px}
+ #self small{font-size:10px;line-height:1.16}
+ #self img{width:27px}
+ #dock button{min-width:46px;padding:7px 2px}
+ #top{align-items:flex-start}
+ #area{font-size:13px}
+ #where{top:79px;font-size:11px}
+ #presence{top:49px}
+ #statusToggle small{font-size:11px}
+ #area #visitors{font-size:9px}
+ #tags span.distant .badge{padding:3px 4px}
+}
+@media(max-width:385px){
+ #self span{display:none}
+ #self{padding:8px 11px}
+ #actions button{min-width:40px}
+ #area img{display:none}
+ #statusToggle{gap:4px;padding:4px 6px}
+ #statusToggle .badge{font-size:11px;gap:3px}
+ #area #visitors{white-space:normal;max-width:135px}
+ #where{max-width:44vw}
+}
+@media(min-height:541px) and (max-height:660px){
+ #dock{top:48%}
+ #dock button{padding:4px 2px}
+ #pin{right:70px;max-width:calc(100vw - 187px);gap:4px}
+ #pin button{font-size:11px;padding:6px 7px}
+}
+@media(max-height:540px){
+ #presence{position:relative;top:auto;right:auto;margin-left:auto}
+ #skyButtons{margin-left:0}
+ #where{top:80px;font-size:11px}
+ #statusToggle small{display:none}
+ #statusOptions{max-height:calc(100dvh - 80px);overflow-y:auto}
+ #dock{top:61px}
+ #pin{bottom:80px;right:10px;gap:4px;max-width:calc(100vw - 144px)}
+ #pin button{padding:6px 8px;font-size:11px}
+ #hud:not(.onQuest) #stick{bottom:78px;width:76px;height:76px}
+ #broadcast{left:0;top:108px;padding:6px 9px}
+ #actions button{min-width:43px;height:43px}
+ #actions .symbol svg{width:19px;height:19px}
+ #statusOptions button{padding:5px 9px}
+ #statusOptions small{font-size:11px}
+}
+@media(max-height:540px) and (max-width:580px){
+ #area img{display:none}
+ #area #visitors{max-width:132px;white-space:normal}
+ #statusOptions{right:-75px}
+ #tags .badge{font-size:12px}
+}

@@ -3,6 +3,7 @@ import {buildInn} from './inn.js';
 import {buildGlade} from './glade.js';
 import {lanterns,gateways} from './lanterns.js';
 import {units} from './lessons.js?v=3';
+import {statusBadge} from './play.js';
 import {level} from './economy.js';
 import {roomAt,indoorWalk,indoorCamera,indoorSeats} from './inn-map.js';
 import {buildLand} from './land.js';
@@ -141,8 +142,10 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    const dance=t-p.dance<2900&&!reduced;
    const step=reduced?0:moving?Math.abs(Math.sin(a.t))*.105:dance?Math.abs(Math.sin(t*.011))*.22:Math.sin(t*.002)*.012;
    const wave=t-p.wave<1750&&!reduced;
-   const airborne=t-p.hover<5000&&!reduced&&!p.seat;
-   const lift=airborne?Math.min(1,(t-p.hover)/450,(5000-t+p.hover)/450)*(1.05+.14*Math.sin(t*.006)):jump<.72?5.9*jump*(.72-jump):0;
+   const airborne=!!(p.hovering||t-p.hover<5000)&&!p.seat&&!state.quest;
+   const flight=airborne?1:0;
+   a.altitude=reduced?flight:(a.altitude||0)+(flight-(a.altitude||0))*(1-Math.exp(-dt*8));
+   const lift=a.altitude*(1.05+(reduced?0:.13*Math.sin(t*.005)))+(jump<.72?5.9*jump*(.72-jump):0);
    const h=p.seat?1.32:p.role==='professor'?2.04:1.8;
    a.cut.scale.set(h*.857*p.dir,h,1);
    a.cut.position.set(a.x,h*.5+(p.seat?.42:.025)+lift+step,a.z);
@@ -154,8 +157,15 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    if(state.quest)a.cut.rotation.set(-pitch*.66,yaw,0,'YXZ');
    else a.cut.rotation.set(0,yaw,wave?Math.sin(t*.014)*.22:dance?Math.cos(t*.012)*.28:!reduced&&moving?Math.cos(a.t)*.06:0,'YXZ');
    a.shade.position.set(a.x,.047,a.z);a.shade.visible=!p.seat;
-   const tagName=(wave?'👋 ':airborne?'✧ ':'')+(p.role==='student'&&level(p.xp)===30?'Scholar · ':'')+(p.role==='student'?'':roles[p.role]+' · ')+p.nick+(p.mode==='question'?' ?':p.mode==='chat'?' …':'')+(p.seat?' · Studying':'')+(p.drink?' ☕':'');
-   if(a.tag.textContent!==tagName)a.tag.textContent=tagName;
+   const shadeScale=1-.29*lift;a.shade.scale.set(shadeScale*1.56,shadeScale,1);
+   const tagName=(wave?'👋 ':airborne?'✧ ':'')+(p.role==='student'&&level(p.xp)===30?'Scholar · ':'')+(p.role==='student'?'':roles[p.role]+' · ')+p.nick+(p.seat?' · Studying':'')+(p.drink?' ☕':'');
+   if(a.name!==tagName||a.badgeMode!==p.mode){
+    a.name=tagName;a.badgeMode=p.mode;
+    a.tag.textContent=tagName;
+    a.tag.append(statusBadge(p.mode||'focus',true));
+    a.tag.dataset.self=self?'yes':'no';
+   }
+   a.tag.classList.toggle('distant',!self&&dist(a,player)>10);
    if(!player||state.quest||dist(a,player)>19)a.tag.hidden=true;else screen(a.tag,a.x,a.cut.position.y+h*.52,a.z);
   }
   portals.tick(player,state,t,yaw,scene===outdoor);
