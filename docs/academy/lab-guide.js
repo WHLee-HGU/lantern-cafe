@@ -1,3 +1,4 @@
+import {courseOverview,isOverviewTopic,overviewTopic} from './course-overview.js';
 import {introGuides} from './guide-intro.js';
 import {graphGuides} from './guide-graph.js?v=10';
 import {advancedGuides} from './guide-advanced.js?v=10';
@@ -20,7 +21,7 @@ export function locateQuestion(guide,samples,trace,step){
  if(next<0)next=guide.stops.length;
  return {current,next,example};
 }
-export function teachingPane({node,control,root,container,unit,lesson,def,following,jump,share,source}){
+export function teachingPane({node,control,root,container,unit,lesson,def,following,jump,share,source,catalog,canOpen,openUnit}){
  const guide=guides[unit],{stops,topics}=guide;
  const notes=[...topics.map(([head,body],i)=>[head,body,pictures[unit][i]]),
   ...(lesson?.steps||[]).map(s=>[[s.head,s.hko],[s.body,s.bko],{art:s.art}])];
@@ -46,6 +47,7 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
  const menu=control('Topics ▾','주제별 목차',()=>toggleIndex(contents.hidden));
  const prevTopic=control('← Previous','이전 설명',()=>move(-1));
  const nextTopic=control('Next →','다음 설명',()=>move(1),'alc-main');
+ const overview=unit===0||unit===22?courseOverview({node,control,following,select,unit,catalog,canOpen,openUnit}):null;
  contents.id='concept-index';menu.setAttribute('aria-controls',contents.id);
  chapter.tabIndex=-1;chapter.setAttribute('aria-live','polite');
  if(!following)bar.append(back);
@@ -65,6 +67,7 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
   if(open)indexButtons[topic]?.focus?.();
  }
  function key(e){
+  if(overview&&isOverviewTopic(topic))return overview.key(e);
   if(e.key==='Escape'){
    if(contents.hidden)select(-1);
    else{toggleIndex(false);menu.focus?.()}
@@ -95,14 +98,18 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
  }
  function select(i,notify=true){
   const wasReading=topic>=0;
-  topic=Number.isInteger(i)&&i>=0&&i<notes.length?i:-1;
+  const overviewMode=!!overview&&isOverviewTopic(i);
+  topic=overviewMode||(Number.isInteger(i)&&i>=0&&i<notes.length)?i:-1;
   const reading=topic>=0;
   if(reading&&!wasReading)labScroll=container.scrollTop;
   root.dataset.view=reading?'concept':'lab';
-  walk.hidden=reading;read.hidden=!reading;nav.hidden=reading;
+  walk.hidden=reading;read.hidden=!reading||overviewMode;nav.hidden=reading;
+  if(overview)overview.pane.hidden=!overviewMode;
   toggleIndex(false);
   questions.setAttribute('aria-pressed',String(!reading));concepts.setAttribute('aria-pressed',String(reading));
-  if(reading){
+  if(overviewMode){
+   overview.show(topic);container.scrollTop=0;
+  }else if(reading){
    lastTopic=topic;
    const [heading,body,picture]=notes[topic],worked=topic>=topics.length;
    const kind=worked?['Worked example','예제 풀이']:['Concept','핵심 개념'];
@@ -146,6 +153,10 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
  }
  if(!following){
   nav.append(questions,concepts);
+  if(overview){
+   nav.append(control(unit===0?'Overview':'P vs NP',unit===0?'전체 단원 개요와 선택 체험':'경로 찾기와 검증을 비교하는 실습',()=>select(overviewTopic(unit===0?'map':'complexity')),'overview-tab'));
+   bar.append(control('Overview','과목 전체 개요',()=>select(overviewTopic('map'))));
+  }
   pick.onchange=()=>seek(Number(pick.value));
   head.append(pick);
   actions.append(previous,reveal,advance);
@@ -162,6 +173,7 @@ export function teachingPane({node,control,root,container,unit,lesson,def,follow
  walk.append(mark,head,prompt,answer,actions);
  read.append(bar,contents,chapter,footer);
  pane.append(nav,walk,read);
+ if(overview)pane.append(overview.pane);
  select(-1,false);
  return {pane,key,focusQuestion,aim:guide.aim,
   state:()=>({topic,reveal:shown}),

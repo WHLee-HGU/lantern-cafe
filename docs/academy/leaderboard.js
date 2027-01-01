@@ -1,5 +1,5 @@
 import {btn,node} from './ui.js';
-import {units} from './lessons.js?v=12';
+import {units} from './lessons.js?v=13';
 import {steps,mainSteps} from './study-steps.js';
 
 const maximum=units.length*mainSteps.length;

@@ -1,0 +1,53 @@
+.overview-demo.complexity-demo{
+ width:100%;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+ gap:clamp(20px,3.8vw,72px);align-self:center;align-items:center;
+ font:400 clamp(16px,1.34vw,25px)/1.48 system-ui,sans-serif;color:#27493f
+}
+.complexity-demo .cp-story,.complexity-demo .cp-figure{
+ min-width:0;display:flex;flex-direction:column;gap:clamp(10px,1.7vh,21px)
+}
+.complexity-demo .cp-story{align-items:flex-start}
+.complexity-demo .cp-story .demo-heading{
+ font:500 clamp(29px,2.95vw,57px)/1.06 Georgia,serif;letter-spacing:-.022em;
+ color:#173f38;margin:0;text-align:left;text-wrap:balance
+}
+.complexity-demo .cp-story .demo-copy,.complexity-demo .cp-figure .cp-feedback{
+ font:inherit;text-align:left;text-wrap:pretty;margin:0
+}
+.complexity-demo .cp-story .cp-next{font:400 .93em/1.43 system-ui,sans-serif;color:#47645b}
+.complexity-demo .cp-tabs,.complexity-demo .cp-actions{display:flex;flex-wrap:wrap;gap:6px}
+.complexity-demo .cp-actions{justify-content:center}
+.complexity-demo .cp-tabs button,.complexity-demo .cp-actions button{
+ padding:.54em .89em;min-height:40px;min-width:44px;
+ font:650 clamp(14px,1.15vw,21px)/1.22 system-ui,sans-serif;white-space:nowrap;
+ border-radius:10px;background:#fffdf5;color:#23493d;border:1px solid #c8cdbb
+}
+.complexity-demo .cp-actions button[aria-pressed]{font-family:ui-monospace,monospace;letter-spacing:.05em}
+.complexity-demo .cp-tabs button[aria-pressed=true],.complexity-demo .cp-actions button[aria-pressed=true],
+.complexity-demo .cp-actions button.alc-main{background:#23564d;color:#fffcf0;border-color:#23564d}
+.complexity-demo .cp-figure{
+ border-radius:19px;background:radial-gradient(#dee1d0 .9px,transparent 1px) 0 0/16px 16px,#f1f3e9;
+ border:1px solid #d3dac8;padding:clamp(18px,1.7vw,38px);margin:0
+}
+.complexity-demo .cp-labels{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.complexity-demo .cp-labels strong{font:650 .9em/1.25 system-ui,sans-serif;border-radius:8px;padding:.32em .72em}
+.complexity-demo .cp-ok{color:#205147;background:#dae9d8}
+.complexity-demo .cp-reject{color:#8e3831;background:#f6ded3}
+.complexity-demo .cp-trail{font:600 1.13em/1.3 Georgia,serif;color:#1a4239}
+.complexity-demo .cp-map svg{display:block;width:100%;height:auto;max-height:min(25vh,275px)}
+.complexity-demo .cp-map svg text{font:600 23px Georgia,serif;dominant-baseline:middle;text-anchor:middle}
+.complexity-demo .cp-figure .cp-feedback{min-height:2.84em;font-size:.95em;line-height:1.42}
+@media(max-width:1020px){
+ .overview-demo.complexity-demo{gap:18px}
+ .complexity-demo .cp-tabs button,.complexity-demo .cp-actions button{font-size:13px;min-width:36px;padding:8px 10px}
+ .complexity-demo .cp-figure{padding:15px}
+}
+@media(max-width:790px){
+ .overview-demo.complexity-demo{grid-template-columns:minmax(0,1fr);align-self:start;gap:16px;font-size:16px}
+ .complexity-demo .cp-story,.complexity-demo .cp-figure{gap:10px}
+ .complexity-demo .cp-story .demo-heading{font-size:27px}
+ .complexity-demo .cp-figure{padding:13px 10px}
+ .complexity-demo .cp-tabs,.complexity-demo .cp-actions{gap:4px}
+ .complexity-demo .cp-tabs button,.complexity-demo .cp-actions button{font-size:13px;min-width:35px;padding:8px 6px}
+ .complexity-demo .cp-trail{font-size:1em}
+}

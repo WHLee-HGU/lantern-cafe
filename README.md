@@ -21,6 +21,10 @@
 
 ### 강의 자료와 서버 업데이트
 
+[과목 전체 개요](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&overview=map)는 **Lessons → Course overview** 또는 **00 → Open lab → Overview**에서 엽니다. 첫 강의의 What We Will Learn을 아홉 질문으로 구성했습니다. Start tour로 순서대로 보거나 질문을 골라 예시와 해설을 확인하고 공개된 실습으로 이동합니다. [P vs NP](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&overview=complexity)는 22단원에서도 열립니다.
+
+[Lean 4](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&overview=lean)는 목록의 귀납 증명을 단계별로 읽는 예제입니다. Lean 실행 환경은 포함하지 않습니다. [양자 알고리즘](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&overview=quantum)은 단일 qubit과 [Deutsch 알고리즘](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&overview=deutsch)을 시뮬레이션합니다. 두 선택 체험은 단원 진도와 XP에 영향을 주지 않습니다. 교수자는 Teach live로 개요와 실험 단계를 공유할 수 있습니다.
+
 [BFS 학생 실습 예시](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&lab=11)에서 lab 값을 0~22로 바꾸면 해당 실습으로 바로 입장합니다. 이 주소는 실제 수업 계정과 분리됩니다.
 
 모든 단원에 예제 3개와 직접 입력을 제공합니다. **Play**는 기본적으로 질문이 있는 단계에서 정지합니다. **Show why**는 해설을 표시하고 **Next question**은 해당 사례와 실행 단계로 바로 이동합니다. 별도로 입력한 데이터에는 해당 입력에 대한 실행 결과가 표시됩니다. **Concepts**를 누르면 재생이 멈추고 강의 설명과 예시 그림이 전체 화면에 열립니다. **Topics**에서 주제를 골라 보거나 방향키로 앞뒤로 넘깁니다. **Back to lab** 또는 **Esc**로 실습에 돌아오면 입력값과 실행 단계가 유지됩니다. [Floyd–Warshall 첫 번째 개념](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&lab=17&concept=1)처럼 학생 체험 주소에 `&concept=1`을 붙여 원하는 설명을 바로 열 수 있습니다.

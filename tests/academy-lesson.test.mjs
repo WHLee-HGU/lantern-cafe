@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {units,stepCount,renderLesson} from '../docs/academy/lessons.js';
+import {outline} from '../docs/academy/overview-outline.js';
+import {overviewTopic,isOverviewTopic} from '../docs/academy/course-overview.js';
 import {sites} from '../docs/academy/land-map.js';
 import {labs,buildTrace} from '../docs/academy/lessons-lab.js';
 import {guides,pictures,locateQuestion} from '../docs/academy/lab-guide.js';
@@ -296,4 +298,73 @@ test('every question, explanation and worked example is bilingual and targets a 
   assert.equal(view.snapshot().step,0);
   assert.equal(view.snapshot().reveal,false);
  }
+});
+
+test('intro tour covers every lab, respects release status and can return to the same trace',t=>{
+ const previous=globalThis.document;
+ globalThis.document={createElement:tag=>new Element(tag)};
+ t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous});
+ const root=new Element(),opened=[];
+ const lab=renderLesson(root,{unit:0,catalog:units,canOpen:i=>i<=1,openUnit:i=>opened.push(i)});
+ const button=(el,name)=>el.querySelectorAll('button').find(b=>b.textContent===name);
+ const key=key=>root.firstChild.onkeydown({key,target:{closest:()=>false},preventDefault(){},stopPropagation(){}});
+ button(root,'→').click();
+ const before=lab.snapshot();
+ button(root,'Overview').click();
+ const tour=root.querySelector('.overview-page'),cards=()=>tour.querySelectorAll('.overview-card');
+ const home=()=>key('Home');
+ assert.equal(cards().length,9);
+ assert.deepEqual([...new Set(outline.flatMap(o=>o.units))],units.map((u,i)=>i));
+ for(const [i,p] of outline.entries()){
+  assert.ok(cards()[i].dataset.ko);
+  cards()[i].click();
+  assert.equal(lab.snapshot().topic,overviewTopic(p.key));
+  assert.equal(tour.dataset.key,p.key);
+  if(p.art){
+   assert.doesNotMatch(p.art,/undefined|NaN|javascript:|<script/i);
+   assert.equal(p.lines.length,3);
+   for(const row of p.lines)assert.ok(row.length===4&&row.every(Boolean));
+   button(tour,'Show reasoning').click();
+   assert.equal(lab.snapshot().topic,overviewTopic(p.key)+1);
+   assert.equal(tour.querySelector('.overview-why').dataset.ko,p.why[1]);
+  }
+  if(i===0){
+   button(tour,'01 · Insertion sort').click();
+   button(tour,'02 · Growth of functions (locked)').click();
+   assert.deepEqual(opened,[1]);
+  }
+  home();
+ }
+ key('ArrowRight');assert.equal(tour.dataset.key,'foundations');
+ key('PageDown');assert.equal(tour.dataset.key,'design');
+ key('Escape');assert.equal(tour.dataset.key,'map');
+ key('Escape');assert.deepEqual(lab.snapshot(),before);
+});
+test('overview, proofs and simulations synchronize by topic with no follower controls',t=>{
+ const previous=globalThis.document;
+ globalThis.document={createElement:tag=>new Element(tag)};
+ t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous});
+ const root=new Element(),watch=new Element();
+ const lab=renderLesson(root,{unit:22});
+ root.querySelector('.overview-tab').click();
+ const snapshot=lab.snapshot();
+ assert.equal(snapshot.topic,overviewTopic('complexity'));
+ const viewer=renderLesson(watch,{unit:22,following:true,lab:snapshot});
+ const tour=watch.querySelector('.overview-page');
+ const ids=new Set();
+ for(const key of ['map',...outline.map(o=>o.key),'lean','quantum']){
+  const size=({map:1,lean:3,quantum:20,complexity:8})[key]??2;
+  for(let stage=0;stage<size;stage++){
+   const topic=overviewTopic(key)+stage;
+   assert.ok(topic<=127&&isOverviewTopic(topic)&&!ids.has(topic));
+   ids.add(topic);viewer.follow({...snapshot,topic});
+   assert.equal(tour.dataset.key,key);
+   assert.equal(tour.querySelectorAll('button').length,0);
+  }
+ }
+ assert.equal(overviewTopic('deutsch'),overviewTopic('quantum')+11);
+ assert.equal(overviewTopic('unknown'),undefined);
+ for(const topic of [-1,0,null,'32',64.5,127])assert.equal(isOverviewTopic(topic),false);
+ viewer.follow({...snapshot,topic:127});
+ assert.equal(watch.firstChild.dataset.view,'lab');
 });

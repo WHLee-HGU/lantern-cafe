@@ -1,5 +1,6 @@
-import {units,renderLesson} from './lessons.js?v=12';
-import {labs} from './lessons-lab.js?v=11';
+import {units,renderLesson} from './lessons.js?v=13';
+import {labs} from './lessons-lab.js?v=13';
+import {overviewTopic,isOverviewTopic} from './course-overview.js';
 import {topicPath,tutorialView} from './learning-path.js';
 import {pathProgress} from './study-steps.js';
 import {referencePages} from './pages.js';
@@ -21,11 +22,15 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
   pausedLabs.clear();drafts.clear();reflections.clear();
   pendingReflection=workPending=lesson=activePath=null;filter=null;lastCourseScroll=0;
  }
+ function saveLab(i,value){
+  // The tour doesn't change the work a student resumes through Open lab.
+  pausedLabs.set(i,isOverviewTopic(value.topic)?{...value,topic:-1}:value);
+ }
  function rememberLab(){
   if(!page('study')||!lesson||lesson.mode!=='lecture'||lesson.broadcast||lesson.follow)return;
   lesson.viewer?.pause?.();
   const snapshot=lesson.viewer?.snapshot?.()||lesson.lab;
-  if(snapshot)pausedLabs.set(lesson.i,snapshot);
+  if(snapshot)saveLab(lesson.i,snapshot);
  }
  function tutorial(){
   if(dismissTutorial)return;
@@ -110,6 +115,7 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
   filter=only;
   const place=sites.find(s=>s.id===only);
   openPage('courses',place?.name||'Course atlas',place?.ko||'강의와 미션 목록');
+  if(can(0))tools.append(btn('Course overview','과목 전체 개요와 선택 체험',()=>openOverview(),'solid'));
   tools.append(guideButton(),rankButton());
   if(state.preview)body.append(node('small','', 'Student preview · Practice here resets on reload.','학생 체험 · 새로고침하면 연습 기록이 초기화됩니다.'));
   if(only)tools.append(btn('All units','전체 단원',()=>courses()));
@@ -208,7 +214,7 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
   }else if(mode==='lecture'&&me().role==='student'){
    const done=record(i).read;
    const b=btn(done?'Reviewed ✓':'Finish review',done?'복습을 완료했습니다':'복습 완료로 기록',()=>send({type:'journal',kind:'read',unit:i}),'solid');
-   b.disabled=!!done;tools.append(b);
+   b.disabled=!!done;b.dataset.review='';tools.append(b);
   }
   const bar=tools.querySelector('[data-fullscreen]');
   if(!bar&&document.fullscreenEnabled){
@@ -234,9 +240,10 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
   const source=state.preview||watching||broadcast?null:snapshot=>{
    active.lab=snapshot;changePage(referencePages[i][0]);
   };
-  active.viewer=renderLesson(reader,{unit:i,mode,lab:lesson.lab,following:watching,source,onLab:value=>{
+  active.viewer=renderLesson(reader,{unit:i,mode,lab:lesson.lab,following:watching,source,
+   catalog:units,canOpen:can,openUnit:watching||broadcast?null:j=>launch(j,'lecture'),onLab:value=>{
    if(lesson!==active||watching||!page('study')||active.ending)return;
-   lesson.lab=value;if(lesson.broadcast)present(i,value);else pausedLabs.set(i,value);
+   lesson.lab=value;if(lesson.broadcast)present(i,value);else saveLab(i,value);
   },onResult:correct=>{
    if(active!==lesson||watching||mode==='lecture'||me().role!=='student')return;
    send({type:'journal',unit:i,kind:correct?mode:'attempt',score:correct?100:0});
@@ -357,10 +364,16 @@ export function classrooms({state,me,send,travel,here,studyQuest,leaderboard,sli
   const next=units.findIndex((u,j)=>j>i&&can(j));
   if(next!==-1)body.append(btn('Next topic →','다음 단원으로 이동',()=>launch(next,'lecture'),'line'));
  }
+ function openOverview(key='map'){
+  const topic=overviewTopic(key);
+  if(!can(0)||topic==null)return;
+  const base=pausedLabs.get(0)??{input:labs[0].samples[0],step:0,reveal:false};
+  show(0,'lecture',false,false,{lab:{...base,topic}});
+ }
  function openLab(i,concept){
   if(state.preview&&labs[i]&&/^[1-9]\d?$/.test(concept)){
    show(i,'lecture',false,false,{lab:{input:labs[i].samples[0],step:0,topic:Number(concept)-1,reveal:false}});
   }else launch(i,'lecture');
  }
- return {courses,journal,tutorial,clearSession,onPresent,refresh,resync,follow,openLab,has:id=>units.some((u,i)=>u.site===id&&can(i))};
+ return {courses,journal,tutorial,clearSession,onPresent,refresh,resync,follow,openLab,openOverview,has:id=>units.some((u,i)=>u.site===id&&can(i))};
 }

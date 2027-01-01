@@ -3,7 +3,7 @@ import {optimization} from './lessons-optimization.js?v=11';
 import {graphs} from './lessons-graphs.js?v=11';
 import {ordering} from './lessons-ordering.js';
 import {simulate,code} from './lessons-tools.js';
-import {teachingPane} from './lab-guide.js?v=11';
+import {teachingPane} from './lab-guide.js?v=13';
 
 export const labs=[...foundations,...optimization,...graphs,...ordering];
 // Keep the most recent trace only. Students following a live presentation
@@ -41,7 +41,7 @@ const animate=area=>{
  };
 };
 
-export function renderLab(container,{unit,lab=null,lesson=null,following=false,onLab=()=>{},source}){
+export function renderLab(container,{unit,lab=null,lesson=null,following=false,onLab=()=>{},source,catalog,canOpen,openUnit}){
  const def=labs[unit];if(!def)throw new RangeError('Unknown lesson');
  const root=node('div','alc alc-lab'),wrap=node('div','alc-wrap');
  root.dataset.paired=[8,10,11,12,16,17].includes(unit)?'yes':'no';
@@ -61,7 +61,7 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
  const controls=node('div','lab-controls'),panel=node('div','lab-panels'),visual=node('div','lab-diagram');
  const meters=node('div','lab-values'),art=node('div','alc-art'),caption=node('div','lab-caption');
  const details=node('section','lab-aside'),program=node('div','lab-program'),note=node('div','lab-note');
- const teaching=teachingPane({node,control,root,container,unit,lesson,def,following,
+ const teaching=teachingPane({node,control,root,container,unit,lesson,def,following,catalog,canOpen,openUnit,
   jump:(sample,n)=>{editor(false);run(sample,n);stage.scrollIntoView?.({block:'nearest'})},
   share:()=>{pause();sendState(snapshot())},
   source:source?()=>{pause();source(snapshot())}:null
