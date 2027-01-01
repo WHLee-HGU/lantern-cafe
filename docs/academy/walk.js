@@ -114,11 +114,49 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
   };
   pic.src=src;
  }
- const tmp=new T.Vector3();
- function screen(tag,x,y,z){
+ const tmp=new T.Vector3(),pending=[],dock=document.getElementById('dock');
+ const positionTag=(tag,x,y)=>tag.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
+ function screen(tag,x,y,z,priority=100,feet){
   tmp.set(x,y,z).project(camera);
   tag.hidden=tmp.z>1||tmp.z<0||Math.abs(tmp.x)>.97||Math.abs(tmp.y)>.95;
-  if(!tag.hidden)tag.style.transform='translate(-50%,-100%) translate('+Math.round((tmp.x+1)*canvas.clientWidth/2)+'px,'+Math.round((1-tmp.y)*canvas.clientHeight/2)+'px)';
+  if(tag.hidden)return;
+  const u=(tmp.x+1)*canvas.clientWidth/2,v=(1-tmp.y)*canvas.clientHeight/2;
+  if(state.quest){positionTag(tag,u,v);return}
+  const bottom=feet==null?null:(1-tmp.set(x,feet,z).project(camera).y)*canvas.clientHeight/2;
+  pending.push({tag,x:u,y:v,priority,bottom});
+ }
+ // Reserve the player's silhouette, then stack nearby labels before distant signs.
+ // Measure as a batch so adjusting one label does not reflow the others.
+ function arrangeTags(){
+  if(!pending.length)return;
+  const w=canvas.clientWidth,bar=dock?.getBoundingClientRect(),used=[];
+  for(const item of pending){
+   item.half=(item.tag.offsetWidth||90)/2;
+   item.height=item.tag.offsetHeight||48;
+  }
+  pending.sort((a,b)=>a.priority-b.priority);
+  for(const {tag,x,y,priority,bottom,half,height} of pending){
+   const self=priority===-1;
+   let edge=w-5;
+   if(bar&&y>bar.top&&y-height<bar.bottom)edge=bar.left-5;
+   const u=clamp(x,half+5,Math.max(half+5,edge-half)),left=u-half,right=u+half;
+   let v=Math.max(y,height+5);
+   for(const box of used){
+    if(left<box.right+4&&right>box.left-4&&v>box.top-5&&v-height<box.bottom+5)v=box.top-5;
+   }
+   if(!self&&(v<height+4||y-v>72||Math.abs(x-u)>Math.max(39,half))){
+    tag.style.visibility='hidden';continue;
+   }
+   tag.style.visibility='';
+   positionTag(tag,u,v);
+   if(self){
+    const radius=Math.max(20,(bottom-y)*.32);
+    used.push({left:x-radius,right:x+radius,top:y,bottom});
+   }
+   used.push({left,right,top:v-height,bottom:v});
+   used.sort((a,b)=>b.top-a.top);
+  }
+  pending.length=0;
  }
  function renderPeople(player,dt,t){
   for(const [id,a] of figures)if(!state.people.has(id)){
@@ -165,8 +203,10 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
     a.tag.append(statusBadge(p.mode||'focus',true));
     a.tag.dataset.self=self?'yes':'no';
    }
-   a.tag.classList.toggle('distant',!self&&dist(a,player)>10);
-   if(!player||state.quest||dist(a,player)>19)a.tag.hidden=true;else screen(a.tag,a.x,a.cut.position.y+h*.52,a.z);
+   const distance=player?dist(a,player):Infinity;
+   a.tag.classList.toggle('distant',!self&&distance>10);
+   if(state.quest||distance>19)a.tag.hidden=true;
+   else screen(a.tag,a.x,a.cut.position.y+h*.52,a.z,self?-1:distance,self?a.cut.position.y-h*.5:null);
   }
   portals.tick(player,state,t,yaw,scene===outdoor);
   for(const {pos,tag} of placards)screen(tag,pos.x,2.24,pos.z);
@@ -175,9 +215,10 @@ export function start({state,me,send,seat,visit,openPortal,exitRoom,desk,lessons
    else{
     const tag=placeTags[i],locked=!unlocked(s.id),title=s.name+(locked?' · Locked':'');
     if(tag.textContent!==title){tag.textContent=title;tag.classList.toggle('locked',locked)}
-    screen(tag,s.x,3.7,s.z-2);
+    screen(tag,s.x,3.7,s.z-2,101+dist(s,player));
    }
   });
+  arrangeTags();
  }
  const stick=window.cafeStick,keys=new Set(),pointers=new Map(),ray=new T.Raycaster();
  let lastGate=-4000,yaw=0,pitch=.075,radius=5.6,goal=null,lastMove=0,dirty=false,prev=0,lastSight=0,spent=0,frames=0;

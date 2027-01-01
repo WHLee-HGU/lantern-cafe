@@ -92,6 +92,14 @@ test('real campus, room and field-quest scene transitions with pointer input and
  assert.equal(actors().length,2);
  assert.ok(Math.abs(cam.position.x)<.001&&Math.abs(cam.position.z-5.6)<.001);
  assert.ok(actors().some(a=>a.children[2].visible),'XP companion visible');
+ const behind={...friend,id:'behind',nick:'Mochi',x:0,z:-8};
+ state.people.set(behind.id,behind);
+ me.hovering=true;draw(20);
+ const obstructingTag=visible('guide').find(a=>a.textContent.includes('Mochi'));
+ assert.equal(obstructingTag.style.visibility,'hidden','a background badge cannot cover the airborne student');
+ behind.x=-4;draw(20);
+ assert.equal(obstructingTag.style.visibility,'','badge reappears once the two characters separate');
+ state.people.delete(behind.id);me.hovering=false;draw(20);
  events.keydown({code:'ArrowUp',preventDefault(){}});draw(4);events.keyup({code:'ArrowUp'});
  assert.ok(me.z<-.5);assert.ok(sent.some(m=>m.type==='move'));
  hall.sunset(true);

@@ -236,6 +236,7 @@ function status(){
  const box=$('self'),src=portrait(self);
  if(box.firstElementChild.getAttribute('src')!==src)box.firstElementChild.src=src;
  box.querySelector('strong').textContent=self.nick;
+ box.setAttribute('aria-label',self.nick+' · Character and rewards');
  box.querySelector('small').textContent='Lv. '+level(self.xp)+(self.role==='professor'?' MAX':'')+' · '+state.personal.coins+' coins';
  box.dataset.ko='캐릭터와 보상 · '+titles[self.role];
  if(page('roster'))roster();
@@ -412,7 +413,7 @@ form.onsubmit=e=>{
 };
 if(preview){
  $('gate').hidden=true;
- import('./student.js').then(({createStudentPreview})=>{
+ import('./student.js?v=5').then(({createStudentPreview})=>{
   demo=createStudentPreview(receive);demo.start();
  }).catch(()=>{
   $('gate').hidden=false;
@@ -427,6 +428,6 @@ function fallback(){
  flat=true;$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=4').then(({start})=>{
+import('./walk.js?v=5').then(({start})=>{
  world=start({state,me,send,seat,openPortal,visit:id=>here()?.id===id&&rooms.some(r=>r.id===id)?enter(id):travel(id),exitRoom,desk,lessons:()=>study.courses(),near,evening,unlocked,blocked:()=>panel.open||!online,onLost:fallback});
 }).catch(error=>{console.warn('Campus rendering unavailable',error.name);fallback()});

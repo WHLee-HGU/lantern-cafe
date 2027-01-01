@@ -39,7 +39,7 @@
 #actions small{position:absolute;top:-12px;font-size:10px;background:#2d4c45;color:#fff8d9;padding:2px 5px;border-radius:8px;margin:0}
 #actions button:disabled{opacity:.58}
 #actions button[data-action=cancel]{border-left:1px solid #dcd3c1;border-top-left-radius:0;border-bottom-left-radius:0;margin-left:3px;color:#7e4534}
-#actions button:hover:not(:disabled){background:#f1e8d4}
+#actions button:hover:not(:disabled,[aria-pressed=true]){background:#f1e8d4}
 #actions button:hover:not(:disabled) .symbol{transform:translateY(-2px)}
 #actions button[aria-pressed=true]{background:#215848;color:#fff7df}
 #hud.onQuest :is(#actions,#presence){display:none}

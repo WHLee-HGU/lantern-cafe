@@ -42,9 +42,9 @@ function sit(player,{id,x,z,dir}){
 }
 function classmates(){
  const friends=[
-  student('demo-1','Fern','bunny','focus',-2.1,-3.8),
-  student('demo-2','Pip','fox','question',2.1,-4.6,-1),
-  student('demo-3','Mochi','puff','chat',.7,-8,-1)
+  student('demo-1','Fern','bunny','focus',-1.86,-3.8),
+  student('demo-2','Pip','fox','question',1.43,-4.6,-1),
+  student('demo-3','Mochi','puff','chat',-4.7,-4.3,1)
  ];
  for(const [seat,nick,avatar,mode] of [['ic19','Clover','sprout','focus'],['is20','Maple','bear','chat'],['il9','Pebble','otter','question']]){
   const friend=student('demo-'+seat,nick,avatar,mode);
