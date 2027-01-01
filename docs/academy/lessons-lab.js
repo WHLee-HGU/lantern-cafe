@@ -1,9 +1,9 @@
 import {foundations} from './lessons-foundations.js';
-import {optimization} from './lessons-optimization.js';
-import {graphs} from './lessons-graphs.js';
+import {optimization} from './lessons-optimization.js?v=10';
+import {graphs} from './lessons-graphs.js?v=10';
 import {ordering} from './lessons-ordering.js';
 import {simulate,code} from './lessons-tools.js';
-import {teachingPane} from './lab-guide.js?v=9';
+import {teachingPane} from './lab-guide.js?v=10';
 
 export const labs=[...foundations,...optimization,...graphs,...ordering];
 // Keep the most recent trace only. Students following a live presentation
@@ -60,7 +60,7 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
  const controls=node('div','lab-controls'),panel=node('div','lab-panels'),visual=node('div','lab-diagram');
  const meters=node('div','lab-values'),art=node('div','alc-art'),caption=node('div','lab-caption');
  const details=node('section','lab-aside'),program=node('div','lab-program'),note=node('div','lab-note');
- const teaching=teachingPane({node,control,unit,lesson,def,following,
+ const teaching=teachingPane({node,control,root,container,unit,lesson,def,following,
   jump:(sample,n)=>{editor(false);run(sample,n);stage.scrollIntoView?.({block:'nearest'})},
   share:()=>{pause();sendState(snapshot())},
   source:source?()=>{pause();source(snapshot())}:null
@@ -203,6 +203,7 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   root.tabIndex=-1;
   root.onkeydown=e=>{
    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea'))return;
+   if(root.dataset.view==='concept')return teaching.key(e);
    switch(e.key){
     case 'ArrowRight':case 'PageDown':go(step+1);break;
     case 'ArrowLeft':case 'PageUp':go(step-1);break;

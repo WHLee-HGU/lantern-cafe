@@ -19,10 +19,10 @@ function network(nodes,edges,dir=false,height=214){
   const [x,y]=nodes[i],[a,b,,,radius=24]=nodes[j],dx=a-x,dy=b-y,h=Math.hypot(dx,dy);
   const u=dx/h,v=dy/h;
   const xe=a-(radius+3)*u,ye=b-(radius+3)*v;
-  const color=({d:'#28685d',k:'#ae5e2a',r:'#ac4641'})[mark]||'#a0afa1';
+  const color=({d:'#28685d',k:'#ae5e2a',r:'#ac4641',m:'#c7cbbf'})[mark]||'#a0afa1';
   const end=dir?'<path d="M0 0L-11 -6L-11 6Z" fill="'+color+'" transform="translate('+xe+' '+ye+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')"/>':'';
   const caption=w==null?'':'<g transform="translate('+((a+x)/2)+' '+((b+y)/2)+')"><circle r="13" fill="#fff8df"/><text y="1" fill="#653819">'+esc(w)+'</text></g>';
-  return '<path d="M'+x+' '+y+' L'+xe+' '+ye+'" stroke="'+color+'" stroke-width="'+(mark?4:2.6)+'" fill="none"/>'+end+caption;
+  return '<path d="M'+x+' '+y+' L'+xe+' '+ye+'" stroke="'+color+'" stroke-width="'+(mark==='m'?2:mark?4:2.6)+'" '+(mark==='m'?'stroke-dasharray="6 6"':'')+' fill="none"/>'+end+caption;
  }).join('');
  const points=nodes.map(([x,y,t,mark,r=24,sub])=>{
   const [fill,stroke,ink]=({d:['#275f56','#1f4840','#ffffef'],k:['#f4c57b','#ae672d','#432614'],r:['#9f4543','#903a3a','#fff'],m:['#dae3d4','#83a294','#213e38']})[mark]||['#fffcf3','#8a9d8a','#214141'];

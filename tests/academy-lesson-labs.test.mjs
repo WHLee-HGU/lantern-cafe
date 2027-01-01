@@ -7,6 +7,31 @@ import {simulate} from '../docs/academy/lessons-tools.js';
 const run=(n,...input)=>buildTrace(n,input.length?input:undefined).result;
 const example=(n,k)=>buildTrace(n,labs[n].samples[k]);
 const sorted=a=>[...a].sort((x,y)=>x-y);
+test('a table never replaces its source graph or prefix tree',()=>{
+ for(const unit of [10,11,12,16,17])for(const sample of labs[unit].samples){
+  for(const {art} of buildTrace(unit,sample).frames){
+   assert.match(art,/<svg /);assert.match(art,/class="alc-table"/);
+   if(unit===10||unit===17)assert.match(art,/class="lab-pair"/);
+  }
+ }
+ for(const input of labs[8].samples){
+  for(const {art} of buildTrace(8,input).frames.filter(f=>f.line>=4)){
+   assert.match(art,/<svg /);assert.match(art,/class="alc-table"/);
+  }
+ }
+ const edited=buildTrace(10,['ED DE EC','directed','E']);
+ for(const {art} of edited.frames){
+  assert.match(art,/E → D, D → E, E → C/);assert.doesNotMatch(art,/data-edge="AB"/);
+ }
+ const chain=buildTrace(17,['AB:2 BC:3 CD:4 DA:1','cost']);
+ const update=chain.frames.find(f=>f.en.includes('A → D via C'));
+ assert.match(update.art,/min\(∞, 5 \+ 4\) = 9/);
+ const hot=[...update.art.matchAll(/data-edge="(\w+)"[^>]*><path[^>]+stroke="#ae5e2a"/g)];
+ assert.deepEqual(hot.map(m=>m[1]),['AB','BC','CD']);
+ assert.doesNotMatch(update.art,/data-edge="AD"/);
+ assert.match(buildTrace(13).frames.at(-1).art,/stroke-dasharray/);
+});
+
 test('23 independent experiments, 69 reproducible examples with bilingual, bounded traces',()=>{
  assert.equal(labs.length,units.length);
  assert.equal(labs.length,23);

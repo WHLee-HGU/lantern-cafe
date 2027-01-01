@@ -1,4 +1,6 @@
-import {lab,field,source,integer,integers,indices,marks,costs,formula,network,table,grid,lane,line,fail,output,rowTokens,aToZ} from './lessons-tools.js';
+import {lab,field,source,indices,marks,costs,formula,table,grid,fail,output,rowTokens,aToZ} from './lessons-tools.js';
+import {network} from './lessons-paper.js?v=10';
+import {routeMap,alongside} from './trace-network.js';
 
 // Edge lists retain the given neighbor order. Edges always use dense numeric
 // indices internally, with labels assigned once so transposition is lossless.
@@ -22,15 +24,21 @@ function locate(name,names){
  if(i<0||name.length!==1)fail('Enter one vertex from '+names+'.',names+' 중에서 vertex 하나를 입력하세요.');
  return i;
 }
-const diagram=(names,edges,{active=-1,colors='',kept=[],sub=[],directed=true,hot=[],positions}={})=>{
+const diagram=(names,edges,{active=-1,colors='',kept=[],removed=[],sub=[],directed=true,hot=[],positions}={})=>{
  const coords=positions??(names==='rstuvwxy'?indices(8).map(i=>[55+122*(i%4),32+156*Math.floor(i/4)]):
   indices(names.length).map(i=>[240+195*Math.cos(i*2*Math.PI/names.length-Math.PI*.5),135+103*Math.sin(i*2*Math.PI/names.length-Math.PI*.5)]));
  return network([...names].map((t,i)=>[...coords[i],t,hot.includes(i)?'k':colors[i],22,sub[i]]),
-  edges.map(([u,v,w],i)=>[u,v,i===active?'k':kept.includes(i)?'d':'',w]),directed,names==='rstuvwxy'?235:sub.length?290:270);
+  edges.map(([u,v,w],i)=>[u,v,i===active?'k':kept.includes(i)?'d':removed.includes(i)?'m':'',w]),directed,names==='rstuvwxy'?235:sub.length?290:270);
 };
 function arcs(names,edges,both=false){
  const adj=indices(names.length).map(()=>[]);
  edges.forEach(([a,b],i)=>{adj[a].push([b,i]);if(both)adj[b].push([a,i])});return adj;
+}
+// The highlighted column tracks the current vertex, including when it
+// returns from a recursive call. Keep unknowns distinct from the value zero.
+function ledger(names,rows,hot=-1){
+ return '<div class="trace-ledger">'+grid(rows.map(r=>r[0]),[...names],rows.map(r=>r[1]),
+  (_,i,v)=>i===hot?'k':v==null||v===Infinity||v==='·'?'m':'')+'</div>';
 }
 const ids=a=>a.map(i=>aToZ[i]);
 const letters='ABCDEF';
@@ -43,17 +51,25 @@ const atlas=lab('Build a graph index','Graph 표현 방식 비교',
  ([raw,kind,letter],step,end)=>{
   const nodes='ABCDE',both=kind==='both',edges=parse(raw,nodes,{undirected:both}),k=locate(letter,nodes);
   const adj=indices(5).map(()=>[]),mat=indices(5).map(()=>Array(5).fill(0));
-  const tableView=()=>grid(nodes.split(''),nodes.split(''),mat,(i,j,v)=>i===k?v?'k':'m':v?'d':'');
-  step(0,'Predict all neighbors of '+letter+'.',letter+'의 이웃을 예측하세요.',diagram(nodes,edges,{directed:!both,hot:[k]}));
-  function add(x,y){
+  function view(x,y=-1,e=-1){
+   const kept=indices(edges.length).filter(n=>{
+    const [u,v]=edges[n];
+    return e>=0?n<e:mat[u][v]&&(u===x||both&&v===x);
+   });
+   const graph=routeMap(edges,{directed:!both,hot:[x],ends:[y],active:[e],kept});
+   const cells=grid([...nodes],[...nodes],mat,(i,j,v)=>i===x&&j===y?'k':i===x&&!v?'m':v?'d':'');
+   return alongside(graph,cells,both?['Undirected graph','무방향 그래프']:['Directed graph','방향 그래프'],['Adjacency matrix','인접 행렬']);
+  }
+  step(0,'Predict all neighbors of '+letter+'.',letter+'의 이웃을 예측하세요.',view(k));
+  function add(x,y,e){
    mat[x][y]=1;adj[x].push(nodes[y]);
    step(2,'Write M['+nodes[x]+','+nodes[y]+'] = 1. Append '+nodes[y]+' to the list for '+nodes[x]+'.',
     'M['+nodes[x]+','+nodes[y]+'] = 1로 두고 '+nodes[x]+'의 목록에 '+nodes[y]+'을(를) 추가합니다.',
-    tableView()+rowTokens('Neighbors of '+nodes[x],nodes[x]+'의 이웃',adj[x],adj[x].length-1));
+    view(x,y,e)+rowTokens('Neighbors of '+nodes[x],nodes[x]+'의 이웃',adj[x],adj[x].length-1));
   }
-  for(const [a,b] of edges){add(a,b);if(both)add(b,a)}
+  for(const [e,[a,b]] of edges.entries()){add(a,b,e);if(both)add(b,a,e)}
   step(4,'Read across row '+letter+'. Empty rows represent no outgoing neighbors.',letter+' 행을 읽습니다. 빈 행은 나가는 이웃이 없다는 뜻입니다.',
-   tableView()+rowTokens('Neighbors of '+letter,letter+'의 이웃',adj[k]),costs('Matrix cells',25,'Matrix 칸')+costs('List entries',adj.flat().length,'List 항목'));
+   view(k)+rowTokens('Neighbors of '+letter,letter+'의 이웃',adj[k]),costs('Matrix cells',25,'Matrix 칸')+costs('List entries',adj.flat().length,'List 항목'));
   return end(`M ← zero matrix, lists ← empty
 for each edge (u,v)
   M[u,v] ← 1, append v to Adj[u]
@@ -80,7 +96,7 @@ const breadth=lab('Relay the lanterns','등불 전달하기',
   function show(l,current,en,ko,active=-1){
    step(l,en,ko,diagram(lake,edges,{directed:false,kept,active,hot:[current],sub:dist.map(output),
     colors:marks(dist,i=>order.includes(i)?'d':q.includes(i)?'m':'')})+
-    rowTokens('FIFO queue · front at left','FIFO queue · 왼쪽부터 꺼냅니다',q.map(i=>lake[i]),0),
+    ledger(lake,[['d',dist],['π',prev]],current)+rowTokens('FIFO queue · front at left','FIFO queue · 왼쪽부터 꺼냅니다',q.map(i=>lake[i]),0),
     costs('Discovered',kept.length+1,'발견한 수')+costs('Scanned',order.map(i=>lake[i]).join(' ')||'—','탐색 순서'));
   }
   show(0,s,'Start with '+start+' alone in the queue.',start+'만 queue에 넣어 시작합니다.');
@@ -95,8 +111,8 @@ const breadth=lab('Relay the lanterns','등불 전달하기',
    }
   }
   step(6,'The queue is empty. Compare the parent row and the distance row.','Queue가 비었습니다. Parent와 거리 행을 비교하세요.',
-   diagram(lake,edges,{directed:false,kept,colors:marks(dist,i=>order.includes(i)?'d':'')})+
-   table(['',...lake],[['d',...dist.map(output)],['π',...prev]]));
+   diagram(lake,edges,{directed:false,kept,colors:marks(dist,i=>order.includes(i)?'d':''),sub:dist.map(output)})+
+   ledger(lake,[['d',dist],['π',prev]]));
   return end(`d[s] ← 0, Q ← [s]
 while Q is not empty
   u ← dequeue(Q)
@@ -116,9 +132,11 @@ const depth=lab('Leave a trail of timestamps','탐색 시각 남기기',
  ([raw,start],step,end)=>{
   const edges=parse(raw,letters),adj=arcs(letters,edges),s=locate(start,letters);
   const d=Array(6).fill(0),f=Array(6).fill(0),path=[],tags=[],kept=[];let t=0;
+  const view=(i,e)=>diagram(letters,edges,{kept,active:e,hot:[i],colors:marks(d,i=>f[i]?'d':d[i]?'m':''),
+   sub:d.map((a,j)=>a?a+'/'+(f[j]||'·'):'')})+
+   ledger(letters,[['d',d.map(t=>t||null)],['f',f.map(t=>t||null)]],i);
   const show=(l,i,en,ko,e=-1)=>step(l,en,ko,
-   diagram(letters,edges,{kept,active:e,hot:[i],colors:marks(d,i=>f[i]?'d':d[i]?'m':''),
-    sub:d.map((a,j)=>a?a+'/'+(f[j]||'·'):'')})+rowTokens('Call stack','호출 스택',ids(path),path.length-1),
+   view(i,e)+rowTokens('Call stack','호출 스택',ids(path),path.length-1),
    costs('Clock',t,'시간')+costs('Edge',tags[e]||'—','Edge 유형'));
   function visit(u){
    d[u]=++t;path.push(u);
@@ -135,7 +153,7 @@ const depth=lab('Leave a trail of timestamps','탐색 시각 남기기',
   show(0,s,'Discover the source first, then start a new tree for each unseen component.','출발점부터 탐색한 뒤 미방문 정점에서 새 tree를 시작합니다.');
   for(const i of [s,...indices(6)])if(!d[i])visit(i);
   step(7,'Compare the nested and disjoint intervals.','중첩된 구간과 서로소인 구간을 비교하세요.',
-   table(['',...letters],[['d',...d],['f',...f]])+
+   view(-1,-1)+
    table(['','Tree','Back','Forward','Cross'],[['#',...['Tree','Back','Forward','Cross'].map(t=>tags.filter(v=>v===t).length)]]));
   return end(`for every unseen root: visit(root)
 d[u] ← ++clock
@@ -161,7 +179,7 @@ const wardrobe=lab('Open the festival wardrobe','축제 의상실 열기',
   function show(l,active,text,kr){
    const ready=[...remaining].filter(v=>!deg[v]);
    step(l,text,kr,
-    diagram(letters,edges.filter(([u])=>remaining.has(u)),{hot:active<0?ready:[active],colors:marks(deg,i=>!remaining.has(i)?'d':''),
+    diagram(letters,edges,{removed:indices(edges.length).filter(e=>!remaining.has(edges[e][0])),hot:active<0?ready:[active],colors:marks(deg,i=>!remaining.has(i)?'d':''),
      sub:deg.map((n,i)=>remaining.has(i)?n:'✓')})+rowTokens('Wear in order','착용 순서',order.map(i=>[cloth[i],ko[i]]),order.length-1),
      costs('Available',ids(ready).join(' ')||'∅','선택 가능'));
   }
@@ -173,7 +191,7 @@ const wardrobe=lab('Open the festival wardrobe','축제 의상실 열기',
    show(2,u,'Choose '+cloth[u]+' among the available options.','가능한 항목 중 '+ko[u]+'을(를) 선택합니다.');
    order.push(u);remaining.delete(u);
    for(const [v] of adj[u])deg[v]--;
-   show(3,-1,'Remove the outgoing rules of '+letters[u]+'. Look for new choices.',letters[u]+'의 나가는 edge를 제거합니다. 새 선택지를 확인하세요.');
+   show(3,-1,'Remove the outgoing rules of '+letters[u]+'. Dashed arrows no longer count toward indegree.',letters[u]+'의 나가는 edge를 제거합니다. 회색 점선은 indegree에 포함하지 않습니다.');
   }
   const ok=remaining.size===0;
   show(ok?4:5,-1,ok?'Every prerequisite was satisfied. Compare with decreasing DFS finish times.':'A cycle blocks the remaining garments. Some blocked vertices may lie downstream.',
@@ -282,19 +300,20 @@ const mail=lab('Post a letter','우편물 배송하기',
  ([raw,start,service],step,end)=>{
   const dijkstra=service==='d',edges=parse(raw,lake,{weighted:true,undirected:dijkstra}),s=locate(start,lake);
   if(dijkstra&&edges.some(([,,w])=>w<0))fail('Choose Bellman–Ford for a negative edge.','음수 edge에는 Bellman–Ford를 선택하세요.');
+  const prev=Array(8).fill('·');
   const adj=arcs(lake,edges,dijkstra),d=Array(8).fill(Infinity),parent=Array(8).fill(-1),settled=new Set();
   d[s]=0;
   let tries=0,updates=0,negative=false;
   const show=(l,e,hot,en,ko)=>step(l,en,ko,
     diagram(lake,edges,{hot:[hot],sub:d.map(output),active:e,directed:!dijkstra,kept:parent,
-     colors:marks(d,i=>settled.has(i)?'d':'')}),
+     colors:marks(d,i=>settled.has(i)?'d':'')})+ledger(lake,[['d',d],['π',prev]],hot),
     costs('Relaxations',tries,'완화 시도')+costs('Changes',updates,'거리 변경'));
   show(0,-1,s,'Only the source has a finite upper bound.','출발점만 유한한 상한을 가집니다.');
   function relax(u,v,e){
    tries++;
    const w=edges[e][2],next=d[u]+w,improves=next<d[v];
    const expression=lake[u]+' → '+lake[v]+' · '+d[u]+' + ('+w+') '+(improves?'<':'≥')+' '+output(d[v]);
-   if(improves){d[v]=next;parent[v]=e;updates++}
+   if(improves){d[v]=next;parent[v]=e;prev[v]=lake[u];updates++}
    if(improves||dijkstra)show(improves?4:3,e,v,expression+(improves?'. Update.':'. Keep.'),expression+(improves?'. 변경합니다.':'. 유지합니다.'));
    return improves;
   }
@@ -341,17 +360,26 @@ const allPairs=lab('Timetables for every stop','모든 역의 시간표',
  ([raw,kind],step,end)=>{
   const names='ABCDE',vertices=[...names],edges=parse(raw,names,{weighted:true}),reach=kind==='reach';
   const I=indices(5),d=I.map(i=>I.map(j=>reach?Number(i===j):i===j?0:Infinity));
-  for(const [u,v,w] of edges)d[u][v]=reach?1:w;
-  const matrix=(k=-1,i=-1,j=-1)=>grid(vertices,vertices,d,(a,b)=>a===i&&b===j?'k':a===i&&b===k||a===k&&b===j?'d':a===k||b===k?'m':'');
+  // Keep a witness composed only of input edges. A later i→k or k→j may
+  // itself be a multi-hop route, not a direct arrow in the original graph.
+  const paths=I.map(()=>I.map(()=>[]));
+  edges.forEach(([u,v,w],e)=>{d[u][v]=reach?1:w;paths[u][v]=[e]});
+  function matrix(k=-1,i=-1,j=-1){
+   const cells=grid(vertices,vertices,d,(a,b,v)=>a===i&&b===j?'k':a===i&&b===k||a===k&&b===j?'d':
+    !reach&&a===b&&v<0?'r':a===k||b===k?'m':'');
+   const graph=routeMap(edges,{weighted:!reach,hot:[k],ends:[i,j],active:paths[i]?.[j]});
+   return alongside(graph,cells,['Original graph','원래 그래프'],reach?['Reachability','도달 가능 여부']:['Distance matrix','거리 행렬']);
+  }
   step(0,'Begin with direct routes. Every vertex can reach itself.','직행 경로로 시작합니다. 모든 정점은 자기 자신에 도달할 수 있습니다.',matrix());
   let count=0;
   for(const k of I){
-   const prev=d.map(row=>[...row]);
+   const prev=d.map(row=>[...row]),prevPath=paths.map(row=>[...row]);
    step(1,'Allow '+names[k]+' as the next intermediate.',names[k]+'도 중간 역으로 허용합니다.',matrix(k));
    for(const i of I)for(const j of I){
     const via=reach?prev[i][k]&&prev[k][j]:prev[i][k]+prev[k][j];
     if(reach?!via||d[i][j]:via>=d[i][j])continue;
     const old=d[i][j];d[i][j]=via;count++;
+    paths[i][j]=[...prevPath[i][k],...prevPath[k][j]];
     step(3,'Update '+names[i]+' → '+names[j]+' via '+names[k]+'.',names[k]+' 경유로 '+names[i]+' → '+names[j]+'을(를) 변경합니다.',
       matrix(k,i,j)+formula((reach?'OR':'min')+'('+output(old)+', '+output(prev[i][k])+(reach?' ∧ ':' + ')+output(prev[k][j])+') = '+via));
    }

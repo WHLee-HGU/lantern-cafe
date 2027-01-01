@@ -81,10 +81,15 @@ const encoding=lab('Grow a prefix tree','Prefix tree 만들기',
   }
   draw(queue[0],'');const depth=Math.max(...codes.map(x=>x.length));
   const diagram=network(nodes,edges,false,56+depth*71);
+  function codebook(last){
+   const data=codes.map((code,i)=>i<=last?code:'·'),hot=marks(codes,i=>i===last?'k':'');
+   return diagram+table(['',...freq.map((_,i)=>aToZ[i])],[['f',...freq],['bits',...data],
+    ['cost',...freq.map((f,i)=>i<=last?f*codes[i].length:'·')]], [hot,hot,hot]);
+  }
   for(let i=0;i<codes.length;i++)step(4,'Trace '+aToZ[i]+'. Turn left for 0 and right for 1.','문자 '+aToZ[i]+'의 경로에서 왼쪽은 0, 오른쪽은 1입니다.',
-   diagram+formula(aToZ[i]+' = '+codes[i]+'  ·  '+freq[i]+' × '+codes[i].length+' = '+freq[i]*codes[i].length));
+   codebook(i)+formula(aToZ[i]+' = '+codes[i]+'  ·  '+freq[i]+' × '+codes[i].length+' = '+freq[i]*codes[i].length));
   step(5,'The cost equals the sum of all merged weights.','모든 병합 가중치의 합과 비용이 같습니다.',
-   table(['',...freq.map((_,i)=>aToZ[i])],[['f',...freq],['bits',...codes],['cost',...freq.map((f,i)=>f*codes[i].length)]]),
+   codebook(codes.length),
    costs('Huffman',total+' bits','Huffman 비트 수')+costs('Fixed length',Math.ceil(Math.log2(freq.length))*sum(freq)+' bits','고정 길이 비트 수'));
   return end(`Q ← min-heap of frequencies
 while |Q| > 1

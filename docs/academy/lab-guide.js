@@ -1,7 +1,12 @@
 import {introGuides} from './guide-intro.js';
-import {graphGuides} from './guide-graph.js?v=8';
-import {advancedGuides} from './guide-advanced.js';
+import {graphGuides} from './guide-graph.js?v=10';
+import {advancedGuides} from './guide-advanced.js?v=10';
 
+import {introPictures} from './pictures-intro.js';
+import {graphPictures} from './pictures-graph.js';
+import {advancedPictures} from './pictures-advanced.js';
+
+export const pictures=[...introPictures,...graphPictures,...advancedPictures];
 export const guides=[...introGuides,...graphGuides,...advancedGuides];
 
 // A question only applies to the exact example and frame it was written for.
@@ -15,9 +20,10 @@ export function locateQuestion(guide,samples,trace,step){
  if(next<0)next=guide.stops.length;
  return {current,next,example};
 }
-export function teachingPane({node,control,unit,lesson,def,following,jump,share,source}){
+export function teachingPane({node,control,root,container,unit,lesson,def,following,jump,share,source}){
  const guide=guides[unit],{stops,topics}=guide;
- const notes=[...topics,...(lesson?.steps||[]).map(s=>[[s.head,s.hko],[s.body,s.bko],s.art])];
+ const notes=[...topics.map(([head,body],i)=>[head,body,pictures[unit][i]]),
+  ...(lesson?.steps||[]).map(s=>[[s.head,s.hko],[s.body,s.bko],{art:s.art}])];
  const pane=node('section','study-guide'),nav=node('div','guide-tabs');
  const walk=node('div','guide-walk'),read=node('section','guide-reading');
  const head=node('div','guide-heading'),pick=node('select','guide-pick');
@@ -33,7 +39,43 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
  let current=-1,next=0,example=-1,topic=-1,shown=false;
  const indexButtons=[];
  const questions=control('Questions','실행 단계별 질문과 해설',()=>select(-1));
- const concepts=control('Concepts','개념, 증명, 예제 그림 모아 보기',()=>select(0));
+ const concepts=control('Concepts','개념과 예제 그림을 전체 화면으로 보기',()=>select(lastTopic));
+ let lastTopic=0,labScroll=0;
+ const bar=node('div','concept-bar'),footer=node('div','concept-footer'),count=node('span','concept-count');
+ const back=control('← Back to lab','실습하던 단계로 돌아가기',()=>select(-1));
+ const menu=control('Topics ▾','주제별 목차',()=>toggleIndex(contents.hidden));
+ const prevTopic=control('← Previous','이전 설명',()=>move(-1));
+ const nextTopic=control('Next →','다음 설명',()=>move(1),'alc-main');
+ contents.id='concept-index';menu.setAttribute('aria-controls',contents.id);
+ chapter.tabIndex=-1;chapter.setAttribute('aria-live','polite');
+ if(!following)bar.append(back);
+ bar.append(node('span','concept-unit',String(unit).padStart(2,'0')+'  ·  '+(lesson?.title||def.title),lesson?.ko||def.ko));
+ if(!following){
+  bar.append(menu);
+  footer.append(prevTopic,count,nextTopic);
+ }else{
+  footer.append(node('span','alc-kicker','Following the instructor','교수자 시연을 따라가는 중입니다.'),count);
+ }
+ function move(delta){
+  const i=topic+delta;
+  if(i>=0&&i<notes.length)select(i);
+ }
+ function toggleIndex(open){
+  contents.hidden=!open;menu.setAttribute('aria-expanded',String(open));
+  if(open)indexButtons[topic]?.focus?.();
+ }
+ function key(e){
+  if(e.key==='Escape'){
+   if(contents.hidden)select(-1);
+   else{toggleIndex(false);menu.focus?.()}
+  }else if(!contents.hidden)return;
+  else if(e.key==='ArrowLeft'||e.key==='PageUp')move(-1);
+  else if(e.key==='ArrowRight'||e.key==='PageDown')move(1);
+  else if(e.key==='Home')select(0);
+  else if(e.key==='End')select(notes.length-1);
+  else return;
+  e.preventDefault();e.stopPropagation();
+ }
  function focusQuestion(){
   if(globalThis.matchMedia?.('(max-width:720px)')?.matches)pane.scrollIntoView?.({block:'start'});
  }
@@ -50,17 +92,33 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
   focusQuestion();
  }
  function select(i,notify=true){
+  const wasReading=topic>=0;
   topic=Number.isInteger(i)&&i>=0&&i<notes.length?i:-1;
   const reading=topic>=0;
-  walk.hidden=reading;read.hidden=!reading;
+  if(reading&&!wasReading)labScroll=container.scrollTop;
+  root.dataset.view=reading?'concept':'lab';
+  walk.hidden=reading;read.hidden=!reading;nav.hidden=reading;
+  toggleIndex(false);
   questions.setAttribute('aria-pressed',String(!reading));concepts.setAttribute('aria-pressed',String(reading));
   if(reading){
-   const [heading,body,art]=notes[topic];
-   chapter.replaceChildren(node('h3','',...heading),node('p','',...body));
-   if(art){
-    const fig=node('div','alc-art');fig.innerHTML=art;chapter.append(fig);
-   }
+   lastTopic=topic;
+   const [heading,body,picture]=notes[topic],worked=topic>=topics.length;
+   const kind=worked?['Worked example','예제 풀이']:['Concept','핵심 개념'];
+   const n=String(topic+1-(worked?topics.length:0)).padStart(2,'0');
+   const tag=node('span','concept-kind',kind[0]+'  '+n,kind[1]+' '+n);
+   chapter.replaceChildren(node('h3','',...heading),node('p','',...body),tag);
+   const visual=node('figure','concept-figure'),fig=node('div','alc-art');
+   fig.innerHTML=picture.art;visual.append(fig);
+   if(picture.en)visual.append(node('figcaption','',picture.en,picture.ko));
+   chapter.append(visual);
+   text(count,[(topic+1)+' / '+notes.length,'전체 '+notes.length+'개 중 '+(topic+1)+'번째']);
+   prevTopic.disabled=topic===0;nextTopic.disabled=topic===notes.length-1;
    indexButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===topic)));
+   chapter.scrollTop=0;container.scrollTop=0;
+   if(!following)chapter.focus?.({preventScroll:true});
+  }else if(wasReading){
+   container.scrollTop=labScroll;
+   if(!following)concepts.focus?.({preventScroll:true});
   }
   if(notify)share();
  }
@@ -91,7 +149,7 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
   actions.append(previous,reveal,advance);
   for(const [i,[label]] of notes.entries()){
    if(i===0||i===topics.length)contents.append(node('div','alc-kicker',...(i?['Worked examples','그림으로 보는 풀이']:['Lecture topics','강의 주제'])));
-   const b=control(...label,()=>{select(i);chapter.scrollIntoView?.({block:'nearest'})});
+   const b=control(...label,()=>select(i));
    indexButtons.push(b);contents.append(b);
   }
   if(source)contents.append(control('Original PDF','수업용 원본 자료 열기',source,'guide-source'));
@@ -100,10 +158,10 @@ export function teachingPane({node,control,unit,lesson,def,following,jump,share,
   nav.append(node('div','alc-kicker','Following the instructor','교수자 시연을 따라가는 중입니다.'));
  }
  walk.append(mark,head,prompt,answer,actions);
- read.append(chapter,contents);
+ read.append(bar,contents,chapter,footer);
  pane.append(nav,walk,read);
  select(-1,false);
- return {pane,aim:guide.aim,
+ return {pane,key,aim:guide.aim,
   state:()=>({topic,reveal:shown}),
   update(trace,step,snapshot){
    const loc=locateQuestion(guide,def.samples,trace,step);

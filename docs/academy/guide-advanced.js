@@ -81,8 +81,8 @@ export const advancedGuides=[
     ['A → B and B → C are both true, so A → C becomes 1. C has no outgoing edge to B and C → A stays 0. The diagonal is 1 because the lab counts a zero-edge walk.',
      'A → B와 B → C가 모두 참이므로 A → C가 1이 됩니다. C에서 B로 나가는 edge가 없어 C → A는 0입니다. 이 실습에서는 edge가 0개인 경로도 인정하므로 대각선은 1입니다.']],
    [2,4,['Watch the diagonal','대각선 확인하기'],
-    ['C → B costs −3. What will happen to C → C when we append B → C?',
-     'C → B의 비용은 −3입니다. 여기에 B → C를 붙이면 C → C는 어떻게 될까요?'],
+    ['Next, read C → B in the matrix. The path C → A → B costs −3. What happens to C → C if we append B → C?',
+     '다음으로 행렬의 C → B를 보세요. C → A → B는 비용이 −3입니다. 여기에 B → C를 붙이면 C → C는 어떻게 될까요?'],
     ['The new value is −3 + 2 = −1. A negative diagonal proves a round trip can reduce the cost indefinitely. D and E are isolated in this example, so their own diagonal entries remain 0.',
      '새 값은 −3 + 2 = −1입니다. 대각선이 음수이면 한 바퀴씩 돌 때마다 비용을 계속 낮출 수 있습니다. 이 예에서 D와 E는 고립되어 있어 각 대각선 값은 0으로 남습니다.']]
   ],

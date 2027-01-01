@@ -154,11 +154,11 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  body.button('Next question →').click();
  body.button('Show why').click();
  body.button('Concepts').click();
- body.button('Original PDF').click();
+ body.button('Topics ▾').click();body.button('Original PDF').click();
  assert.equal(requested.headers.Authorization,'Bearer synthetic');assert.ok(requested.url.endsWith('/page/11/2'));
  tools.button('Back to lab').click();
  assert.equal(body.querySelector('.guide-reading').hidden,false);
- body.button('Questions').click();
+ body.button('← Back to lab').click();
  assert.equal(body.querySelector('.guide-answer').hidden,false);
  assert.equal(events.length,beforeLab,'private preparation never broadcasts');
  tools.button('Teach live').click();

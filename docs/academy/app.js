@@ -1,11 +1,11 @@
 import {sites,seats as terrace,paths,walkable} from './land-map.js';
 import {rooms,indoorSeats,roomAt,indoorWalk} from './inn-map.js';
-import {fieldTrips} from './quest.js?v=9';
-import {units} from './lessons.js?v=9';
+import {fieldTrips} from './quest.js?v=10';
+import {units} from './lessons.js?v=10';
 import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=3';
 import {available} from './districts.js';
-import {classrooms} from './classroom.js?v=9';
+import {classrooms} from './classroom.js?v=10';
 import {studio} from './studio.js?v=4';
 import {commons} from './commons.js?v=4';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
@@ -161,8 +161,8 @@ function receive(m){
    if(!me().seat&&me().x===0&&me().z===0&&state.people.size>1){
     const spawn=arrival(me());if(spawn!==me())relocate(spawn);
    }
-   const lab=new URLSearchParams(globalThis.location?.search||'').get('lab');
-   if(preview&&/^\d{1,2}$/.test(lab)&&units[+lab])study.openLab(+lab);
+   const query=new URLSearchParams(globalThis.location?.search||''),lab=query.get('lab');
+   if(preview&&/^\d{1,2}$/.test(lab)&&units[+lab])study.openLab(+lab,query.get('concept'));
    if(!preview)toast(me().role==='professor'?'Open a lab in Lessons to teach live or release the unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
   }else{
    if(last?.seat&&!me().seat&&!busy(chairOf(last)))send({type:'sit',seat:last.seat});
@@ -430,6 +430,6 @@ function fallback(){
  flat=true;$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=9').then(({start})=>{
+import('./walk.js?v=10').then(({start})=>{
  world=start({state,me,send,seat,openPortal,visit:id=>here()?.id===id&&rooms.some(r=>r.id===id)?enter(id):travel(id),exitRoom,desk,lessons:()=>study.courses(),near,evening,unlocked,blocked:()=>panel.open||!online,onLost:fallback});
 }).catch(error=>{console.warn('Campus rendering unavailable',error.name);fallback()});

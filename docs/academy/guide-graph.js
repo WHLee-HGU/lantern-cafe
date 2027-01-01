@@ -74,7 +74,7 @@ export const graphGuides=[
    ['How many arrows enter C, and how many leave it?','C로 들어오는 화살표와 나가는 화살표는 각각 몇 개인가요?'],
    ['Column C has a 1 in rows A and B, giving indegree 2. Row C contains only zeros, giving outdegree 0. A traveler can arrive at C and then get stuck.','C열의 A행과 B행에 1이 있으므로 indegree는 2입니다. C행은 모두 0이므로 outdegree는 0입니다. C에 도착할 수는 있지만 거기서 더 이동할 수 없습니다.']],
   [1,1,['Reverse a crossing','반대 방향 기록'],
-   ['We recorded A to B. Which entry must change next to allow travel in both directions?','A에서 B로 가는 길을 기록했습니다. 양쪽으로 통행하려면 다음에 어느 칸을 바꿔야 할까요?'],
+   ['We recorded A to B. Which entry records the reverse trip?','A에서 B로 가는 길을 기록했습니다. 반대 방향 통행은 어느 칸에 기록할까요?'],
    ['Write 1 in M[B,A] and append A to Adj[B]. Repeating this pair of writes for each bridge makes the matrix symmetric. A directed network with matching reverse edges can produce the same matrix.','M[B,A]에 1을 쓰고 Adj[B]에 A를 넣습니다. 모든 다리에 대해 양방향을 기록하면 대칭행렬이 됩니다. 모든 edge에 역방향 edge가 있는 directed graph도 같은 행렬을 만들 수 있습니다.']],
   [1,9,['Count each bridge once','다리 수 계산'],
    ['The five lists contain 8 entries. How many bridges and connected components are there?','다섯 list의 항목은 총 8개입니다. 다리와 connected component는 각각 몇 개인가요?'],

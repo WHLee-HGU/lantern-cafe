@@ -1,5 +1,5 @@
-import {units,renderLesson} from './lessons.js?v=9';
-import {labs} from './lessons-lab.js?v=9';
+import {units,renderLesson} from './lessons.js?v=10';
+import {labs} from './lessons-lab.js?v=10';
 import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';
@@ -309,5 +309,10 @@ export function classrooms({state,me,send,travel,here,startQuest,slidePage}){
     }
    },'solid line'));
  }
- return {courses,journal,onPresent,refresh,resync,follow,openLab:i=>launch(i,'lecture'),has:id=>units.some((u,i)=>u.site===id&&can(i))};
+ function openLab(i,concept){
+  if(state.preview&&labs[i]&&/^[1-9]\d?$/.test(concept)){
+   show(i,'lecture',false,false,{lab:{input:labs[i].samples[0],step:0,topic:Number(concept)-1,reveal:false}});
+  }else launch(i,'lecture');
+ }
+ return {courses,journal,onPresent,refresh,resync,follow,openLab,has:id=>units.some((u,i)=>u.site===id&&can(i))};
 }

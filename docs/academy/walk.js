@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import {buildInn} from './inn.js';
 import {buildGlade} from './glade.js';
 import {lanterns,gateways} from './lanterns.js';
-import {units} from './lessons.js?v=9';
+import {units} from './lessons.js?v=10';
 import {statusBadge} from './play.js';
 import {level} from './economy.js';
 import {roomAt,indoorWalk,indoorCamera,indoorSeats} from './inn-map.js';
