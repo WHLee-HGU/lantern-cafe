@@ -8,6 +8,8 @@ import {whalePath} from './flight-route.js';
 export function nightPassage(scene,reduced){
  const sky=new T.Group();sky.name='Night passage';scene.add(sky);
  const swim=buildWhale(sky),whale=sky.getObjectByName('Starbound humpback');
+ // The sky is above the valley's ground fog. Keep the markings readable from the tower.
+ whale.traverse(part=>{if(part.material)part.material.fog=false});
  const rnd=seed(7319),count=235,positions=new Float32Array(count*3),sizes=[],tints=[];
  const dust=Array.from({length:count},(_,i)=>{
   sizes.push(i%11===0?1.85:.45+rnd());
@@ -36,12 +38,14 @@ export function nightPassage(scene,reduced){
    }`
  });
  const wake=new T.Points(geo,mat);wake.name='Whale stardust';wake.frustumCulled=false;sky.add(wake);
- return {sky,tick(seconds){
+ return {sky,tick(seconds,phase=2){
   const t=reduced?0:seconds;
   const v=whalePath(seconds);
   swim(t);
   whale.position.set(v.x,v.y,v.z);
   whale.rotation.y=v.heading;
+  wake.visible=phase!==0;
+  if(!wake.visible)return v;
   for(let i=0;i<count;i++){
    const p=dust[i],u=(p.u+t*.048)%1;
    const path=whalePath(seconds-4-u*12);

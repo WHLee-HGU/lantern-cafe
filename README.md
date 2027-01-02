@@ -23,9 +23,9 @@
 
 ### 밤 산책과 친구 도감
 
-- [밤의 캠퍼스](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&sky=night)에서 해 모양 버튼으로 Day, Evening, Night를 고릅니다. [망원경](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=telescope)에서는 천체 8종과 오로라, 유성을 자유롭게 감상합니다. Drift로 하늘을 천천히 흘려보내거나 직접 드래그해 보세요. Hide로 메뉴를 숨기고, 화면을 한 번 누르면 메뉴가 다시 보입니다.
+- [별 관측소](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=telescope)는 Map → Telescope, 해 버튼 또는 벤치의 Stargaze에서 엽니다. 관측소 지붕에서 지금 캠퍼스의 하늘을 바라봅니다. Day · Evening · Night를 바꾸면 관측을 마쳐도 그 시간이 유지됩니다. [하늘고래 관측](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=telescope&sky=night&focus=whale)은 비행 레벨과 관계없이 Sky whale로 언제든 시작합니다. 화면을 끌면 자유 시점으로 돌아오고, Next view로 낮에는 전망을, 밤에는 천체 8종을 둘러봅니다. Hide를 누르면 메뉴가 사라지고 화면을 누르면 다시 나타납니다. WebGL을 사용할 수 없는 기기에는 간소화된 2D 하늘을 표시합니다.
 - [휴식 벤치](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=benches)는 캠퍼스에 12개, 두 자리씩 있습니다. Seats → Rest benches에서 고르거나 가까이 다가가 Rest 또는 E를 누르세요. Resting으로 표시되고 학습 시간과 보상이 쌓이지 않습니다.
-- [발견 수첩](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=secrets)은 Map → Field notes에서 엽니다. [일곱 장소의 사진](https://whlee-hgu.github.io/lantern-cafe/academy/field-guide/locations.png)을 보거나 게임에서 사진을 눌러 지도를 확인하세요. Go nearby로 근처에 도착한 뒤 앞으로 다가가 Inspect나 E를 누르세요. 일곱 이야기를 모으면 망원경에서 길 잃은 연을 감상할 수 있습니다. 이 기록은 도감과 별개로 로그인한 계정별로 현재 브라우저에 저장됩니다.
+- [발견 수첩](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=secrets)은 Map → Field notes에서 엽니다. 원하는 글 단서를 펼치고 캠퍼스를 탐험해 보세요. 반짝이는 물건에 가까이 가서 Inspect나 E를 누르면 이야기가 열립니다. 일곱 이야기를 모으면 망원경에서 길 잃은 연을 감상할 수 있습니다. 이 기록은 도감과 별개로 로그인한 계정별로 현재 브라우저에 저장됩니다.
 - [알고리즘 친구 도감](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=collection)은 Map이나 Journal의 Album에서 엽니다. 첫 단원의 Quill은 바로 등장하고, 이후에는 공개된 단원에서 Finish review, Mission, 3D quest 중 하나를 완료하면 단원이 상징하는 친구가 나타납니다. 이미 끝낸 활동도 인정합니다.
 - Ready 카드에서 Follow clue를 선택하고 친구에게 다가가 Meet이나 E를 누르세요. Walk together로 모은 친구 한 명과 산책하고 Walk alone으로 동행을 마칩니다. 도감은 자기 계정에 저장되며 다른 사람에게는 동행 중인 친구만 보입니다. 학생이 23명을 모두 모으면 한 번만 200 XP를 받습니다. 교직원은 모든 친구를 미리 만날 수 있습니다.
 - [친구 4명을 모은 체험 예시](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=collection&sample=1)에서는 03단원 병아리를 만나 보세요. 학생 체험 화면의 변경은 실제 교실에 반영되지 않고 새로고침하면 초기화됩니다.

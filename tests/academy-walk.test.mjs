@@ -117,7 +117,31 @@ test('real campus, room and field-quest scene transitions with pointer input and
  events.keydown({code:'ArrowRight',preventDefault(){}});draw(2);events.keyup({code:'ArrowRight'});
  assert.equal(state.escort,false);
  me.hovering=false;delete me.altitude;me.x=0;me.z=0;hall.sunset(0);draw(60);
- assert.ok(!scene.getObjectByName('Starbound humpback').parent.visible);
+ assert.ok(scene.getObjectByName('Starbound humpback').parent.visible);
+ assert.equal(scene.getObjectByName('Whale stardust').visible,false);
+ const outdoor=scene,regular=cam,pilot={...me},bird=scene.getObjectByName('Starbound humpback');
+ const {whaleSight,lens}=await import('../docs/academy/sky-sight.js');
+ const {whalePath}=await import('../docs/academy/flight-route.js');
+ for(const phase of [0,1,2]){
+  hall.sunset(phase);
+  for(const seconds of [0,22,45,68,89]){
+   const {az,alt}=whaleSight(seconds),path=whalePath(seconds);
+   hall.observe({width:390,height:844,dt:.033,seconds,az,alt,zoom:1});
+   assert.equal(scene,outdoor);assert.notEqual(cam,regular);
+   assert.equal(scene.getObjectByName('Starbound humpback'),bird);
+   assert.equal(scene.getObjectByName('Apricot sky').material.uniforms.night.value,phase===2);
+   assert.equal(scene.getObjectByName('Slow clouds').visible,phase!==2);
+   assert.equal(scene.getObjectByName('Whale stardust').visible,phase!==0);
+   assert.equal(bird.position.x,path.x);assert.equal(bird.position.z,path.z);
+   assert.deepEqual(cam.position.toArray(),[lens.x,lens.y,lens.z]);
+   cam.updateMatrixWorld(); // The test renderer skips the WebGL camera update.
+   const point=new T.Vector3(path.x-3*path.tx,path.y,path.z-3*path.tz).project(cam);
+   assert.ok(Math.abs(point.x)+Math.abs(point.y)<.0001,'lens tracks the whale across the full orbit');
+  }
+ }
+ assert.deepEqual(me,pilot);
+ hall.sunset(0);draw();
+ assert.equal(cam,regular);
  assert.ok(cam.position.y<2);
  friend.x=-1.86;friend.z=-3.8;resize(740,360,165);
  behind.x=1.43;behind.z=-4.6;draw(20);

@@ -72,3 +72,45 @@
 @media(prefers-reduced-motion:reduce){
  .scope-bar,#panel.observatory>header{transition:none}
 }
+
+/* The outdoor WebGL canvas stays in place. Only controls live in the dialog. */
+body:has(#panel.observatory[open]) :is(#hud,#tags){visibility:hidden}
+#panel.observatory::backdrop{background:transparent;backdrop-filter:none}
+#panel.observatory:has(.scope[data-live=true]){background:transparent}
+.scope[data-live=true] .scope-sky{opacity:0}
+.scope::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 56%,#0e162526)}
+.scope-bar{z-index:1}
+#panel.observatory>header{background:linear-gradient(#08163293,transparent)}
+#panel.observatory h2{text-shadow:0 1px 6px #050822b0}
+#panel.observatory .scope-clock{
+ display:flex;gap:2px;align-items:center;border:1px solid #f6f7ff4a;border-radius:28px;
+ padding:3px;background:#10162cb5;pointer-events:auto;backdrop-filter:blur(15px)
+}
+#panel.observatory .scope-clock button{background:none;min-height:35px;padding:0 15px;font-size:13px;box-shadow:none;backdrop-filter:none;border:0}
+#panel.observatory :is(.scope-whale,.scope-clock button)[aria-pressed=true]{background:#ffe4ad;color:#312948}
+#panel.observatory button.scope-whale::before{content:"✧";padding-right:5px}
+#panel.observatory .scope-bar{background:#10162cbb}
+@media(max-width:600px){
+ #panel.observatory button{padding:0 8px;font-size:13px}
+ #panel.observatory button.scope-drift{min-width:72px}
+ #panel.observatory .scope-clock button{padding:0 9px;font-size:12px}
+ #panel.observatory h2{font-size:18px}
+}
+@media(max-width:460px){
+ #panel.observatory>header{flex-wrap:wrap}
+ #panel.observatory #tools{order:3;width:100%;justify-content:center}
+ #panel.observatory #close{margin-left:auto}
+ #panel.observatory .scope-clock button{padding:0 17px}
+ #panel.observatory :is(button.scope-step,#close){min-width:36px}
+ #panel.observatory button.scope-whale::before{content:none}
+ #panel.observatory .scope-bar{gap:0}
+}
+@media(max-width:385px){
+ #panel.observatory button{font-size:12px;padding:0 6px}
+ #panel.observatory button.scope-drift{min-width:60px}
+ #panel.observatory :is(button.scope-step,#close){min-width:32px}
+}
+@media(max-width:345px){
+ #panel.observatory button{padding:0 4px}
+ #panel.observatory button.scope-drift{min-width:54px}
+}

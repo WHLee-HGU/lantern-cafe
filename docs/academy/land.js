@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {seed,trees,poles} from './land-map.js';
 import {lawn,windflowers} from './land-meadow.js?v=14';
-import {skyLight} from './land-sky.js?v=15';
+import {skyLight} from './land-sky.js?v=18';
 import {brush} from './land-brush.js';
 import {architecture} from './land-homes.js?v=14';
 import {drawValley} from './valley-art.js?v=15';

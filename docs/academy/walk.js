@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {clearPath,airPoint,heightOf,floorHeight,ceilingHeight,whaleHeight} from './flight-route.js';
-import {nightPassage,wings} from './night-passage.js';
+import {nightPassage,wings} from './night-passage.js?v=18';
+import {lens,viewAngle} from './sky-sight.js';
 import {campusBoard} from './campus-board.js';
 import {companionWorld} from './companion-world.js';
 import {buildInn} from './inn.js';
@@ -12,7 +13,7 @@ import {restAngle,resting,restSeats,benches,nearby,noticeBoard,keepsakes} from '
 import {level} from './economy.js';
 import {roomAt,indoorWalk,indoorCamera,indoorSeats} from './inn-map.js';
 import {lapRug} from './valley-art.js?v=15';
-import {buildLand} from './land.js?v=15';
+import {buildLand} from './land.js?v=18';
 import {sites,seats,walkable,cameraRoom} from './land-map.js';
 import {threshold} from './districts.js';
 import {toast} from './ui.js';
@@ -369,13 +370,27 @@ export function start({state,me,album,send,seat,rest,inspect,board,contact,visit
   const spot=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
   if(spot&&!me().seat&&stepAllowed(spot.x,spot.z))goal=spot;
  };
+ // One whale, one clock, one outdoor scene. The observatory only changes the lens.
+ const telescope=new T.PerspectiveCamera(54,1,.08,360);
+ telescope.position.set(lens.x,lens.y,lens.z);
+ function swim(seconds){
+  passage??=nightPassage(outdoor,reduced);
+  whale=passage.tick(seconds,sky);
+ }
+ function observe({az,alt,zoom,width,height,seconds,dt}){
+  if(keys.size||pointers.size||goal||stick.x||stick.y)stop();
+  telescope.aspect=width/height;
+  telescope.fov=viewAngle(telescope.aspect,zoom);
+  telescope.rotation.set(alt*Math.PI/180,-az*Math.PI/180,0,'YXZ');
+  telescope.updateProjectionMatrix();
+  spent+=dt;
+  land.tick(reduced?0:spent);
+  swim(seconds);
+  renderer.render(outdoor,telescope);
+ }
  function skyFrame(p,dt,wait){
   const up=flying();
-  if(scene===outdoor&&sky===2){
-   passage??=nightPassage(outdoor,reduced);
-   passage.sky.visible=true;
-   if(!wait||!whale)whale=passage.tick(Date.now()*.001);
-  }else if(passage)passage.sky.visible=false;
+  if(scene===outdoor&&(!wait||!whale))swim(Date.now()*.001);
   if(aloft!==up){
    aloft=up;reset();
    if(!p||state.quest||room)lift=0;
@@ -500,5 +515,5 @@ export function start({state,me,album,send,seat,rest,inspect,board,contact,visit
  }
  canvas.addEventListener('webglcontextlost',onLost);
  requestAnimationFrame(update);
- return {reset,stop,climb,lookDown,sunset:v=>{sky=v;land.sunset(v);for(const hall of halls.values())hall.art.sunset(v);glade?.art.sunset(v)}};
+ return {reset,stop,climb,lookDown,observe,sunset:v=>{sky=v;land.sunset(v);for(const hall of halls.values())hall.art.sunset(v);glade?.art.sunset(v)}};
 }

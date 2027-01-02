@@ -5,9 +5,9 @@ import {flightDeck} from './flight-deck.js';
 import {workshop} from './workshop.js';
 import {makeAlbum} from './album.js';
 import {companions} from './keepsake-art.js';
-import {observatory} from './observatory.js?v=15';
+import {observatory} from './observatory.js?v=18';
 import {benches,restSeats,resting,nearby} from './valley.js';
-import {fieldNotes} from './field-notes.js?v=16';
+import {fieldNotes} from './field-notes.js?v=18';
 import {sites,seats as terrace,paths,walkable} from './land-map.js';
 import {rooms,indoorSeats,roomAt,indoorWalk} from './inn-map.js';
 import {fieldTrips} from './quest.js?v=17';
@@ -105,9 +105,9 @@ const trips=fieldTrips({...shared,status,reset:()=>world?.reset(),flat:()=>flat,
 }});
 const study=classrooms(shared),social=commons(shared),desk=studio(shared);
 function sky(observe=false,target){
- observatory({mode:evening,change:setSky,user:me()?.id,observe,target});
+ observatory({mode:evening,change:setSky,observe,target,view:()=>flat?null:world?.observe});
 }
-const secrets=fieldNotes({state,me,sky,flat:()=>flat,approach:pos=>{close();trips.leave();relocate(pos)}});
+const secrets=fieldNotes({state,me,sky});
 const album=makeAlbum({state,me,send,study,flat:()=>flat,relocate:pos=>{trips.leave();relocate(pos)}});
 const unlocked=id=>available(id,study);
 const messages={
@@ -224,7 +224,7 @@ function receive(m){
    else if(preview&&query.get('screen')==='direct')social.direct('demo-2');
    else if(preview&&query.get('screen')==='collection')album.open();
    else if(preview&&query.get('screen')==='board')social.board();
-   else if(preview&&query.get('screen')==='telescope')sky(true);
+   else if(preview&&query.get('screen')==='telescope')sky(true,query.get('focus')==='whale'?'whale':undefined);
    else if(preview&&query.get('screen')==='secrets')secrets.list();
    else if(preview&&['workshop','team','challenge'].includes(query.get('screen')))activities(query.get('screen'));
    else if(pendingFlight)launch();
@@ -561,7 +561,7 @@ function help(){
   ['3D quests','Choose 3D quest to walk into a challenge. Tap a rune or walk up and press E. Lab returns to the lesson. Tabletop lets you play by clicking tiles.','3D 미션','3D quest로 바로 입장하세요. 발판을 누르거나 걸어가 E를 누르세요. Lab으로 실습에 복귀하고 Tabletop으로 판을 보며 풀 수 있습니다.'],
   ['Take a break','Use Seats → Rest benches or sit beside a friend outdoors. Look for glowing diamonds and open Map → Field notes for clues.','쉬어 가기','Seats → Rest benches에서 쉬세요. 반짝이는 마름모와 Map → Field notes의 단서를 찾아보세요.'],
   ['Companions','Choose Map → Album for a clue. Finish a unit review, mission or 3D quest to meet a new friend. Collect all 23 for 200 XP.','알고리즘 친구','Map → Album에서 단서를 확인하세요. 단원별 복습, 미션, 3D 퀘스트 중 하나를 마치고 친구를 만나세요. 23명을 모두 모으면 200 XP를 받아요.'],
-  ['After sunset','Use the sun button for evening, night and the telescope. You can also stargaze while resting.','해가 진 뒤','해 버튼에서 저녁과 밤을 선택하고 망원경으로 별을 보세요. 벤치에 앉아서도 관측할 수 있습니다.'],
+  ['Star Observatory','Map → Telescope looks over campus at your current time of day. Select Sky whale to follow it, or drag to explore.','별 관측소','지도 → 망원경에서 지금 캠퍼스의 하늘을 보세요. Sky whale로 고래를 따라가거나 화면을 끌어 둘러보세요.'],
   ['Move','Use WASD, arrows, the joystick or tap the ground. Drag to look around. Pinch or scroll to zoom.','이동','방향키, WASD, 조이스틱 또는 바닥 터치로 이동하고 화면을 끌어 시점을 바꿉니다.'],
   ['Class','Choose Open lab to work privately. Teach live shares your lab with students who join Live. Release unit lets both sections practice on their own.','수업','Open lab은 개인 실습입니다. Teach live를 시작하면 Live에 참여한 학생이 같은 화면을 봅니다. Release unit으로 두 분반의 자율 실습과 미션을 엽니다.'],
   ['Practice','Your avatar travels automatically for a mission. Review earlier units at a café or library table. Save your confidence and private notes in Journal.','연습','첫 미션 장소로 자동 이동합니다. 카페나 도서관 좌석에서 이전 자료를 복습하고 수첩에 이해도와 메모를 남기세요.'],
@@ -605,7 +605,7 @@ function fallback(){
  flat=true;if(me()?.hovering)actions.trigger('hover');$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=16').then(({start})=>{
+import('./walk.js?v=18').then(({start})=>{
  world=start({state,me,album,send,seat,inspect:secrets.inspect,board:social.board,rest,openPortal,
   contact:id=>{
    const person=state.people.get(id);
