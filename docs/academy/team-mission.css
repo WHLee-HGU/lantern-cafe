@@ -1,0 +1,85 @@
+#panel.team-mission{width:min(1060px,96vw);height:fit-content;max-height:94dvh}
+#panel.team-mission #body{padding:16px 24px 20px;flex:0 1 auto}
+.wm-shell{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:16px 26px;line-height:1.45}
+.wm-intro{grid-column:1/-1}
+.wm-intro h3,.wm-desk h3{margin:4px 0 6px;font:normal 30px/1.16 Georgia,serif;letter-spacing:-.025em}
+.wm-intro p,.wm-desk p{margin:0}
+.wm-stage{position:sticky;top:0;align-self:start;min-width:0;overflow:hidden;border-radius:18px;background:#23324c;color:#fbeed3}
+.wm-map{position:relative;isolation:isolate}
+.wm-map svg{display:block;width:100%}
+.wm-link path{stroke:#d3daeb;stroke-width:3;stroke-dasharray:8 9;fill:none}
+.wm-link.wm-lit path{stroke:#ffd17b;stroke-width:7;stroke-dasharray:none}
+.wm-link.wm-storm path{stroke:#f0a398;stroke-width:4;stroke-dasharray:4 9}
+.wm-link path.wm-hit{stroke:transparent;stroke-dasharray:none;stroke-width:33;cursor:pointer}
+.wm-beacon{fill:#ffe09e;pointer-events:none}
+.wm-beacon[data-side="b"]{fill:#98f1ce}
+.wm-beacon[data-side="dark"]{fill:#d4dceb}
+.wm-beacon circle:nth-child(2){stroke:#fff5e2;stroke-width:2}
+.wm-beacon text{fill:#202649;text-anchor:middle;font:700 31px Georgia,serif}
+button.wm-cost{position:absolute;translate:-50% -50%;padding:0;width:clamp(34px,4.3vw,42px);aspect-ratio:1;border-radius:50%;border:1.5px solid #d3dbec;font-size:17px;line-height:1;background:#243253;color:#f1f4ff;box-shadow:0 3px 5px #14192b48}
+button.wm-cost[aria-pressed=true]{color:#43301c;background:#ffde9b;border:3px double #754d25}
+button.wm-cost:hover:not(:disabled){background:#fdf6e7;color:#243253}
+button.wm-cost:disabled{opacity:1}
+button.wm-cost.wm-failed{background:#703d52;color:#ffd0c5;border-color:#f0a398;font-size:24px}
+.wm-stats,.wm-key{display:flex;align-items:center;justify-content:center;text-align:center}
+.wm-stats{padding:8px 0 14px}
+.wm-stats span{flex:1;color:#d3dbe7;font-size:12px}
+.wm-stats span+span{border-left:1px solid #ffffff35}
+.wm-stats b{display:block;color:#ffedbe;font:600 24px/1.2 Georgia,serif;letter-spacing:.025em}
+.wm-key{gap:18px;font-size:12px;padding:9px;background:#17273f;color:#eae8e1}
+.wm-key span:before{display:inline-block;content:"";vertical-align:middle;width:18px;margin-right:6px;border-top:3px solid #ffd17b}
+.wm-key span:nth-child(2):before{border-top:2px dashed #d3daeb}
+.wm-key span:nth-child(3):before{border-top:2px dotted #f0a398}
+.wm-desk{min-width:0;align-self:start}
+.wm-steps,.wm-steps span,.wm-actions{display:flex;align-items:center;gap:8px}
+.wm-steps{justify-content:space-between;gap:2px;padding-bottom:13px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+.wm-steps span{font-size:13px;gap:5px;color:#62695c;font-weight:600}
+.wm-steps span b{width:24px;height:24px;display:grid;place-content:center;border-radius:50%;background:#ede6d3}
+.wm-steps span[aria-current]{color:var(--pine)}
+.wm-steps span[aria-current] b{background:var(--pine);color:#ffefd3}
+.wm-desk h3{font-size:25px}
+.wm-work{display:grid;gap:12px}
+.wm-work h3{margin:0}
+.wm-quote{border-left:4px solid #c9944e;border-radius:0 12px 12px 0;background:#f7eacf;padding:13px 15px}
+.wm-quote strong{display:block;font-size:12px;margin-bottom:4px;color:#794526}
+.wm-quote p{font:normal 19px/1.35 Georgia,serif;color:#49342d}
+.wm-feedback:empty{display:none}
+.wm-feedback{font-size:14px;border-radius:12px;padding:12px 14px;background:#f9e3d7;color:#763e2c}
+.wm-feedback.wm-yes{background:#dcecd9;color:#1e5148}
+.wm-actions{flex-wrap:wrap}
+.wm-actions button{font-size:14px}
+.wm-proof{border-collapse:collapse;font-size:12px;line-height:1.4}
+.wm-proof th,.wm-proof td{padding:5px 4px;text-align:left;border-bottom:1px solid #d5cfb9}
+.wm-proof thead{background:#f2ecd9}
+.wm-proof td:nth-child(2){white-space:nowrap}
+.wm-work textarea{margin-top:7px;font-weight:400;font-size:16px}
+@media(max-width:860px){
+ #panel.team-mission #body{padding:14px}
+ .wm-shell{gap:15px 16px;grid-template-columns:minmax(0,1.3fr) minmax(270px,1fr);font-size:14px}
+ .wm-desk h3{font-size:22px}
+ .wm-steps span{font-size:12px}
+ .wm-steps span b{width:19px;height:19px}
+ .wm-work{gap:10px}
+ .wm-quote{padding:10px 12px}
+ .wm-quote p{font-size:16px}
+}
+@media(max-width:710px){
+ #panel.team-mission{width:100vw;max-height:100dvh;border-radius:0}
+ #panel.team-mission>header{padding:7px 12px}
+ .wm-shell{grid-template-columns:minmax(0,1fr)}
+ .wm-stage{position:relative;top:auto}
+ .wm-intro h3{font-size:23px}
+ .wm-intro .caps{font-size:10px;letter-spacing:.09em}
+ .wm-steps{padding-bottom:9px;margin-bottom:10px}
+ .wm-key{padding:6px;gap:10px;font-size:11px}
+ .wm-stats{padding:4px 0 8px}
+ .wm-stats span{font-size:11px}
+ .wm-stats b{font-size:19px}
+ .wm-actions button{font-size:13px}
+}
+@media(max-width:350px){
+ #panel.team-mission #body{padding:12px 10px}
+ .wm-shell{font-size:13px}
+ .wm-key span:before{width:12px;margin-right:4px}
+ .wm-steps span{font-size:11px}
+}

@@ -1,0 +1,18 @@
+#panel.workshop{width:min(910px,96vw);height:auto;max-height:94dvh}
+.ws-intro{margin:0 0 16px;color:var(--muted);font-size:14px}
+.ws-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.ws-card{border:1px solid #d8d5ba;overflow:hidden;border-radius:20px;background:#fffdf5;display:flex;flex-direction:column}
+.ws-banner{display:flex;align-items:center;justify-content:space-between;padding:16px 10px 14px 20px;gap:6px;background:linear-gradient(145deg,#174a56,#377673);color:#fffae6}
+.ws-card+article .ws-banner{background:linear-gradient(135deg,#242d56,#62557e)}
+.ws-banner small{font-size:12px;letter-spacing:.03em;color:#fae3a2;font-weight:600}
+.ws-banner img{width:31%;max-width:110px;filter:drop-shadow(0 6px 4px #15234337)}
+.ws-banner h3,.ws-proof h3{font:600 clamp(24px,3vw,32px)/1.3 Georgia,serif;margin:5px 0}
+.ws-card p{margin:16px 19px 18px;flex:1}
+.ws-card button{align-self:start;margin:0 18px 18px}
+.ws-proof{padding:16px 20px;background:#ebeeda;border-radius:16px;margin-top:18px}
+.ws-proof h3{font-size:21px}.ws-proof p{margin:7px 0}
+.ws-proof small{color:#475a4b}
+@media(max-width:660px){.ws-pair{grid-template-columns:1fr}.ws-banner{padding:7px 12px 7px 16px}.ws-banner img{max-width:82px}.ws-card p{margin:12px 16px}.ws-card button{margin:0 14px 14px}}
+.ws-handout{color:var(--pine);text-decoration:none;font-size:13px;white-space:nowrap}
+.ws-handout:hover{background:#f1e5ca}
+@media(max-width:510px){#panel.workshop #tools{gap:4px}#panel.workshop #panelTitle{font-size:18px}.ws-handout{padding:8px;font-size:12px}}

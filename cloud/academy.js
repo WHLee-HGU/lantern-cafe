@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { validHeight } from "../docs/academy/flight-route.js";
 import { addCompanion, walkWith } from "../docs/academy/companion-rules.js";
 import { placeNote, changeNote } from "../docs/academy/wall-state.js";
 import { restSeats, resting } from "../docs/academy/valley.js";
@@ -676,6 +677,11 @@ export class AcademyRoom extends DurableObject {
       const room = roomAt(x,z);
       const anonymous = room?.id === "home";
       const wasHome = roomAt(p.x,p.z)?.id === "home";
+      if (data.altitude !== undefined) {
+        if (!p.hovering || room || !validHeight(data.altitude)) return fail(ws, "invalid");
+        p.altitude = data.altitude;
+      }
+      if (room) delete p.altitude;
       Object.assign(p, { x, z, dir });
       ws.serializeAttachment(s);
       if (anonymous && wasHome) return;
@@ -683,7 +689,7 @@ export class AcademyRoom extends DurableObject {
       // pose when crossing its threshold, including landing while inside.
       if (wasHome || (anonymous && p.hovering)) return this.publish(s,ws);
       if (anonymous) return this.broadcast({ type, id: p.id, x: room.x, z: room.z, dir: 1 }, ws);
-      return this.broadcast({ type, id: p.id, x, z, dir }, ws);
+      return this.broadcast({ type, id: p.id, x, z, dir, altitude: p.altitude }, ws);
     }
     if (!take(s, "events", 8, 18)) return fail(ws, "slow");
     ws.serializeAttachment(s);
@@ -723,6 +729,12 @@ export class AcademyRoom extends DurableObject {
       if (explicit || (cancel && p.hovering)) {
         const hovering = !cancel && active;
         const changed = hovering !== p.hovering;
+        if (!hovering && p.hovering && data.landing != null) {
+          const target = data.landing;
+          if (!position(target) || Math.abs(target.x) > 55.25 || Math.abs(target.z) > 49.5) return fail(ws, "invalid");
+          Object.assign(p, { x: target.x, z: target.z, dir: target.dir });
+        }
+        if (!hovering) delete p.altitude;
         p.hovering = hovering;
         ws.serializeAttachment(s);
         if (changed && !privateRoom) this.publish(s);
@@ -749,6 +761,7 @@ export class AcademyRoom extends DurableObject {
       const earned = chair.rest && this.credit(s, Date.now());
       if (chair.rest) delete s.studySince;
       else if (!p.seat || resting(p.seat)) s.studySince = Date.now();
+      delete p.altitude;
       Object.assign(p, { x: chair.x, z: chair.z, seat: chair.id, dir: chair.dir, hovering: false });
       if (earned) return this.save(ws, s, earned, true);
     } else if (type === "stand") {
@@ -761,6 +774,7 @@ export class AcademyRoom extends DurableObject {
       const earned = this.credit(s, Date.now());
       p.seat = null;
       p.hovering = false;
+      delete p.altitude;
       delete s.studySince;
       if (earned) return this.save(ws, s, earned, true);
     } else return fail(ws, "invalid");

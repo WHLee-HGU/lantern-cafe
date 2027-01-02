@@ -1,0 +1,91 @@
+#panel.sky-challenge{width:min(1040px,96vw);height:min(899px,95dvh);--sr-ink:#333c61;--sr-soft:#686b7b;--sr-border:#e0dac8}
+#panel.sky-challenge #body{padding:12px 22px 24px;font-size:14px}
+.sky-challenge #panelTitle{font-weight:600;color:var(--sr-ink)}
+.sky-challenge button{font-size:13px}
+.sr-intro,.sr-hint,.sr-row,.sr-ribbon,.sr-claim,.sr-result,.sr-best{display:flex;align-items:center;gap:9px}
+.sr-intro{gap:15px;margin-bottom:14px}
+.sr-intro strong{display:block;font:600 21px/1.25 Georgia,serif;color:var(--sr-ink)}
+.sr-intro span,.sr-fine,.sr-hint,.sr-foot,.sr-compare>div:first-child span{display:block;color:#525a66;font-size:13px}
+.sr-round{border:1px solid #e0c9aa;color:#874e26;background:#f9ecd0;border-radius:10px;padding:6px 11px;letter-spacing:.08em;font-size:12px}
+.sr-layout{display:grid;grid-template-columns:minmax(0,1.56fr) minmax(307px,1fr);align-items:start;gap:19px}
+.sr-chart{width:100%;aspect-ratio:4/3;background:#233559;isolation:isolate;position:relative;overflow:hidden;border-radius:18px;container-type:inline-size;touch-action:manipulation}
+.sr-cosmos{width:100%;height:100%;display:block;position:absolute;inset:0}
+.sr-shadow,.sr-line,.sr-home{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke:#fff4ac}
+.sr-shadow{stroke:#282446;stroke-opacity:.47;stroke-width:9}
+.sr-home{stroke:#a3fff6;stroke-dasharray:6 9}
+.sr-chart .sr-pin{
+ display:flex;align-items:center;justify-content:center;position:absolute;transform:translate(-50%,-50%);
+ width:14.6%;max-width:77px;min-width:41px;height:11%;min-height:34px;max-height:49px;padding:0;gap:6%;
+ background:#232e57f5;border:1px solid #ffebba8c;color:#fff9ec;border-radius:16px;
+ box-shadow:0 3px 7px #17203672,0 0 13px #badbe32a;
+}
+.sr-chart .sr-pin:enabled:active{transform:translate(-50%,-48%)}
+.sr-chart .sr-pin b{font:700 clamp(13px,3.7cqw,23px) Georgia,serif}
+.sr-chart .sr-pin span{color:#ffdb95;font:700 clamp(10px,2.77cqw,16px) system-ui;letter-spacing:-.05em}
+.sr-chart .sr-base{background:#134c55;border-color:#cbfff1;width:16.3%;max-width:84px;min-width:46px}
+.sr-chart .sr-base span{color:#c0f8ee;font-size:clamp(9px,2.32cqw,14px)}
+.sr-chart button.sr-pin:hover:enabled,.sr-chart button.sr-pin:focus-visible{background:#414e79;outline:2px solid #ffda92;outline-offset:2px}
+.sr-chart .sr-pin[aria-pressed=true]{background:#ffe5ac;color:#303559;border-color:#fff5d2}
+.sr-chart .sr-pin[aria-pressed=true] span{color:#7e4713}
+.sr-chart .sr-pin[aria-pressed=true]:hover:enabled{background:#fff4d5}
+.sr-chart .sr-last{outline:2px solid #fff4d5;outline-offset:3px}
+.sr-hint{display:flex;justify-content:space-between;line-height:1.4;padding:7px 0 10px;min-height:42px}
+.sr-hint button{padding:5px 11px}
+.sr-claim{background:#eeecf7;border:1px solid #ded8ef;border-radius:14px;color:var(--sr-ink);padding:11px 13px;line-height:1.42;font-size:13px}
+.sr-claim strong{white-space:nowrap}
+.sr-claim .sr-test{background:#fffdf6;white-space:nowrap;border-color:#c6bedf}
+.sr-controls{display:grid;gap:14px;min-width:0;border-radius:16px;border:1px solid var(--sr-border);background:#fffdf6;padding:16px}
+.sr-ribbon{justify-content:space-between;font-size:13px;font-weight:650}
+.sr-ribbon strong{font:700 26px/1 Georgia,serif;color:#945e18;letter-spacing:.035em}
+.sr-ribbon span{border-radius:20px;padding:4px 11px;background:#e0eee6;color:#275949}
+.sr-ribbon.over span{background:#fce3d9;color:#93442d}
+.sr-itinerary{font:bold 17px/1.3 Georgia,serif;overflow-wrap:anywhere;color:var(--sr-ink)}
+.sr-row{gap:6px}
+.sr-row button{flex:1;padding:7px 10px}
+.sr-meter{display:grid;grid-template-columns:1fr auto;gap:5px;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600}
+.sr-track{height:9px;border-radius:9px;background:#e7eae4;overflow:hidden;grid-column:1/-1}
+.sr-track i{display:block;height:100%;background:#5d9289;border-radius:9px}
+.sr-meter+.sr-meter .sr-track i{background:#7d82b6}
+.sr-meter.over .sr-track i{background:#c46647}
+.sr-meter.over{color:#9c4131}
+.sr-foot{font-size:12px;margin-top:-6px}
+.sr-best{padding:10px;border-radius:12px;background:#f8f0dd;gap:5px}
+.sr-best div{flex:1;overflow-wrap:anywhere;min-width:0;line-height:1.3}
+.sr-best small,.sr-best span{display:block;color:#645134;font-size:11px}
+.sr-best b{font-size:13px}
+.sr-best button,.sr-result button{font-size:12px;padding:8px}
+.sr-section,.sr-compare{border:1px solid var(--sr-border);border-radius:14px;background:#fffdf8;min-width:0;overflow-wrap:anywhere;margin-top:14px;padding:12px 15px}
+.sr-section summary{font-weight:650;cursor:pointer}
+.sr-section pre{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;color:#3d4963}
+.sr-section textarea{margin-bottom:9px}
+.sr-controls .sr-section{border-width:1px 0 0;margin:0;padding:10px 0 0;border-radius:0;font-size:13px;background:none}
+.sr-compare{display:grid;grid-template-columns:1fr minmax(226px,33%);align-items:center;gap:10px}
+.sr-compare input{flex:1;min-width:0;padding:7px 9px;font-size:15px;text-transform:uppercase}
+.sr-compare button{flex:none}
+.sr-result{grid-column:1/-1;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--sr-border)}
+.sr-result button{margin-left:auto}
+.sr-fine{margin:10px 0 0}
+@media (max-width:800px){
+ #panel.sky-challenge #body{padding:10px 12px 18px}
+ .sr-layout{grid-template-columns:minmax(0,1fr);gap:11px}
+ .sr-left{display:contents}
+ .sr-layout .sr-hint{padding:0;min-height:0}
+ .sr-controls{gap:10px;padding:12px}
+ .sr-layout .sr-claim{order:1;flex-wrap:wrap}
+ .sr-claim span{order:1;width:100%}
+ .sr-test{margin-left:auto}
+ .sr-intro strong{font-size:17px}
+ .sr-intro{gap:9px;margin-bottom:9px}
+ .sr-round{padding:5px;font-size:10px}
+ .sr-hint,.sr-foot,.sr-intro span,.sr-fine{font-size:12px}
+ .sr-compare{grid-template-columns:minmax(0,1fr)}
+ .sr-compare input,.sr-section textarea{font-size:16px}
+ .sr-row button{font-size:12px}
+ .sr-best button{padding:7px}
+ .sr-intro span{line-height:1.3;margin-top:2px}
+}
+@media (max-width:420px){
+ .sr-chart .sr-pin{flex-direction:column;gap:0;border-radius:10px}
+ .sr-chart .sr-pin b,.sr-chart .sr-pin span{line-height:1.12}
+ .sr-chart .sr-base{min-width:38px}
+}

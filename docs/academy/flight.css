@@ -1,0 +1,27 @@
+#pin .flight-controls{
+ display:flex;align-items:center;flex-wrap:nowrap;gap:3px;border-radius:22px;padding:5px;
+ border:1px solid #fff8dcad;box-shadow:0 4px 14px #1728382e;background:#fffaf0fa;
+}
+#pin .flight-controls button{font-size:13px;box-shadow:none;padding:9px 14px;border:0;border-radius:16px;white-space:nowrap}
+#pin .flight-controls .height-step{font-size:19px;line-height:1;padding:9px 13px;background:#e0ebdf}
+#pin .flight-controls .height-step:hover{background:#c7ded2}
+#pin .flight-controls .overlook{background:#f3e5c9;color:#614325}
+#pin .flight-controls .overlook:hover{background:#e9d9b6}
+#pin .flight-controls .whale-ride{color:#fff5da;background:linear-gradient(120deg,#353559,#4a5985)}
+#pin .flight-controls .whale-ride:hover{background:#545c8d}
+#pin .flight-controls .altimeter{padding:0 4px;font-size:13px;min-width:47px;text-align:center;font-variant-numeric:tabular-nums}
+#hud[data-flying=yes] #where{background:#202e4ce3;color:#fff8df;box-shadow:none}
+@media(max-width:850px),(max-height:520px){
+ #hud[data-flying=yes] #pin{bottom:80px;right:10px;left:auto;max-width:calc(100vw - 108px);transform:none}
+ #pin .flight-controls{justify-content:center;flex-wrap:wrap;gap:3px;padding:4px;border-radius:15px}
+ #pin .flight-controls button{font-size:11px;padding:9px 8px;border-radius:12px}
+ #pin .flight-controls .height-step{font-size:17px;padding:8px 10px}
+ #pin .flight-controls .altimeter{font-size:12px;min-width:39px;padding:0}
+}
+@media(max-width:375px){
+ #pin .flight-controls{max-width:160px}
+ #hud[data-flying=yes] #pin{bottom:72px}
+}
+@media(min-width:851px) and (max-width:1020px) and (min-height:521px){
+ #hud[data-flying=yes] #pin{bottom:105px}
+}

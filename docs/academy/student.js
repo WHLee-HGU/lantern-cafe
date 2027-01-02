@@ -1,3 +1,4 @@
+import {validHeight} from './flight-route.js';
 import {addCompanion,walkWith} from './companion-rules.js';
 import {placeNote,changeNote} from './wall-state.js';
 import {completion} from './study-steps.js';
@@ -44,13 +45,14 @@ const student=(id,nick,avatar,mode,x,z,dir=1)=>({
  id,nick,avatar,mode,x,z,dir,role:'student',section:'A',seat:null,hovering:false,xp:0,drink:null,progress:0,quests:0
 });
 function sit(player,{id,x,z,dir}){
+ delete player.altitude;
  Object.assign(player,{x,z,dir,seat:id,hovering:false});
 }
 function classmates(){
  const friends=[
   student('demo-1','Fern','bunny','focus',-1.86,-3.8),
   student('demo-2','Pip','fox','question',1.43,-4.6,-1),
-  student('demo-3','Mochi','puff','chat',-4.7,-4.3,1)
+  student('demo-3','Mochi','puff','chat',-5.9,-5.8,1)
  ];
  for(const [seat,nick,avatar,mode] of [['ic19','Clover','sprout','focus'],['is20','Maple','bear','chat'],['il9','Pebble','otter','question']]){
   const friend=student('demo-'+seat,nick,avatar,mode);
@@ -256,6 +258,10 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
     // As in the classroom, movement is rendered immediately by this client.
     if(self.seat)return;
     if(!position(data))return error();
+    if(data.altitude!==undefined){
+     if(!self.hovering||!validHeight(data.altitude))return error();
+     self.altitude=data.altitude;
+    }
     Object.assign(self,{x,z,dir});return;
    case 'sit':{
     const chair=chairs.get(seat);
@@ -272,10 +278,18 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
      Object.assign(self,{x,z,dir});
     }
     const earned=credit();
-    self.seat=null;self.hovering=false;stopStudy();
+    self.seat=null;self.hovering=false;delete self.altitude;stopStudy();
     return earned?save(true):publish();
    case 'action':
     if(action==='hover'&&data.active!==false&&self.seat)return error();
+    if(self.hovering&&(action==='cancel'||action==='hover'&&data.active===false)){
+     if(data.landing!=null){
+      const l=data.landing;
+      if(!position(l)||Math.abs(l.x)>55.25||Math.abs(l.z)>49.5)return error();
+      Object.assign(self,{x:l.x,z:l.z,dir:l.dir});
+     }
+     delete self.altitude;
+    }
     if(action==='hover'&&data.active!==undefined){
      if(typeof data.active!=='boolean')return error();
      self.hovering=data.active;return publish();

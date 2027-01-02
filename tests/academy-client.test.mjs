@@ -124,7 +124,7 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
   rx({...events.at(-1),id:'demo'});
   assert.equal(actions.button(name).attrs['aria-pressed'],'true');
  }
- actions.button('Hover').click();assert.deepEqual(events.at(-1),{type:'action',action:'hover',active:true});
+ actions.button('Fly').click();assert.deepEqual(events.at(-1),{type:'action',action:'hover',active:true});
  rx({type:'player',player:{...member,xp:9999,hovering:true}});
  actions.button('Land').click();assert.equal(events.at(-1).active,false);
  rx({type:'player',player:{...member,xp:9999,hovering:false}});
@@ -132,7 +132,7 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  rx({...events.at(-1),id:'demo'});
  assert.equal(actions.button('Undo').disabled,true);
  assert.equal(actions.button('Dance').attrs['aria-pressed'],'false');
- assert.equal(actions.button('Hover').attrs['aria-pressed'],'false');
+ assert.equal(actions.button('Fly').attrs['aria-pressed'],'false');
  assert.ok(!sound.paused&&/\/(lantern|garden|observatory|tide)\.mp3$/.test(sound.src));
  ids.skyButtons.button('Music').click();body.button('Pause').click();
  assert.equal(sound.paused,true);ids.close.click();

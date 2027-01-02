@@ -1,8 +1,11 @@
+import {landingPoint} from './flight-route.js';
+import {flightDeck} from './flight-deck.js';
+import {workshop} from './workshop.js';
 import {makeAlbum} from './album.js';
 import {companions} from './keepsake-art.js';
 import {observatory} from './observatory.js?v=15';
 import {benches,restSeats,resting,nearby} from './valley.js';
-import {fieldNotes} from './field-notes.js?v=15';
+import {fieldNotes} from './field-notes.js?v=16';
 import {sites,seats as terrace,paths,walkable} from './land-map.js';
 import {rooms,indoorSeats,roomAt,indoorWalk} from './inn-map.js';
 import {fieldTrips} from './quest.js?v=15';
@@ -11,12 +14,12 @@ import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=14';
 import {available} from './districts.js';
 import {renderLeaderboard} from './leaderboard.js?v=13';
-import {classrooms} from './classroom.js?v=15';
-import {studio} from './studio.js?v=14';
+import {classrooms} from './classroom.js?v=16';
+import {studio} from './studio.js?v=16';
 import {commons} from './commons.js?v=15';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
 
-import {controls,statuses,gestures} from './play.js?v=14';
+import {controls,statuses,gestures} from './play.js?v=16';
 import {shortcut} from './pin.js';
 $('shortcut').onclick=shortcut;
 const seats=[...terrace,...indoorSeats,...restSeats];
@@ -48,7 +51,7 @@ const at=id=>sites.find(p=>p.id===id);
 const chairOf=p=>seats.find(s=>s.id===p?.seat);
 const busy=s=>[...state.people.values()].find(p=>p.seat===s.id);
 function here(){
- const p=me();if(!p)return null;
+ const p=me();if(!p||p.hovering)return null;
  if(inside())return inside();
  if(p.seat)return resting(p.seat)?null:at(chairOf(p)?.site);
  return sites.find(s=>dist(p,s)<5.85||(['cafe','stars','library'].includes(s.id)&&Math.abs(p.x-s.x)<9&&p.z<=s.z&&p.z>s.z-14)||s.id==='lake'&&((p.x-39)/15.4)**2+((p.z+21)/11.2)**2<1)||null;
@@ -65,14 +68,41 @@ async function slidePage(i,n,signal){
  if(!res.ok)throw new Error('Unavailable');
  return res.blob();
 }
-const actions=controls({me,send});
-const shared={state,me,send,album:()=>album.open(),trigger:actions.trigger,travel,here,logout,enter,slidePage,studyQuest:(reader,i)=>trips.study(reader,i),fieldQuest:(i,options)=>trips.start(i,options),leaderboard};
+// Keep the existing level-20 action ID on the wire so older sessions can still land.
+function gesture(data){
+ const p=me();
+ if(data.action==='hover'&&data.active){
+  if(inside()||state.quest)return toast('Fly from the outdoor campus.','실내나 퀘스트에서 나온 뒤 비행해 주세요.');
+  if(flat)return toast('3D flight needs WebGL.','비행에는 WebGL을 지원하는 브라우저가 필요해요.');
+ }
+ if(p?.hovering&&(data.action==='cancel'||data.action==='hover'&&!data.active)){
+  data.landing={...landingPoint(p,unlocked),dir:p.dir};
+ }
+ return send(data);
+}
+const actions=controls({me,send:gesture});
+function setSky(value){
+ evening=value;
+ if(value!==2)state.escort=false;
+ world?.sunset(value);
+ if(me())near(me(),true);
+}
+const deck=flightDeck({state,me,refresh:()=>near(me(),true),setSky,world:()=>world});
+let pendingFlight=preview&&['flight','whale'].includes(params.get('screen'));
+function launch(){
+ if(!pendingFlight||!world||!me())return;
+ pendingFlight=false;
+ if(params.get('screen')==='whale')setSky(2);
+ actions.trigger('hover');
+}
+const activities=key=>workshop(key,()=>study.courses());
+const shared={state,me,send,activities,album:()=>album.open(),trigger:actions.trigger,travel,here,logout,enter,slidePage,studyQuest:(reader,i)=>trips.study(reader,i),fieldQuest:(i,options)=>trips.start(i,options),leaderboard};
 const trips=fieldTrips({...shared,status,reset:()=>world?.reset(),flat:()=>flat,review:()=>study.journal()});
 const study=classrooms(shared),social=commons(shared),desk=studio(shared);
 function sky(observe=false,target){
- observatory({mode:evening,change:value=>{evening=value;world?.sunset(value)},user:me()?.id,observe,target});
+ observatory({mode:evening,change:setSky,user:me()?.id,observe,target});
 }
-const secrets=fieldNotes({state,me,sky});
+const secrets=fieldNotes({state,me,sky,flat:()=>flat,approach:pos=>{close();trips.leave();relocate(pos)}});
 const album=makeAlbum({state,me,send,study,flat:()=>flat,relocate:pos=>{trips.leave();relocate(pos)}});
 const unlocked=id=>available(id,study);
 const messages={
@@ -121,7 +151,7 @@ function lock(v){
 function abandon(reason){
  clearTimeout(timeout);clearTimeout(reconnect);saveSession(null);
  const old=socket;socket=null;old?.close();lock(false);online=false;
- trips.leave();trips.clearStudy();study.clearSession();boardView=null;clearTimeout(boardTimeout);uid=null;actions.update();state.people.clear();state.chat=[];state.notes=[];state.personal=null;state.live=null;social.reset();album.reset();
+ trips.leave();trips.clearStudy();study.clearSession();boardView=null;clearTimeout(boardTimeout);uid=null;actions.update();state.people.clear();state.chat=[];state.notes=[];state.personal=null;state.live=null;state.escort=false;social.reset();album.reset();
  world?.reset();close();lastPlace=null;
  $('hud').hidden=true;$('gate').hidden=false;
  form.reset();gate(false);
@@ -189,6 +219,8 @@ function receive(m){
    else if(preview&&query.get('screen')==='board')social.board();
    else if(preview&&query.get('screen')==='telescope')sky(true);
    else if(preview&&query.get('screen')==='secrets')secrets.list();
+   else if(preview&&['workshop','team','challenge'].includes(query.get('screen')))activities(query.get('screen'));
+   else if(pendingFlight)launch();
    else if(preview&&query.get('screen')==='benches')restList();
    else if(preview&&/^\d{1,2}$/.test(query.get('quest'))&&units[+query.get('quest')])study.openQuest(+query.get('quest'));
    else if(preview&&query.get('screen')==='leaderboard')leaderboard();
@@ -197,7 +229,8 @@ function receive(m){
    if(!preview)toast(me().role==='professor'?'Open a lab in Lessons to teach live or release the unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
   }else{
    if(last?.seat&&!me().seat&&!busy(chairOf(last)))send({type:'sit',seat:last.seat});
-   else if(!me().seat&&last&&!last.seat)relocate(last);
+   else if(!me().seat&&last&&!last.seat&&!me().hovering)relocate(last.hovering?landingPoint(last,unlocked):last);
+   if(!me().hovering)state.escort=false;
    trips.confirm();study.resync();album.reset();album.refresh();if(page('leaderboard'))leaderboard();social.refresh('player');social.refresh('notes');toast('Back online','다시 연결했습니다.');
   }
   return;
@@ -220,6 +253,10 @@ function receive(m){
    for(const [key] of gestures){
     if(previous?.[key]!=null&&!(key==='hover'&&(m.player.seat||m.player.hovering!=null)))m.player[key]=previous[key];
    }
+   if(self){
+    if(!m.player.hovering)state.escort=false;
+    else if(!previous?.hovering)state.escort=evening===2;
+   }
    state.people.set(m.player.id,m.player);
    if(self&&m.player.seat)trips.leave();
    if(self&&m.player.seat&&oldSeat!==m.player.seat){
@@ -231,7 +268,7 @@ function receive(m){
    status();social.refresh('player');break;
   }
   case 'move':
-   if(p)Object.assign(p,{x:m.x,z:m.z,dir:m.dir});break;
+   if(p)Object.assign(p,{x:m.x,z:m.z,dir:m.dir,altitude:m.altitude});break;
   case 'leave':state.people.delete(m.id);social.refresh('player');status();break;
   case 'private':{
    const previous=state.personal,diff=m.private.xp-previous.xp;
@@ -298,7 +335,19 @@ function openPortal(id){
  else if(ids.length)study.courses(id);
 }
 function near(p,force=false){
+ const flying=!!p?.hovering&&!state.quest&&!flat&&!inside();
+ $('hud').dataset.flying=flying?'yes':'no';
  if(state.quest){trips.near();return}
+ if(flying){
+  const key='sky/'+!!state.escort;
+  if(force||lastPlace!==key){
+   lastPlace=key;
+   $('where').textContent=state.escort?'✧  Whale passage':'✧  Free flight';
+   $('where').dataset.ko=state.escort?'하늘고래와 함께 유영하는 중 · 방향키로 자유롭게 날기':'자유 비행 · R과 F로 높이 조절 · 드래그로 둘러보기';
+   $('pin').replaceChildren();deck.draw($('pin'));
+  }else deck.sync();
+  return;
+ }
  const spot=here(),room=inside(),name=spot?.name||'Highbell Meadow';
  const {bench,egg,board}=nearby(p),friend=album.nearby(p);
  const key=(room?'in':'out')+(spot?.id||'meadow')+(p.seat||'')+'/'+(bench?.i??'')+'/'+(egg?.id||'')+'/'+(egg&&secrets.has(egg))+'/'+board+'/'+(friend?.unit??'');
@@ -339,9 +388,10 @@ const chairOfSite=id=>seats.filter(s=>s.site===id);
 function relocate(pos){
  const p=me();
  if(!p||!valid(pos.x,pos.z))return;
- const type=p.seat?'stand':'move';p.seat=null;
+ const type=p.seat||p.hovering?'stand':'move';p.seat=null;
+ if(p.hovering){state.escort=false;p.hovering=false;delete p.altitude}
  const update={x:pos.x,z:pos.z,dir:pos.dir||1};
- Object.assign(p,update);send({type,...update});world?.reset();status();
+ Object.assign(p,update);send({type,...update});world?.reset(pos.yaw??0);status();
 }
 function exitRoom(){travel(inside()?.id==='home'?'academy':inside()?.id)}
 function enter(id){
@@ -439,8 +489,8 @@ function roster(){
  for(const p of list){
   const seat=chairOf(p);
   const room=roomAt(p.x,p.z);
-  const activity=seat?.rest?'Resting · '+benches[seat.bench].name:seat?'Studying · '+at(seat.site).name+(room?' · Inside':' · Terrace'):room?.name||'Exploring';
-  const r=row(p.nick+'   ·   '+roles[p.role]+(p.section?' '+p.section:''),activity+'  ·  '+modeName(p.mode)+(p.progress!==null?'  ·  '+p.progress+' missions · '+(p.quests||0)+' quests':''),titles[p.role],seat?.rest?'휴식 중':seat?'공부 중':'이동 중');
+  const activity=p.hovering?'Flying · '+Math.round(p.altitude??34)+' m':seat?.rest?'Resting · '+benches[seat.bench].name:seat?'Studying · '+at(seat.site).name+(room?' · Inside':' · Terrace'):room?.name||'Exploring';
+  const r=row(p.nick+'   ·   '+roles[p.role]+(p.section?' '+p.section:''),activity+'  ·  '+modeName(p.mode)+(p.progress!==null?'  ·  '+p.progress+' missions · '+(p.quests||0)+' quests':''),titles[p.role],p.hovering?'비행 중':seat?.rest?'휴식 중':seat?'공부 중':'이동 중');
   r.prepend(pic(portrait(p),roles[p.role]));
   if(p.id!==me().id){
    if(p.mode==='question')r.append(btn('Questions','이 친구의 질문 보기',()=>social.ask(p.id)));
@@ -506,7 +556,7 @@ function help(){
   ['Move','Use WASD, arrows, the joystick or tap the ground. Drag to look around. Pinch or scroll to zoom.','이동','방향키, WASD, 조이스틱 또는 바닥 터치로 이동하고 화면을 끌어 시점을 바꿉니다.'],
   ['Class','Choose Open lab to work privately. Teach live shares your lab with students who join Live. Release unit lets both sections practice on their own.','수업','Open lab은 개인 실습입니다. Teach live를 시작하면 Live에 참여한 학생이 같은 화면을 봅니다. Release unit으로 두 분반의 자율 실습과 미션을 엽니다.'],
   ['Practice','Your avatar travels automatically for a mission. Review from a study seat. Save your confidence and private notes in Journal.','연습','첫 미션 장소로 자동 이동합니다. 자리에서 복습하고 수첩에 이해도와 메모를 남기세요.'],
-  ['Actions','Use the lower right buttons to wave, jump, dance or hover. Choose Land to come down, or Undo to stop all actions.','동작','오른쪽 아래에서 동작을 선택하세요. Land로 내려오거나 Undo로 모든 동작을 멈출 수 있습니다.'],
+  ['Actions','Use the lower right buttons to wave, jump, dance or fly. At level 20, choose Fly outdoors. Drag to look around. Use R and F or the arrows beside the altitude to climb or descend. Sky whale starts a night swim. Steer to leave the whale. Land or Undo returns you to a path.','동작','레벨 20부터 야외에서 Fly로 날아보세요. 화면을 끌어 둘러보고 R·F나 높이 옆 화살표로 오르내려요. Sky whale로 고래를 따라가고 방향키로 자유 비행해요. Land나 Undo로 착륙해요.'],
   ['Community','Select a classmate’s Question badge to read their questions or their Chat badge for 1:1 messages. Focus mutes live messages. Choose a colour on Board and drag your note onto the cork.','소통','친구 머리 위 Question으로 질문을 읽고 Chat으로 1:1 메시지를 보냅니다. 방해 금지는 채팅을 차단합니다. Board에서 색을 고르고 포스트잇을 벽에 끌어 붙이세요.'],
   ['Korean help','Hover or hold the English text for Korean.','번역','영어 텍스트에 마우스를 올리거나 길게 누르세요.']
  ])body.append(row(a,b,c,d));
@@ -531,7 +581,7 @@ form.onsubmit=e=>{
 };
 if(preview){
  $('gate').hidden=true;
- import('./student.js?v=15').then(({createStudentPreview})=>{
+ import('./student.js?v=16').then(({createStudentPreview})=>{
   demo=createStudentPreview(receive,{sampleAlbum:params.get('sample')==='1'});demo.start();
  }).catch(()=>{
   $('gate').hidden=false;
@@ -543,14 +593,15 @@ if(preview){
  if(token)connect({type:'resume',token});
 }
 function fallback(){
- flat=true;$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
+ flat=true;if(me()?.hovering)actions.trigger('hover');$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=15').then(({start})=>{
+import('./walk.js?v=16').then(({start})=>{
  world=start({state,me,album,send,seat,inspect:secrets.inspect,board:social.board,rest,openPortal,
   contact:id=>{
    const person=state.people.get(id);
    if(person?.mode==='question')social.ask(id===uid?undefined:id);
    else if(person?.mode==='chat'&&id!==uid)social.direct(id);
   },visit:id=>here()?.id===id&&rooms.some(r=>r.id===id)?enter(id):travel(id),exitRoom,desk,lessons:()=>study.courses(),near,evening,unlocked,blocked:()=>panel.open||!online,onLost:fallback});
+ launch();
 }).catch(error=>{console.warn('Campus rendering unavailable',error.name);fallback()});

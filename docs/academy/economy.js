@@ -17,7 +17,7 @@ export const perks=[
  [10,'Fireside cocoa','벽난로 코코아'],
  [13,'Star milk','별빛 우유'],
  [15,'Animal companion','동물 친구'],
- [20,'Hover above the path','길 위로 살짝 날아오르기'],
+ [20,'Fly over campus and swim with the sky whale','캠퍼스 비행과 하늘고래 동행'],
  [25,'Amber study','호박빛 서재'],
  [30,'Scholar title','학자 칭호']
 ];

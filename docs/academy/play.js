@@ -13,11 +13,11 @@ const paths={
  wave:'M6 13 3.8 9q-1-2.4 1.1-2.4L8.7 11 5.9 5.2Q5.5 3.4 7.5 4l4 5.5L9.3 3.7Q9 2.2 10.8 2.6l4.4 6.9L14 5.8q.4-2 1.9-.8l3.5 7q2 6-3.6 9t-10-2L2 14q-.4-2 1.6-1.4L8 16 M20 3l2 3 M2 20l2 2',
  jump:'M3 21h6m6 0h6M4 12l8-9 8 9M12 4v14M5 16l7-8 7 8',
  dance:'M10 16V5l11-2v12M10 8l11-2M10 16a3.6 2.8-12 1 1-7 2 3.6 2.8-12 1 1 7-2Zm11-2a3.6 2.8-12 1 1-7 2 3.6 2.8-12 1 1 7-2ZM3 4v4m-2-2h4',
- hover:'m12 2 1.9 5.4L19 9l-5.1 1.9L12 16l-1.9-5.1L5 9l5.1-1.6ZM4 15.5Q-1 20 12 21q13-1 8-5.5M20 2v4m-2-2h4',
+ hover:'M12 17C11 9 6 9 2 5c0 5 2 7 5 8l-3-.3q2 5 8 5.3 6-.3 8-5.3l-3 .3c3-1 5-3 5-8-4 4-9 4-10 12ZM12 2v5m-2.5-2.5h5',
  land:'M12 3v13m-6-6 6 6 6-6M3 18v3h18v-3',
  cancel:'M4 11a8 8 0 1 1 2 7M4 4v7h7'
 };
-export const gestures=[['wave','Wave','손 흔들기',1,1750],['jump','Jump','점프',3,720],['dance','Dance','춤추기',6,2900],['hover','Hover','공중에 떠 있기',20,5000]];
+export const gestures=[['wave','Wave','손 흔들기',1,1750],['jump','Jump','점프',3,720],['dance','Dance','춤추기',6,2900],['hover','Fly','캠퍼스 위로 날아오르기',20,5000]];
 function glyph(key){
  const svg=node('i','symbol');
  // Only constant paths from the table above are used as markup.
@@ -61,7 +61,7 @@ export function controls({me,send}){
   const p=me();if(!p)return;
   if(id==='cancel')return send({type:'action',action:'cancel'});
   if(id==='hover'){
-   if(p.seat)return toast('Stand up to hover.','일어난 뒤 날아오를 수 있어요.');
+   if(p.seat)return toast('Stand up to fly.','일어난 뒤 날아오를 수 있어요.');
    return send({type:'action',action:'hover',active:!p.hovering});
   }
   return send({type:'action',action:id});
@@ -93,7 +93,7 @@ export function controls({me,send}){
    if(ends>now)stopAt=stopAt?Math.min(stopAt,ends):ends;
    if(id==='hover'&&landing!==!!up){
     landing=!!up;
-    name.textContent=up?'Land':'Hover';
+    name.textContent=up?'Land':'Fly';
     b.setAttribute('aria-label',name.textContent);
     b.replaceChildren(glyph(up?'land':id),name,hint);
    }

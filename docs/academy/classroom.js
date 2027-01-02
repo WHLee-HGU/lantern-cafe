@@ -7,7 +7,7 @@ import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';
 export const unitNo=i=>String(i).padStart(2,'0');
-export function classrooms({state,me,send,album,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
+export function classrooms({state,me,send,activities,album,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
  const record=i=>state.personal.journal[i]||{};
  const can=i=>me().role!=='student'||state.open.includes(i);
  const prof=()=>me()?.role==='professor';
@@ -121,6 +121,7 @@ export function classrooms({state,me,send,album,travel,here,studyQuest,fieldQues
   filter=only;
   const place=sites.find(s=>s.id===only);
   openPage('courses',place?.name||'Course atlas',place?.ko||'강의와 미션 목록');
+  if(activities&&!only)tools.append(btn('Workshop','공동 미션과 경쟁 챌린지 체험',()=>activities('workshop')));
   if(can(0))tools.append(btn('Course overview','과목 전체 개요와 선택 체험',()=>openOverview(),'solid'));
   tools.append(guideButton(),rankButton());
   if(state.preview)body.append(node('small','', 'Student preview · Practice here resets on reload.','학생 체험 · 새로고침하면 연습 기록이 초기화됩니다.'));

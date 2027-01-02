@@ -1,6 +1,6 @@
 import {node,btn,tools,body,openPage,page,toast,close,row,desc,pic,textField} from './ui.js';
 import {roles,titles,presets,portrait,drawCup} from './art.js?v=14';
-import {drinks,level,levels,perks} from './economy.js';
+import {drinks,level,levels,perks} from './economy.js?v=16';
 export {level};
 
 const names={cat:'고양이',bunny:'토끼',dino:'공룡',sprout:'새싹',rice:'주먹밥',puff:'솜뭉치',fox:'여우',otter:'수달',owl:'부엉이',bear:'곰'};
@@ -158,7 +158,7 @@ export function studio({state,me,send,logout,here,enter,trigger}){
    detail.append(entry);
   }
   const acts=node('div','bar');
-  for(const [name,ko,id,tier] of [['Wave','손 흔들기','wave',1],['Jump','점프','jump',3],['Dance','춤추기','dance',6],['Hover','공중에 떠오르기','hover',20]]){
+  for(const [name,ko,id,tier] of [['Wave','손 흔들기','wave',1],['Jump','점프','jump',3],['Dance','춤추기','dance',6],['Fly','캠퍼스 위로 비행하기','hover',20]]){
    const landing=id==='hover'&&self.hovering;
    const b=btn((landing?'Land':name)+(l<tier?' · Lv. '+tier:''),landing?'내려오기':ko,()=>{if(trigger(id))close()},'solid');
    b.disabled=l<tier;acts.append(b);

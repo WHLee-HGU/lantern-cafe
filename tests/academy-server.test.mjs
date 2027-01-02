@@ -759,3 +759,31 @@ test('last companion credits 200 XP exactly once across reconnects, including un
  await f.send(back,go);
  assert.deepEqual((await f.send(back,last)).private,w.private);
 });
+
+test('flight altitude is public only in flight and a landing includes the selected ground point atomically',async()=>{
+ const f=setup(), pilot=await f.enrolled("professor"),peer=await f.enrolled("A");
+ const pose={type:"move",x:1.2,z:-38.5,dir:1,altitude:44};
+ assert.equal((await f.send(peer,pose)).reason,"invalid");
+ assert.equal((await f.send(peer,hover(true))).reason,"locked");
+ await f.send(pilot,hover(true));
+ for(const altitude of [0,-1,55,"32",null])assert.equal((await f.send(pilot,{...pose,altitude})).reason,"invalid");
+ await f.send(pilot,pose);
+ assert.deepEqual(peer.last,{...pose,id:pilot.id});
+ f.wake();
+ const other=await f.enrolled("B");
+ assert.equal(other.last.players.find(p=>p.id===pilot.id).altitude,44);
+ assert.equal((await f.send(pilot,{...hover(false),landing:{x:1,z:105,dir:1}})).reason,'invalid');
+ const landing={x:.05,z:-29.2,dir:-1};
+ const down=(await f.send(pilot,{...hover(false),landing})).player;
+ assert.equal(down.hovering,false);assert.equal(down.altitude,undefined);
+ assert.deepEqual([down.x,down.z,down.dir],[landing.x,landing.z,-1]);
+ assert.equal(peer.last.player.hovering,false);
+ await f.send(pilot,hover(true));await f.send(pilot,pose);
+ await f.send(pilot,{...cancel,landing});
+ assert.equal(pilot.attachment.player.x,landing.x);
+ assert.equal(pilot.attachment.player.altitude,undefined);
+ await f.send(pilot,hover(true));await f.send(pilot,pose);
+ await f.send(pilot,{type:'sit',seat:'ic3'});
+ assert.equal(peer.last.player.altitude,undefined);
+ assert.equal(peer.last.player.hovering,false);
+});
