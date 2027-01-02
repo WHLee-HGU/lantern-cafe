@@ -31,6 +31,8 @@
  <link rel="stylesheet" href="workshop.css">
  <link rel="stylesheet" href="team-mission.css">
  <link rel="stylesheet" href="sky-challenge.css">
+ <link rel="stylesheet" href="pin.css">
+ <link rel="stylesheet" href="display.css">
 </head>
 <body>
  <canvas id="field" aria-label="3D campus · Drag to turn, scroll to zoom"></canvas>
@@ -57,7 +59,9 @@
     <button id="enter" class="solid" type="submit" data-ko="학교에 들어가기">Enter campus</button>
    </form>
    <p class="micro" data-ko="영어 문장에 마우스를 올리거나 길게 누르면 한국어가 보입니다.">Hover or hold for Korean · 한국어 도움말</p>
-   <button id="shortcut" type="button" data-ko="홈 화면이나 바탕화면에 바로가기 추가">Add shortcut</button>
+   <div id="gateTools">
+    <button id="shortcut" type="button" data-ko="홈 화면이나 바탕화면에 바로가기 추가">Add shortcut</button>
+   </div>
   </section>
  </div>
  <main id="hud" hidden>
@@ -84,6 +88,6 @@
  </dialog>
  <div id="alert" role="status" hidden></div><div id="gloss" role="tooltip" lang="ko" hidden></div>
  <script src="../controls.js"></script>
- <script type="module" src="app.js?v=21"></script>
+ <script type="module" src="app.js?v=22"></script>
 </body>
 </html>

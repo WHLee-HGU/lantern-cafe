@@ -1,4 +1,4 @@
-import {node,body,btn,openPage,page,desc,textField} from './ui.js';
+import {node,body,btn,openPage,page,textField} from './ui.js';
 
 // Links, QR codes and desktop files always point to this same public gate.
 // Never copy the current page, a class code or a session into a shortcut.
@@ -15,20 +15,20 @@ function standalone(){
 }
 const guides={
  ios:['iPhone / iPad',
-  'Open the academy in Safari. Tap Share, choose Add to Home Screen and confirm Add.',
-  'Safari에서 학교를 열고 공유 버튼을 누르세요. 홈 화면에 추가를 선택한 후 추가를 누르세요.'],
+  'In Safari, open the academy entrance. Tap Share, choose Add to Home Screen, then tap Add.',
+  'Safari에서 학교 입구를 열고 공유 → 홈 화면에 추가 → 추가를 누르세요.'],
  android:['Android',
-  'Open the academy in your browser. Look for Add to Home screen or Install in the menu, then confirm.',
-  '브라우저에서 학교를 열고 메뉴의 홈 화면에 추가 또는 설치를 찾아 확인하세요.'],
+  'Open the academy entrance. In your browser menu, choose Add to Home screen or Install, then confirm.',
+  '학교 입구를 연 뒤 브라우저 메뉴에서 홈 화면에 추가 또는 설치를 선택하고 확인하세요.'],
  win:['Windows',
-  'Save the Windows shortcut below and move it from Downloads to your desktop. Double-click it to enter the academy.',
-  '아래에서 Windows 바로가기를 저장해 다운로드 폴더에서 바탕 화면으로 옮기세요. 두 번 클릭하면 학교가 열립니다.'],
+  'Save the .url file to your desktop. If it goes to Downloads, drag it to the desktop. Double-click it to open the academy.',
+  '.url 파일을 바탕 화면에 저장하세요. 다운로드 폴더에 저장되면 바탕 화면으로 옮기세요. 두 번 클릭하면 학교가 열립니다.'],
  mac:['Mac',
-  'Save the Mac shortcut below and drag it to your desktop. In Safari you can also look for Add to Dock in the Share menu.',
-  '아래에서 Mac 바로가기를 저장해 바탕 화면으로 옮기세요. Safari 공유 메뉴에서 Dock에 추가를 찾아도 됩니다.'],
+  'Save the .webloc file to your desktop or drag it there from Downloads. Double-click it to open the academy.',
+  '.webloc 파일을 바탕 화면에 저장하거나 다운로드 폴더에서 바탕 화면으로 끌어다 놓으세요. 두 번 클릭하면 학교가 열립니다.'],
  other:['Other browsers',
-  'Bookmark this page or look for Create shortcut in your browser menu. In an in-app browser, copy the address and open it in your regular browser first.',
-  '북마크에 추가하거나 브라우저 메뉴의 바로가기 만들기를 찾아보세요. 앱 안의 브라우저라면 주소를 복사해 평소 사용하는 브라우저에서 여세요.']
+  'Open the academy entrance in your regular browser. Bookmark it or look for Create shortcut in the browser menu.',
+  '평소 쓰는 브라우저에서 학교 입구를 열고 북마크에 추가하거나 메뉴에서 바로가기 만들기를 선택하세요.']
 };
 function platform(){
  const agent=navigator.userAgent||'';
@@ -43,7 +43,7 @@ function saveFile(mac){
  body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function qrCard(){
- const card=node('section','card');
+ const card=node('section','card pin-qr');
  card.append(node('h3','','Open on another device','다른 기기에서 열기'));
  const matrix=window.cafeQR(campus),scale=12,canvas=node('canvas');
  canvas.width=canvas.height=(matrix.length+8)*scale;
@@ -53,7 +53,6 @@ function qrCard(){
   if(dark)ctx.fillRect((i+4)*scale,(j+4)*scale,scale,scale);
  }));
  canvas.setAttribute('role','img');canvas.setAttribute('aria-label','QR code for the Highbell Academy entrance');
- canvas.style.cssText='display:block;width:min(100%,225px);height:auto;margin:10px auto;image-rendering:pixelated';
  card.append(canvas,node('small','','Scan the code with your camera and sign in on that device.',
   '카메라로 QR 코드를 스캔하고 해당 기기에서 로그인하세요.'));
  return card;
@@ -61,7 +60,13 @@ function qrCard(){
 
 export function shortcut(){
  openPage('shortcut','Add a shortcut','바로가기 추가');
- const notice=node('p','micro');notice.setAttribute('role','status');
+ const current=platform(),grid=node('div','pin-grid');
+ const guide=node('section','card pin-guide'),select=node('select'),steps=node('p');
+ for(const [id,[title]] of Object.entries(guides)){
+  const option=node('option','',title);option.value=id;select.append(option);
+ }
+ select.value=current;
+ const notice=node('p','pin-report');notice.setAttribute('role','status');
  function report(en,ko){notice.textContent=en;notice.dataset.ko=ko}
  const available=node('strong','','Academy installed','학교가 설치되었습니다.');
  const install=btn('Install Highbell Academy','이 기기에 학교 설치',async()=>{
@@ -71,16 +76,40 @@ export function shortcut(){
    const outcome=await e.prompt();
    const choice=outcome?.outcome?outcome:await e.userChoice;
    if(choice?.outcome==='accepted')report('Installation accepted.','설치 요청을 승인했습니다.');
-   else report('You can also add a shortcut using the steps below.','아래 안내에 따라 바로가기를 만들 수도 있습니다.');
-  }catch{report('Use the device instructions below.','아래 기기별 안내를 이용하세요.')}
+   else report('You can also use the device instructions.','기기별 안내에 따라 바로가기를 만들 수도 있습니다.');
+  }catch{report('Use the device instructions.','기기별 안내를 이용하세요.')}
   refresh?.();
+ });
+ const download=btn('','',()=>{
+  const mac=select.value==='mac';
+  try{
+   saveFile(mac);
+   report('Look for Highbell Academy in your save location or Downloads.','저장 위치나 다운로드 폴더에서 Highbell Academy를 확인하세요.');
+  }catch{report('Use the browser menu to bookmark the entrance.','브라우저 메뉴에서 학교 입구를 북마크에 추가하세요.')}
  },'solid');
+ const entrance=node('a','btn','Open academy entrance ↗','학교 입구를 새 탭에서 열기');
+ entrance.href=campus;entrance.target='_blank';entrance.rel='noopener noreferrer';
  refresh=()=>{
   if(!page('shortcut'))return;
-  available.hidden=!standalone();
-  install.hidden=standalone()||!pending;
+  const id=select.value,desktop=id==='win'||id==='mac',local=id===current;
+  const [,en,ko]=guides[id];
+  steps.textContent=en;steps.dataset.ko=ko;
+  download.hidden=!desktop;
+  if(desktop){
+   download.textContent=id==='win'?'Download Windows shortcut':'Download Mac shortcut';
+   download.dataset.ko=id==='win'?'Windows 바탕 화면 바로가기 파일 다운로드':'Mac 바탕 화면 바로가기 파일 다운로드';
+  }
+  const ready=local&&standalone();
+  available.hidden=!ready;
+  install.hidden=!local||ready||!pending;
   install.disabled=!pending;
+  install.classList.toggle('solid',!desktop);
+  // The browser's manual bookmark command saves the current URL, including
+  // any preview parameters. Offer a clean address before those steps.
+  entrance.hidden=desktop||ready||globalThis.location?.href===campus;
  };
+ select.onchange=()=>{report('','');refresh()};
+ guide.append(textField('Device','바로가기를 만들 기기',select),download,install,available,steps,entrance,notice);
  refresh();
  const field=node('input');field.type='text';field.readOnly=true;field.value=campus;
  field.setAttribute('aria-label','Academy address');field.onclick=()=>field.select();
@@ -93,35 +122,12 @@ export function shortcut(){
    report('Copy the selected address.','선택한 주소를 복사하세요.');
   }
  });
- const controls=node('div','bar');controls.style.marginTop='10px';controls.append(install,available,copy);
- const grid=node('div','grid'),guide=node('section','card');
- const select=node('select'),steps=node('p');
- for(const [id,[title]] of Object.entries(guides)){
-  const option=node('option','',title);option.value=id;select.append(option);
- }
- const files=node('div','bar');
- const download=mac=>{
-  try{
-   saveFile(mac);report('Check your Downloads folder.','다운로드 폴더를 확인하세요.');
-  }catch{report('Use the browser menu to bookmark this page.','브라우저 메뉴에서 이 페이지를 북마크에 추가하세요.')}
- };
- const win=btn('Windows .url','Windows 바로가기 파일 저장',()=>download(false));
- const mac=btn('Mac .webloc','Mac 바로가기 파일 저장',()=>download(true));
- files.append(win,mac);
- select.onchange=()=>{
-  const [,en,ko]=guides[select.value];
-  steps.textContent=en;steps.dataset.ko=ko;
-  win.classList.toggle('solid',select.value==='win');mac.classList.toggle('solid',select.value==='mac');
- };
- select.value=platform();select.onchange();
- guide.append(node('h3','','Home screen or desktop','홈 화면 또는 바탕 화면'),textField('Device','기기',select),steps,
-  node('small','','Desktop shortcut files','컴퓨터용 바로가기 파일'),files);
- grid.append(guide);
- // Load the local encoder only on demand. Do not make the rest of the
- // shortcut panel depend on canvas support or availability of this module.
+ const address=node('section','pin-address');
+ address.append(field,copy,node('small','','The shortcut opens the school entrance. It saves only the public address and requires internet access.',
+  '바로가기는 학교 입구의 공개 주소만 담습니다. 인터넷에 연결해 사용하세요.'));
+ grid.append(guide,address);body.append(grid);
+ // Load the local encoder only on demand. A missing encoder must not block installation.
  import('../vendor/room-qr.js').then(()=>{
   if(grid.isConnected)grid.append(qrCard());
  }).catch(()=>{});
- body.append(desc('The shortcut opens the academy entrance. It contains only the public address. You still need an internet connection.',
-  '바로가기는 학교 입구를 열며 공개 주소만 담습니다. 사용하려면 인터넷 연결이 필요합니다.'),field,controls,notice,grid);
 }

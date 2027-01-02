@@ -1,0 +1,47 @@
+.screen-toggle,#gateTools #shortcut{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.screen-toggle svg{display:block;width:20px;height:20px;flex:none}
+#gateTools{display:flex;gap:7px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap}
+#gateTools #shortcut,#gateTools .screen-toggle{font-size:13px;line-height:1.25;font-weight:600;margin:0;padding:8px 12px;min-height:39px;color:var(--pine);text-decoration:none;border:1px solid var(--rule);background:#fffaf1}
+#gateTools #shortcut:hover,#gateTools .screen-toggle:hover{background:#f1e5ca}
+#gateTools .screen-toggle svg{width:17px;height:17px}
+#skyButtons .screen-toggle[aria-pressed=true]{background:#deeadb}
+#panel.cinema .screen-toggle{padding:0;background:#1023349e;border:1px solid #ffefd34d}
+#panel.cinema .screen-toggle:hover{background:#264457}
+#panel.cinema .screen-toggle svg{width:23px;height:23px}
+#panel.cinema #tools{flex-wrap:nowrap}
+#panel.cinema .film-sky{white-space:nowrap}
+#panel.study .screen-toggle{padding:6px}
+#panel.study .screen-toggle svg{width:17px;height:17px}
+@media(max-width:870px){
+ #skyButtons button{padding:9px 8px}
+ #skyButtons svg{width:19px;height:19px}
+}
+@media(max-width:445px){
+ #skyButtons button{padding:9px 7px}
+}
+@media(max-width:385px){
+ #area{min-width:0;font-size:12px;padding-inline:6px}
+ #skyButtons button{padding:9px clamp(6px,calc(5vw - 10px),8px)}
+ #skyButtons svg{width:17px;height:17px}
+ #panel.cinema>header{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));gap:4px}
+ #panel.cinema .film-sky button{padding:0 8px}
+ #panel.cinema #tools{gap:4px}
+ #gateTools .screen-toggle,#gateTools #shortcut{padding:8px;font-size:12px}
+}
+@media(max-width:340px){
+ #area{font-size:11px;padding-inline:4px}
+ #area #count{white-space:normal}
+}
+@media(max-height:540px) and (max-width:620px){
+ #skyButtons button{padding:8px 6px}
+ #skyButtons svg{width:17px;height:17px}
+ #statusToggle{padding:6px}
+ #area{min-width:0}
+}
+@media(max-width:385px),(max-height:540px) and (max-width:580px){
+ #area{padding-block:5px}
+ #area small{line-height:1.1;margin-top:2px}
+}
+@media(max-width:385px){
+ #where{max-width:calc(100vw - 197px)}
+}

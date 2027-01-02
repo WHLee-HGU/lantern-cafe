@@ -1,4 +1,5 @@
 import {node,btn,panel,body,tools,openPage,close,page,toast} from './ui.js';
+import {fullscreenButton} from './display.js';
 import {shotLength,shots} from './cinema-route.js';
 
 const pad=n=>String(n).padStart(2,'0');
@@ -15,7 +16,7 @@ export function cinema({mode,view}){
  const phases=[['Day','낮'],['Evening','저녁'],['Night','밤']].map(([en,ko],i)=>btn(en,'감상하는 동안만 '+ko+'으로 변경',()=>{
   mode=i;refresh=true;light();show();
  }));
- clock.append(...phases);tools.append(clock);
+ clock.append(...phases);tools.append(clock,fullscreenButton());
  function light(){phases.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))}
  light();
  let index=0,time=0,seconds=Date.now()/1000,previous,refresh=true,paused=!!reduced;
@@ -72,7 +73,7 @@ export function cinema({mode,view}){
   show();
   if(e.key==='ArrowLeft')choose(index-1);
   else if(e.key==='ArrowRight')choose(index+1);
-  else if(e.key===' '){if(!e.repeat)toggle()}
+  else if(e.key===' '&&!e.target.closest('[data-fullscreen]')){if(!e.repeat)toggle()}
   else return;
   e.preventDefault();
  },options);

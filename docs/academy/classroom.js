@@ -1,3 +1,4 @@
+import {fullscreenButton} from './display.js';
 import {isReview,currentUnit,needsReviewSeat} from './review-rule.js';
 import {units,renderLesson} from './lessons.js?v=13';
 import {labs} from './lessons-lab.js?v=13';
@@ -239,12 +240,7 @@ export function classrooms({state,me,send,reviewDesk,activities,album,travel,her
    const b=btn(done?'Reviewed ✓':'Finish review',done?'복습을 완료했습니다':'복습 완료로 기록',()=>send({type:'journal',kind:'read',unit:i}),'solid');
    b.disabled=!!done;b.dataset.review='';tools.append(b);
   }
-  const bar=tools.querySelector('[data-fullscreen]');
-  if(!bar&&document.fullscreenEnabled){
-   const wide=btn('⛶','전체 화면',async()=>{
-    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}
-   });wide.dataset.fullscreen='';wide.setAttribute('aria-label','Fullscreen');tools.append(wide);
-  }
+  if(!tools.querySelector('[data-fullscreen]'))tools.append(fullscreenButton());
  }
  function show(i,mode,watching=false,broadcast=false,live={}){
   if(!units[i]||(!can(i)&&!watching))return;

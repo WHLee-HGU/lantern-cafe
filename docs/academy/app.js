@@ -10,7 +10,7 @@ import {trainDeck} from './train-deck.js';
 import {riding,trainDistance,jumpAction,aboard} from './train-motion.js';
 import {trainPose,lapLength,railExit} from './train-route.js';
 import {lakeView} from './lake-view.js';
-import {cinema} from './cinema.js';
+import {cinema} from './cinema.js?v=22';
 import {benches,restSeats,resting,nearby} from './valley.js';
 import {fieldNotes} from './field-notes.js?v=18';
 import {sites,seats as terrace,paths,walkable} from './land-map.js?v=21';
@@ -21,14 +21,16 @@ import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=14';
 import {available} from './districts.js?v=21';
 import {renderLeaderboard} from './leaderboard.js?v=13';
-import {classrooms} from './classroom.js?v=17';
+import {classrooms} from './classroom.js?v=22';
 import {studio} from './studio.js?v=21';
 import {commons} from './commons.js?v=20';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
 
 import {controls,statuses,gestures} from './play.js?v=16';
-import {shortcut} from './pin.js';
+import {shortcut} from './pin.js?v=22';
+import {fullscreenButton,shortcutButton} from './display.js';
 $('shortcut').onclick=shortcut;
+$('gateTools').append(fullscreenButton(true));
 const seats=[...terrace,...indoorSeats,...restSeats];
 const valid=(x,z)=>indoorWalk(x,z)||walkable(x,z);
 const inside=()=>me()&&roomAt(me().x,me().z);
@@ -651,7 +653,7 @@ function atlas(){
 }
 function help(){
  openPage('help','Welcome to Highbell','종탑 아카데미 안내');
- tools.append(btn('Tutorial','학습 순서 익히기',()=>study.tutorial(),'solid'),btn('Add shortcut','홈 화면이나 바탕화면에 바로가기 추가',shortcut));
+ tools.append(btn('Tutorial','학습 순서 익히기',()=>study.tutorial(),'solid'),btn('Add shortcut','홈 화면이나 바탕화면에 바로가기 추가',shortcut),fullscreenButton(true));
  for(const [role,info,ko] of [
   ['professor','Presents a lesson and releases it to both classes.','강의를 시연하고 두 분반에 자료와 미션을 공개합니다.'],
   ['ta1','Teaching assistant · Can preview units and moderate the board.','조교 1 · 수업 자료를 미리 살펴보고 게시판을 관리합니다.'],
@@ -679,7 +681,7 @@ function help(){
 }
 $('skyButtons').append(tool('music','Music','로파이 음악',social.music,false),
  tool('sun','Sky & telescope','낮·저녁·밤과 천체 관측',()=>sky(),false),
- tool('focus','Reset camera','시점 초기화',()=>world?.reset(),false),tool('help','Help','도움말',help,false));
+ tool('focus','Reset camera','시점 초기화',()=>world?.reset(),false),shortcutButton(shortcut),fullscreenButton(),tool('help','Help','도움말',help,false));
 $('dock').append(tool('map','Map','월드 지도',atlas),tool('lessons','Lessons','강의와 미션',()=>study.courses()),
  tool('journal','Journal','학습 수첩과 자기평가',study.journal),tool('seat','Seats','카페와 도서관 좌석',()=>seatList(['cafe','stars','library','academy'].includes(here()?.id)?here().id:activePlace,!!inside()&&inside().id!=='home')),
  tool('chat','Chat','공개 대화 · 1:1 대화 · 질문과 답변',()=>social.chat()),tool('board','Board','포스트잇 게시판',social.board),tool('ranks','Ranks','두 분반 순위와 단원별 진도',leaderboard));
