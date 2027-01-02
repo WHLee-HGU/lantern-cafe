@@ -230,8 +230,10 @@ test('walkable clues lead to 23 distinct companions with one completion award in
    assert.ok(![...benches,noticeBoard].some(b=>Math.abs(b.x-startX)<1.54&&Math.abs(b.z-tz)<.55));
   }
   if(unit){
+   if(kind==='read')await request({type:'sit',seat:'il0'});
    const review=(await request({type:'journal',unit,kind,score:100})).at(-1).private;
    xp=review.xp;
+   if(kind==='read')await request({type:'stand'});
   }
   await request({type:'move',x:startX,z:z+.7,dir:1});
   const result=(await request({type:'collect',unit})).at(-1).private;
@@ -243,4 +245,28 @@ test('walkable clues lead to 23 distinct companions with one completion award in
  assert.equal((await request({type:'companion',unit:0})).at(-1).private.companion,0);
  assert.equal((await request({type:'companion',unit:null})).at(-1).private.companion,null);
  assert.deepEqual((await open()).welcome.private.collection,[]);
+});
+
+test('preview requires a real review seat for earlier labs, make-up and replays',async()=>{
+ const {request,welcome}=await open();
+ const journal=(kind,unit=11)=>request({type:'journal',kind,unit,score:100});
+ assert.equal(welcome.current,22);
+ assert.ok((await journal('read',22)).at(-1).private.journal[22].read);
+ for(const seat of [null,'ia0','b1']){
+  if(seat)await request({type:'sit',seat});
+  assert.deepEqual(await journal('read'),failure('reviewSeat'));
+ }
+ await request({type:'stand'});
+ for(const kind of ['mission','quest']){
+  assert.ok((await journal(kind)).at(-1).private.journal[11][kind]);
+  assert.deepEqual(await journal(kind),failure('reviewSeat'));
+ }
+ assert.deepEqual(await journal('makeup'),failure('reviewSeat'));
+ for(const seat of ['is0','ic0','il0','s0','c0','l0']){
+  await request({type:'sit',seat});
+  assert.ok((await journal('read')).at(-1).private.journal[11].read);
+ }
+ assert.ok((await journal('makeup')).at(-1).private.journal[11].makeup);
+ await request({type:'stand'});
+ assert.deepEqual(await journal('read'),failure('reviewSeat'));
 });

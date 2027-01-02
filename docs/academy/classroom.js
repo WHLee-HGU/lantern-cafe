@@ -1,16 +1,24 @@
+import {isReview,currentUnit,needsReviewSeat} from './review-rule.js';
 import {units,renderLesson} from './lessons.js?v=13';
 import {labs} from './lessons-lab.js?v=13';
 import {overviewTopic,isOverviewTopic} from './course-overview.js';
-import {topicPath,tutorialView} from './learning-path.js?v=14';
+import {topicPath,tutorialView} from './learning-path.js?v=17';
 import {pathProgress} from './study-steps.js';
 import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';
 export const unitNo=i=>String(i).padStart(2,'0');
-export function classrooms({state,me,send,activities,album,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
+export function classrooms({state,me,send,reviewDesk,activities,album,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
  const record=i=>state.personal.journal[i]||{};
  const can=i=>me().role!=='student'||state.open.includes(i);
  const prof=()=>me()?.role==='professor';
+ const current=()=>currentUnit(state.open,state.current);
+ const needsSeat=(i,mode)=>needsReviewSeat(me(),state.open,state.current,i,mode,state.personal.journal);
+ function requestSeat(i,resume){
+  dismissTutorial?.();
+  rememberLab();clearSlide();lesson?.viewer?.pause?.();
+  reviewDesk.choose(i,resume);
+ }
  const site=i=>sites.find(p=>p.id===units[i].site);
  const ratings=['Not yet rated','Still confused','Need practice','I understand','I can teach it'];
  const kr=['아직 표시하지 않음','아직 잘 모르겠어요','연습이 필요해요','이해했어요','다른 사람에게 설명할 수 있어요'];
@@ -39,7 +47,7 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
   if(!panel.open)courses();
   dismissTutorial=tutorialView({returning,onExit:()=>{dismissTutorial=null},onStart:()=>{
    const released=units.map((_,i)=>i).filter(i=>can(i)&&(!filter||units[i].site===filter));
-   const i=released.find(i=>!record(i).read)??released[0];
+   const i=released.find(i=>!record(i).read&&!needsSeat(i,'lecture'))??released.find(i=>i===current())??released[0];
    if(i===undefined)courses();else launch(i,'lecture');
   }});
  }
@@ -106,9 +114,11 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
   if(mode==='reflect')return reflect(i);
   const student=me().role==='student';
   if(student&&mode==='makeup'&&!record(i).mission)return;
+  if(needsSeat(i,mode))return requestSeat(i,()=>launch(i,mode));
   if(mode==='quest'&&fieldQuest){
    clearSlide();
    return fieldQuest(i,{
+    seatedReplay:student&&isReview(state.open,state.current,i,mode,state.personal.journal),
     lab:()=>launch(i,'lecture'),tabletop:()=>show(i,'quest'),report:()=>launch(i,'report')
    });
   }
@@ -124,6 +134,9 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
   if(activities&&!only)tools.append(btn('Workshop','공동 미션과 경쟁 챌린지 체험',()=>activities('workshop')));
   if(can(0))tools.append(btn('Course overview','과목 전체 개요와 선택 체험',()=>openOverview(),'solid'));
   tools.append(guideButton(),rankButton());
+  if(me().role==='student'&&state.open.length>1)body.append(desc(
+   'Unit '+unitNo(current())+' is current. Review earlier materials at a café or library table. Choose Open lab to find a seat.',
+   '최근 공개 단원은 '+unitNo(current())+'입니다. 이전 자료는 카페나 도서관에 앉아서 복습해요. Open lab을 누르면 빈자리를 고를 수 있습니다.'));
   if(state.preview)body.append(node('small','', 'Student preview · Practice here resets on reload.','학생 체험 · 새로고침하면 연습 기록이 초기화됩니다.'));
   if(only)tools.append(btn('All units','전체 단원',()=>courses()));
   if(state.live)tools.append(btn(prof()?'Resume live':'Follow live','시연 중인 강의 보기',follow,'solid'));
@@ -136,8 +149,10 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
    if(only&&u.site!==only)return;
    const entry=record(i),available=can(i),open=state.open.includes(i);
    const next=pathProgress(entry).next;
-   const line=row(unitNo(i)+'   '+u.title,site(i).name+'  ·  '+(!open?'Not released':next?'Next · '+next.en:'All five complete'),
-    u.ko,site(i).ko+' · '+(!open?'미공개':next?'다음 활동 · '+next.ko:'기본 활동 완료'));
+   const label=!open?'':i===current()?'Current · ':needsSeat(i,'lecture')?'Review seat · ':'';
+   const klabel=!open?'':i===current()?'현재 단원 · ':needsSeat(i,'lecture')?'복습 좌석 필요 · ':'';
+   const line=row(unitNo(i)+'   '+u.title,site(i).name+'  ·  '+label+(!open?'Not released':next?'Next · '+next.en:'All five complete'),
+    u.ko,site(i).ko+' · '+klabel+(!open?'미공개':next?'다음 활동 · '+next.ko:'기본 활동 완료'));
    if(prof())line.append(command(i));
    if(available)line.append(path(i));
    else line.append(node('small','', 'Opens in class','수업 후 공개 예정'));
@@ -233,10 +248,11 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
  }
  function show(i,mode,watching=false,broadcast=false,live={}){
   if(!units[i]||(!can(i)&&!watching))return;
+  if(!watching&&needsSeat(i,mode))return requestSeat(i,()=>show(i,mode,false,false,live));
   if(page('courses'))lastCourseScroll=body.scrollTop;
   rememberLab();clearSlide();
   const slide=!state.preview&&referencePages[i].includes(live.slide)?live.slide:null;
-  lesson={i,mode,slide,lab:live.lab||(!watching&&!broadcast&&mode==='lecture'?pausedLabs.get(i):null)||null,follow:watching,broadcast:broadcast&&mode==='lecture'};
+  lesson={i,mode,slide,firstAssignment:(mode==='mission'||mode==='quest')&&!record(i)[mode],lab:live.lab||(!watching&&!broadcast&&mode==='lecture'?pausedLabs.get(i):null)||null,follow:watching,broadcast:broadcast&&mode==='lecture'};
   const [en,ko]=slide?['Reference','원본 강의 자료']:broadcast?['● Teaching live','실시간 시연 중']:watching?['Live','교수자 시연']:mode==='quest'?['Quest','3D 퀘스트']:mode!=='lecture'?(mode==='mission'?['Mission','미션']:['Make-up','추가 연습']):prof()?['Private lab','내게만 보이는 실습']:['Lab','실습'];
   openPage('study',en+' · '+unitNo(i),ko);
   toolbar();activePath=null;
@@ -253,7 +269,8 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
    if(lesson!==active||watching||!page('study')||active.ending)return;
    lesson.lab=value;if(lesson.broadcast)present(i,value);else saveLab(i,value);
   },onResult:correct=>{
-   if(active!==lesson||watching||mode==='lecture'||me().role!=='student')return;
+   if(active!==lesson||!page('study')||watching||mode==='lecture'||me().role!=='student')return;
+   if(needsSeat(i,mode))return requestSeat(i,()=>launch(i,mode));
    send({type:'journal',unit:i,kind:correct?mode:'attempt',score:correct?100:0});
   }});
  }
@@ -284,6 +301,7 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
   else refresh();
  }
  function refresh(){
+  if(page('review-desk')){reviewDesk.refresh();return}
   if(page('worksheet')||page('reflect'))activePath?.();
   if(page('worksheet')&&workPending){
    const {i,list,answers}=workPending;
@@ -305,7 +323,10 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
   }
   if(page('study')){
    if(!can(lesson.i)&&!lesson.follow)courses();
-   else{toolbar();activePath?.();lesson.viewer?.refresh?.()}
+   else if(!lesson.follow&&!lesson.firstAssignment&&needsSeat(lesson.i,lesson.mode)){
+    const {i,mode,slide}=lesson;
+    requestSeat(i,()=>show(i,mode,false,false,{slide}));
+   }else{toolbar();activePath?.();lesson.viewer?.refresh?.()}
   }else if(page('courses')){lastCourseScroll=body.scrollTop;courses(filter,true)}
   else if(page('journal'))journal();
  }
@@ -384,5 +405,5 @@ export function classrooms({state,me,send,activities,album,travel,here,studyQues
    show(i,'lecture',false,false,{lab:{input:labs[i].samples[0],step:0,topic:Number(concept)-1,reveal:false}});
   }else launch(i,'lecture');
  }
- return {courses,journal,tutorial,clearSession,onPresent,refresh,resync,follow,openLab,openOverview,openQuest:i=>launch(i,'quest'),has:id=>units.some((u,i)=>u.site===id&&can(i))};
+ return {courses,journal,tutorial,clearSession,onPresent,refresh,resync,follow,openLab,openOverview,openQuest:(i,tabletop=false)=>tabletop?show(i,'quest'):launch(i,'quest'),has:id=>units.some((u,i)=>u.site===id&&can(i))};
 }

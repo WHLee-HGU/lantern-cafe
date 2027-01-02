@@ -228,6 +228,103 @@ test("lecture demo is separate from release; only the professor can change both"
   assert.equal(f.room.live,null);
 });
 
+test("current lesson follows release order across closures, hibernation and migration", async () => {
+  const f=setup(), p=await f.enrolled("professor"), a=await f.enrolled();
+  const release=(unit,open=true)=>f.send(p,{type:"release",unit,open});
+  assert.equal(a.last.current,0);
+  await release(17);
+  await release(4);
+  assert.deepEqual(a.last,{type:"release",open:[0,4,17],current:4});
+  await release(17);
+  assert.equal(a.last.current,4,"repeated release is idempotent");
+  f.wake();
+  const b=await f.enrolled("B");
+  assert.equal(b.last.current,4);
+  assert.deepEqual(b.last.open,[0,4,17]);
+  assert.equal(await f.room.verifyAccess(a.token,17,1),false);
+  assert.ok(await f.room.verifyAccess(a.token,4,1));
+  await release(4,false);
+  assert.equal(b.last.current,17);
+  assert.ok(await f.room.verifyAccess(a.token,17,1));
+  await release(0,false);
+  await release(0);
+  assert.equal(a.last.current,0);
+  await release(17,false);
+  assert.equal(a.last.current,0);
+  await release(0,false);
+  assert.deepEqual(a.last,{type:"release",open:[],current:null});
+  f.wake();
+  assert.equal((await f.enrolled()).last.current,null);
+  f.kv.delete("releaseOrder");
+  f.kv.put("open",JSON.stringify([0,3,11]));
+  f.wake();
+  assert.equal((await f.enrolled()).last.current,11);
+  await release(1);
+  assert.equal(a.last.current,1);
+});
+
+test("past pages and review credit use the student's actual café or library seat",async()=>{
+  const f=setup(), p=await f.enrolled("professor"), ta=await f.enrolled("ta2"), a=await f.enrolled(), b=await f.enrolled("B");
+  await f.send(p,{type:"release",unit:2,open:true});
+  const read={type:"journal",unit:0,kind:"read"};
+  const page=(ws=a,slide=1)=>f.room.verifyAccess(ws.token,0,slide);
+  const sit=seat=>f.send(a,{type:"sit",seat});
+  assert.ok(await page(ta));
+  assert.ok(await page(p));
+  assert.equal((await f.send(ta,read)).private.xp,15);
+  assert.equal((await f.send(a,{...read,unit:2})).private.xp,15);
+  assert.equal((await f.send(a,{...read,seat:"ic0",role:"professor"})).reason,"reviewSeat");
+  assert.equal((await sit("l99")).reason,"invalid");
+  assert.equal(await page(),false);
+  await f.send(p,{type:"present",unit:0,step:0,slide:2});
+  assert.ok(await page(a,2));
+  assert.equal(await page(),false);
+  assert.equal((await f.send(a,read)).reason,"reviewSeat","following alone earns no review credit");
+  await f.send(p,{type:"present",unit:null});
+  assert.equal(await page(a,2),false);
+  for(const seat of ["b1","ia0"]){
+    await sit(seat);
+    assert.equal(await page(),false);
+    assert.equal((await f.send(a,read)).reason,"reviewSeat");
+  }
+  for(const seat of ["c0","s0","l0","ic0","is0","il0"]){
+    assert.equal((await sit(seat)).player.seat,seat);
+    assert.ok(await page());
+    assert.equal(await page(b),false);
+  }
+  f.wake();
+  assert.ok(await page());
+  assert.equal((await f.send(a,read)).private.xp,30);
+  await f.send(a,{type:"stand"});
+  assert.equal(await page(),false);
+  assert.equal((await f.send(a,read)).reason,"reviewSeat");
+  await f.send(b,{type:"sit",seat:"ic1"});
+  assert.ok(await page(b));
+  b.close();
+  assert.equal(await page(b),false,"a valid token cannot retain a disconnected seat");
+});
+
+test("prior field assignments remain available once and require a study seat for replay",async()=>{
+  const f=setup(), p=await f.enrolled("professor"), a=await f.enrolled();
+  await f.send(p,{type:"release",unit:1,open:true});
+  const post=(kind,more={})=>f.send(a,{type:"journal",kind,unit:0,score:100,...more});
+  assert.equal((await post("attempt",{score:25})).private.journal[0].attempts,1);
+  assert.equal((await post("mission")).private.xp,60);
+  assert.equal((await post("quest")).private.xp,100);
+  for(const kind of ["mission","attempt","quest","makeup"]){
+    assert.equal((await post(kind,{score:kind==="attempt"?0:100})).reason,"reviewSeat");
+  }
+  assert.equal((await post("work",{answers:["A","B","C"]})).private.journal[0].attempts,2);
+  assert.equal((await post("assess",{rating:3})).private.xp,100);
+  await f.send(a,{type:"sit",seat:"l3"});
+  assert.equal((await post("mission")).private.xp,100);
+  assert.equal((await post("quest")).private.xp,100);
+  assert.equal((await post("makeup")).private.xp,130);
+  await f.send(p,{type:"release",unit:0,open:false});
+  assert.equal((await post("read")).reason,"closed");
+  assert.equal(await f.room.verifyAccess(a.token,0,1),false);
+});
+
 test("repeated challenges count attempts and only earn once; self-assessments never leave the owner", async () => {
   const f=setup(), a=await f.enrolled(), b=await f.enrolled();
   const submit=(kind,fields={})=>f.send(a,{type:"journal",unit:0,kind,...fields});
@@ -292,6 +389,7 @@ test("class leaderboard includes offline students from both sections and only af
   assert.equal(onlyStudents.members.length,2);
   assert.deepEqual(onlyStudents.members.find(p=>p.id===a.id).units,[]);
   await f.send(a,{type:"profile",share:false,nick:"Lilac",avatar:png});
+  await f.send(a,{type:"sit",seat:"ic0"});
   await submit("read");
   await submit("mission",{score:100});
   await submit("quest",{score:100});

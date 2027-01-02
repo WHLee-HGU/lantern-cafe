@@ -1,3 +1,4 @@
+import {needsReviewSeat} from './review-rule.js';
 import {validHeight} from './flight-route.js';
 import {addCompanion,walkWith} from './companion-rules.js';
 import {placeNote,changeNote} from './wall-state.js';
@@ -10,6 +11,7 @@ import {presets} from './art.js?v=14';
 import {directMessage,postQuestion,postAnswer,removePost} from './question-board.js';
 
 const open=Array.from({length:23},(_,i)=>i);
+const current=open.at(-1);
 const awards=new Map([['read',[15,5]],['mission',[60,20]],['makeup',[30,10]],['quest',[40,15]]]);
 const chairs=new Map(seats.map(s=>[s.id,{...s,dir:Number(s.id.slice(1))%2?-1:1}]));
 for(const s of restSeats)chairs.set(s.id,s);
@@ -126,6 +128,7 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
  }
  function journal({unit,kind,score,answers,rating,note}){
   if(!open.includes(unit))return error();
+  if(needsReviewSeat(self,open,current,unit,kind,personal.journal))return error('reviewSeat');
   const record=personal.journal[unit]??entry();
   if(kind==='work'){
    if(!Array.isArray(answers)||answers.length!==3||!answers.every(s=>typeof s==='string'&&s.length<=800))return error();
@@ -320,7 +323,7 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
  function start(){
   if(disposed||online)return false;
   online=true;
-  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,notes,questions,live:null,stats:{}});
+  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,current,notes,questions,live:null,stats:{}});
   return true;
  }
  function send(data){

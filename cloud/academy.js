@@ -8,6 +8,7 @@ import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
 import { drinks, levels } from "../docs/academy/economy.js";
 import { directMessage, postQuestion, postAnswer, removePost } from "../docs/academy/question-board.js";
 import { completion } from "../docs/academy/study-steps.js";
+import { needsReviewSeat } from "../docs/academy/review-rule.js";
 
 // This object never joins an anonymous /ws room. The admission secret belongs
 // in the Worker secret ACADEMY_CODES, never in wrangler.jsonc or a client URL.
@@ -119,6 +120,11 @@ export class AcademyRoom extends DurableObject {
     this.removed = new WeakSet();
     this.throttle = { limits: {} };
     this.open = this.read("open") ?? [0];
+    // Older rooms stored only the sorted list. Keep it intact for existing clients
+    // while tracking the actual order in which still-open units were released.
+    const order = this.read("releaseOrder");
+    this.releaseOrder = order?.length === this.open.length && this.open.every(i => order.includes(i))
+      ? order : [...this.open];
     this.live = this.read("live") ?? null;
     this.notes = this.read("notes") ?? [];
     this.questions = this.read("questions") ?? [];
@@ -149,6 +155,7 @@ export class AcademyRoom extends DurableObject {
   }
 
   read(key) { return JSON.parse(this.kv.get(key) ?? "null"); }
+  get current() { return this.releaseOrder.at(-1) ?? null; }
   member(id) { return normalize(this.read("member:" + id)); }
   // This RPC takes only the token supplied in the request header. Neither
   // credentials nor account fields are returned to the asset gateway.
@@ -161,8 +168,16 @@ export class AcademyRoom extends DurableObject {
   async verifyAccess(token, unit, slide) {
     if (!isUnit(unit) || !Number.isInteger(slide) || slide < 1 || slide > 60) return false;
     const member = await this.#tokenMember(token);
-    return !!member && (member.role !== "student" || this.open.includes(unit) ||
-      (this.live?.unit === unit && this.live.slide === slide));
+    if (!member) return false;
+    if (member.role !== "student" || (this.live?.unit === unit && this.live.slide === slide)) return true;
+    if (!this.open.includes(unit)) return false;
+    if (unit === this.current) return true;
+    // Only the authenticated student's live WebSocket can establish a review seat.
+    for (const [ws, s] of this.clients) {
+      if (s.player?.id !== member.id || ws.readyState !== 1 || s.expires !== member.access.expires) continue;
+      return !needsReviewSeat(s.player, this.open, this.current, unit, "lecture", member.journal);
+    }
+    return false;
   }
   write(key, data) { this.kv.put(key, JSON.stringify(data)); }
   #standings;
@@ -265,7 +280,7 @@ export class AcademyRoom extends DurableObject {
     players.push(this.visible(s.player, true));
     this.expireNotes();
     send(ws, { type: "welcome", id, token, players, private: privateFields(member),
-      open: this.open, live: this.live, notes: this.notes, questions: this.questions, stats: this.stats });
+      open: this.open, current: this.current, live: this.live, notes: this.notes, questions: this.questions, stats: this.stats });
     for (const p of supplements) send(ws, { type: "player", player: this.visible(p) });
     this.publish(s, ws);
   }
@@ -392,12 +407,14 @@ export class AcademyRoom extends DurableObject {
     const { unit, step, open } = data;
     if (data.type === "release") {
       if (!isUnit(unit) || typeof open !== "boolean") return fail(ws, "invalid");
-      const items = new Set(this.open);
+      const items = new Set(this.releaseOrder);
       if (open) items.add(unit);
       else items.delete(unit);
+      this.releaseOrder = [...items];
       this.open = [...items].sort((a,b) => a - b);
+      this.write("releaseOrder", this.releaseOrder);
       this.write("open", this.open);
-      return this.broadcast({ type: "release", open: this.open });
+      return this.broadcast({ type: "release", open: this.open, current: this.current });
     }
     // A demonstration can precede release. Following it never counts as a
     // student's own attempt or unlocks student missions on the server.
@@ -430,6 +447,7 @@ export class AcademyRoom extends DurableObject {
     if (!isUnit(unit)) return fail(ws, "invalid");
     if (s.player.role === "student" && !this.open.includes(unit)) return fail(ws, "closed");
     const member = this.member(s.player.id);
+    if (needsReviewSeat(s.player, this.open, this.current, unit, kind, member.journal)) return fail(ws, "reviewSeat");
     const record = member.journal[unit] ?? fresh();
     if (kind === "work") {
       const answers = data.answers;

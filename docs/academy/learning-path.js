@@ -29,8 +29,8 @@ export function topicPath(record,mode,go,staff=false){
 
 const pages=[
  ['Explore the lab','실습에서 관찰하기',
-  'Open lab runs the algorithm. Use Concepts for illustrated explanations. In Questions, predict the next step, then select Show why. Choose Finish review when you are ready.',
-  'Open lab에서 알고리즘을 실행하세요. Concepts에서 개념과 그림을 보고, Questions에서 다음 단계를 예상한 뒤 Show why로 풀이를 확인하세요. 복습을 마치면 Finish review를 누릅니다.'],
+  'Open lab runs the algorithm. Use Concepts for illustrated explanations. In Questions, predict the next step, then select Show why. Choose Finish review when you are ready. For earlier units, sit inside a café or the library, or on their terraces.',
+  'Open lab에서 알고리즘을 실행하세요. Concepts에서 개념과 그림을 보고, Questions에서 다음 단계를 예상한 뒤 Show why로 풀이를 확인하세요. 복습을 마치면 Finish review를 누릅니다. 이전 단원 복습은 카페나 도서관의 실내 또는 테라스에 앉아서 해요.'],
  ['Solve a mission','미션 문제 풀기',
   'Apply the idea to a problem. A correct solution marks Mission complete and unlocks Make-up, an optional variation for extra practice. Your avatar travels automatically.',
   '배운 내용을 문제에 적용하세요. 정답을 맞히면 Mission이 완료되고 선택 연습인 Make-up이 열립니다. 캐릭터는 필요한 장소로 자동 이동합니다.'],

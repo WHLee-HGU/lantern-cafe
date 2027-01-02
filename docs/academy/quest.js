@@ -1,24 +1,33 @@
+import {atReviewSeat,needsReviewSeat} from './review-rule.js';
 import {units} from './lessons.js?v=13';
 import {portrait} from './art.js?v=14';
 import {trial} from './trials.js';
 import {$,btn,node,close,toast,panel} from './ui.js';
 
-export function fieldTrips({state,me,send,travel,here,status,reset,flat,review}){
+export function fieldTrips({state,me,send,travel,here,status,reset,flat,review,reopen}){
  const hud=$('hud'),box=$('quest');
- const embedded=studyTrips({state,me,send,flat});
+ function gateReset(i,tabletop){
+  if(!reopen||!needsReviewSeat(me(),state.open,state.current,i,'quest',state.personal?.journal))return false;
+  leave();reopen(i,tabletop);return true;
+ }
+ const embedded=studyTrips({state,me,send,flat,gateReset});
  let action,nearest,feedback;
  function leave(){
   if(!state.quest)return;
   state.quest=null;box.replaceChildren();box.hidden=true;
   hud.classList.toggle('onQuest',false);reset();status();
  }
- function start(i,{lab,tabletop,report}={}){
+ function start(i,{lab,tabletop,report,seatedReplay=false}={}){
   if(!me()||!units[i]||me().role==='student'&&!state.open.includes(i))return;
-  if(me().seat||here()?.id!==units[i].site)travel(units[i].site,{keepStudy:true});
-  if(me().seat||here()?.id!==units[i].site)return;
+  if(seatedReplay){
+   if(!atReviewSeat(me()))return;
+  }else{
+   if(me().seat||here()?.id!==units[i].site)travel(units[i].site,{keepStudy:true});
+   if(me().seat||here()?.id!==units[i].site)return;
+  }
   // Mount the field before dropping the study overlay. No intermediate campus frame.
   const visit=embedded.visitFor(i);
-  const q=state.quest={i,h:visit.h,lab,tabletop,report,visit,actor:{...me(),x:0,z:6.1,seat:null},target:null,choose,commit};
+  const q=state.quest={i,seatedReplay,h:visit.h,lab,tabletop,report,visit,actor:{...me(),x:0,z:6.1,seat:null},target:null,choose,commit};
   $('pin').replaceChildren();hud.classList.toggle('onQuest',true);box.hidden=false;
   function choose(id){
    if(!q.board.pads[id]||state.quest!==q||q.board.done)return;
@@ -87,7 +96,7 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
    }
    box.append(mini);
   }
-  const restart=btn('Reset','처음부터 다시',()=>{h.length=0;q.actor.x=0;q.actor.z=6.1;build();reset()});
+  const restart=btn('Reset','처음부터 다시',()=>{if(gateReset(i,false))return;h.length=0;q.actor.x=0;q.actor.z=6.1;build();reset()});
   if(a.done){
    if(q.report)bar.append(btn('Report','보고서 작성',resume(q.report),'solid'));
    else bar.append(btn('Return','캠퍼스로 돌아가기',leave,'solid'));
@@ -119,7 +128,7 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review})
   if(event.code==='Escape')leave();
   if(event.code==='KeyE'&&nearest&&!flat())state.quest.commit(nearest.id);
  });
- return {start,leave,near,confirm,fallback:build,study:embedded.study,clearStudy:embedded.clear};
+ return {start,leave,near,confirm,fallback:build,study:embedded.study,restart:i=>{embedded.visitFor(i).h.length=0},clearStudy:embedded.clear};
 }
 
 // The study view and the field use the same runes, rules and journal stamp.
@@ -166,7 +175,7 @@ function connections(svg,board){
   svg.append(line);
  }
 }
-function studyTrips({state,me,send,flat}){
+function studyTrips({state,me,send,flat,gateReset}){
  const visits=new Map();
  let owner,current,glade;
  function clear(){
@@ -194,7 +203,7 @@ function studyTrips({state,me,send,flat}){
   const feedback=node('div','sq-feedback'),controls=node('div','sq-controls');
   meter.setAttribute('aria-label','Quest steps');feedback.setAttribute('role','status');
   const undone=btn('Undo','한 단계 뒤로',()=>{h.pop();draw()});
-  const reset=btn('Reset','이 퀘스트를 처음부터 다시 풀기',()=>{h.length=0;draw()});
+  const reset=btn('Reset','이 퀘스트를 처음부터 다시 풀기',()=>{if(gateReset(i,true))return;h.length=0;draw()});
   const hint=btn('Hint','다음 선택 힌트',()=>{
    const next=board.pads[board.valid[0]];
    if(!next)return message('Dead end. Undo a step.','막다른 길입니다. 한 단계 되돌리세요.','miss');
