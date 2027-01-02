@@ -1,5 +1,5 @@
 import {$,node,btn,tools,body,openPage,page,toast} from './ui.js';
-import {answerLimit,questionLimit} from './question-board.js';
+import {answerLimit,questionLimit,weekCount} from './question-board.js?v=20';
 
 const clean=s=>s.normalize('NFC').replace(/\s+/gu,' ').replace(/\p{C}/gu,'').replaceAll('<','＜').replaceAll('>','＞').trim();
 const text=(el,en,ko)=>{el.textContent=en;el.dataset.ko=ko};
@@ -10,8 +10,8 @@ const muted=p=>p?.mode==='focus';
 
 // Local history is session-only. Private and class drafts have independent keys.
 // Messages are routed by account ID, never by the visible nickname.
-export function conversations({state,me,send,board}){
- let list=[],tab,peer,thread,filter,view,confirm,pending;
+export function conversations({state,me,send,board,library}){
+ let list=[],tab,peer,thread,filter,view,confirm,pending,draftWeek;
  const drafts=new Map(),unread=new Map();
  const author=m=>m.id===me()?.id;
  const correspondent=m=>author(m)?m.to:m.id;
@@ -36,6 +36,7 @@ export function conversations({state,me,send,board}){
    unread.delete(peer);
   }
   openPage('chat',state.preview?'Chat preview':'Chat','대화와 질문');
+  if(tab==='questions')tools.append(btn('Library Q&A','도서관에서 주차별 질문과 우수 답변 찾기',library,'solid'));
   tools.append(btn('Board','포스트잇 게시판',board));
   const tabs=node('nav','talk-tabs'),inbox=btn('1:1','개별 대화',()=>direct());
   tabs.setAttribute('aria-label','Chat channels');
@@ -51,15 +52,25 @@ export function conversations({state,me,send,board}){
   editor.maxLength=160;editor.autocomplete='off';editor.value=drafts.get(draftKey)||'';
   editor.oninput=()=>{drafts.set(draftKey,editor.value);mode()};
   form.onsubmit=e=>{e.preventDefault();if(!submit.disabled)submitMessage()};
-  const actions=columns(submit,publish);form.append(editor,actions);
+  let week;
+  if(tab==='questions'&&!thread){
+   week=node('select','talk-week','','질문을 보관할 수업 주차');
+   week.setAttribute('aria-label','Question week');
+   for(let n=1;n<=weekCount;n++){
+    const option=node('option','','Week '+n,n+'주차');
+    option.value=String(n);week.append(option);
+   }
+   week.onchange=()=>{draftWeek=Number(week.value)};
+  }
+  const actions=columns(...(week?[week]:[]),submit,publish);form.append(editor,actions);
   body.append(tabs,audience,head,hint,log,review,form,notice);
-  view={audience,head,log,hint,editor,form,submit,publish,review,inbox,notice,draftKey};
+  view={audience,head,log,hint,editor,form,submit,publish,review,inbox,notice,draftKey,week};
   if(tab==='class')text(audience,'Live chat for both sections and staff. Focus mutes chat.','두 분반과 교직원의 공개 대화입니다. 방해 금지 중에는 대화가 차단됩니다.');
   if(tab==='direct')text(audience,'Private messages go only to you and the selected person.','선택한 사람과 나에게만 메시지가 전달됩니다.');
   if(tab==='questions')text(audience,'Questions and shared answers are visible to both sections and staff. Replies start private.','질문과 공개한 답변은 두 분반과 교직원에게 보입니다. 답변은 기본적으로 비공개입니다.');
   if(state.preview)text(audience,'Practice only · '+audience.textContent,'체험용 · 실제로는 나만 볼 수 있습니다. '+audience.dataset.ko);
   const foot=tab==='questions'?
-   ['Latest '+questionLimit+' questions · Up to 7 days · Private replies are temporary.','최근 '+questionLimit+'개 질문과 공개 답변은 최대 7일간 보관합니다. 개별 답변은 일시적입니다.']:
+   ['Latest '+questionLimit+' here · All public Q&A stays in the library for the semester.','이곳에는 최근 '+questionLimit+'개가 보입니다. 공개 질문과 답변은 학기 내내 도서관에서 찾을 수 있습니다. 개별 답변은 저장하지 않습니다.']:
    ['Temporary messages · Keep personal details out of chat.','대화는 일시적입니다. 개인정보는 적지 마세요.'];
   text(notice,...foot);
   badge();header();messages(true);mode();
@@ -93,6 +104,7 @@ export function conversations({state,me,send,board}){
    if(peer&&list.some(q=>q.author===peer))head.append(btn('View questions','이 사람이 올린 질문 보기',()=>ask(peer)));
   }
   if(tab==='questions'){
+   if(view.week)view.week.value=String(draftWeek??state.week??1);
    head.replaceChildren();
    if(thread)head.append(btn('← Questions','질문 목록으로 돌아가기',()=>ask(filter)));
    if(filter)head.append(small(state.people.get(filter)?.nick||'Offline','선택한 사람의 질문'),btn('Show all','전체 질문',()=>ask()));
@@ -110,6 +122,7 @@ export function conversations({state,me,send,board}){
   review.hidden=!confirm;log.hidden=!!confirm;
   publish.hidden=!thread;publish.disabled=locked||empty||!!pending||q?.answers.length>=answerLimit;
   submit.disabled=locked||empty||!!pending||privateSend&&off;
+  if(view.week)view.week.disabled=!!pending||locked;
   editor.disabled=locked||noPeer;
   const action=thread?['Send privately','질문자에게만 답변 보내기']:tab==='direct'?['Send privately','선택한 사람에게만 보내기']:tab==='questions'?['Post question','두 분반에 질문 공개']:['Send to class','두 분반에 공개 대화 보내기'];
   text(submit,...action);
@@ -146,9 +159,14 @@ export function conversations({state,me,send,board}){
   });
  }
  function controlsFor(item){return item.author===me().id||me().role!=='student'}
+ function merit(line,item){
+  if(item.award)line.append(node('small','talk-feature','★ Featured · +'+item.award.xp+' XP','우수 글 선정 · '+item.award.xp+' XP 지급'));
+ }
  function questionCard(q){
   const card=node('article','talk-question'),mine=q.author===me().id;
   const top=columns(node('strong','',q.nick),small(time(q.at),'게시 시각'));
+  top.append(small(q.week?'Week '+q.week:'Unfiled',q.week?q.week+'주차':'주차 미분류'));
+  merit(top,q);
   if(controlsFor(q))top.append(remove(q));
   card.append(top,node('p','',q.text));
   const replies=directs().filter(m=>m.question===q.id&&!q.answers.some(a=>a.id===m.answer));
@@ -160,6 +178,7 @@ export function conversations({state,me,send,board}){
   }
   for(const a of q.answers){
    const entry=node('section','talk-public'),by=columns(node('strong','',a.nick),small('Shared with class','두 분반에 공개한 답변'));
+   merit(by,a);
    if(controlsFor(a))by.append(remove(q,a));
    entry.append(by,node('p','',a.text));card.append(entry);
   }
@@ -175,8 +194,8 @@ export function conversations({state,me,send,board}){
   if(tab==='questions'){
    const all=thread?(prompt()?[prompt()]:[]):[...list].reverse().filter(q=>!filter||q.author===filter);
    for(const q of all)items.push(questionCard(q));
-   if(!items.length)items.push(node('p','talk-empty',thread?'This question has been removed.':filter?'No questions from this person yet.':'No questions yet. Ask the first one below.',
-    thread?'해당 질문이 만료되거나 삭제됐습니다.':filter?'이 사람이 올린 질문은 아직 없습니다.':'질문이 없습니다. 아래에서 첫 질문을 남겨 보세요.'));
+   if(!items.length)items.push(node('p','talk-empty',thread?'Check Library Q&A for older questions.':filter?'No questions from this person yet.':'No questions yet. Ask the first one below.',
+    thread?'이전 질문은 도서관에서 찾아보세요.':filter?'이 사람이 올린 질문은 아직 없습니다.':'질문이 없습니다. 아래에서 첫 질문을 남겨 보세요.'));
   }else if(tab==='direct'){
    for(const message of history())items.push(privateLine(message));
    if(!items.length)items.push(node('p','talk-empty',peer?'Start a private conversation.':'Select a classmate above to start a private conversation.',peer?'개별 대화를 시작하세요.':'위에서 대화 상대를 선택하세요.'));
@@ -209,13 +228,14 @@ export function conversations({state,me,send,board}){
   box.replaceChildren(node('strong','',...title));
   if(question)box.append(node('blockquote','',question));
   box.append(node('p','',value));
-  if(question)box.append(small('Other messages stay private. The answer stays with the question for up to 7 days.','다른 메시지는 공개되지 않습니다. 답변은 질문과 함께 최대 7일간 표시됩니다.'));
+  if(question)box.append(small('Only this answer will join the question in the library for the semester.','이 답변만 질문과 함께 학기 내내 도서관에 공개됩니다.'));
   box.append(columns(cancel,yes));mode();cancel.focus?.();
  }
  function submitMessage(){
   const value=clean(view.editor.value);
   if(!value||pending||confirm)return;
   const packet=thread?{type:'answer',question:thread,audience:'private'}:tab==='direct'?{type:'direct',to:peer}:{type:tab==='class'?'chat':'ask'};
+  if(packet.type==='ask')packet.week=Number(view.week.value);
   post({...packet,text:value});
  }
  function post(packet){
@@ -230,6 +250,7 @@ export function conversations({state,me,send,board}){
   if(!pending)return;
   const {key,draft,packet}=pending;pending=null;
   if(ok&&key&&drafts.get(key)===draft)drafts.delete(key);
+  if(ok&&packet.type==='ask')draftWeek=undefined;
   if(!page('chat'))return;
   if(confirm===packet&&ok)confirm=null;
   if(view.draftKey===key)view.editor.value=drafts.get(key)||'';
@@ -273,7 +294,7 @@ export function conversations({state,me,send,board}){
   else if(active&&tab==='questions'&&m.question)messages();
  }
  function reset(){
-  drafts.clear();unread.clear();list=[];
+  drafts.clear();unread.clear();list=[];draftWeek=undefined;
   view=tab=peer=thread=filter=pending=confirm=null;badge();
  }
  return {chat,ask,direct,questions,refresh,reset};

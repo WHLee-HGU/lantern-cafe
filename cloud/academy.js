@@ -6,7 +6,7 @@ import { restSeats, resting } from "../docs/academy/valley.js";
 import { seats } from "../docs/academy/land-map.js";
 import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
 import { drinks, levels } from "../docs/academy/economy.js";
-import { directMessage, postQuestion, postAnswer, removePost } from "../docs/academy/question-board.js";
+import { archivePage, awardPost, directMessage, postQuestion, postAnswer, questionLimit, removePost, validWeek } from "../docs/academy/question-board.js";
 import { completion } from "../docs/academy/study-steps.js";
 import { needsReviewSeat } from "../docs/academy/review-rule.js";
 
@@ -127,7 +127,8 @@ export class AcademyRoom extends DurableObject {
       ? order : [...this.open];
     this.live = this.read("live") ?? null;
     this.notes = this.read("notes") ?? [];
-    this.questions = this.read("questions") ?? [];
+    this.week = this.read("classWeek") ?? 1;
+    this.#loadQuestions();
     this.stats = this.read("stats");
     if (!this.stats) {
       // Existing users have made at least one visit. No historic login
@@ -280,7 +281,8 @@ export class AcademyRoom extends DurableObject {
     players.push(this.visible(s.player, true));
     this.expireNotes();
     send(ws, { type: "welcome", id, token, players, private: privateFields(member),
-      open: this.open, current: this.current, live: this.live, notes: this.notes, questions: this.questions, stats: this.stats });
+      open: this.open, current: this.current, live: this.live, notes: this.notes, stats: this.stats,
+      questions: this.questions.slice(-questionLimit), week: this.week });
     for (const p of supplements) send(ws, { type: "player", player: this.visible(p) });
     this.publish(s, ws);
   }
@@ -544,10 +546,6 @@ export class AcademyRoom extends DurableObject {
     return normalize(member);
   }
   expireNotes() {
-    if (this.questions.length && this.questions[0].at + WEEK <= Date.now()) {
-      this.questions = this.questions.filter(q => q.at + WEEK > Date.now());
-      this.#saveQuestions();
-    }
     if (this.notes.length && this.notes[0].at + WEEK <= Date.now()) {
       this.notes = this.notes.filter(n => n.at + WEEK > Date.now());
       this.saveNotes();
@@ -557,9 +555,78 @@ export class AcademyRoom extends DurableObject {
     this.write("notes", this.notes);
     this.broadcast({ type: "notes", notes: this.notes });
   }
-  #saveQuestions() {
-    this.write("questions", this.questions);
-    this.broadcast({ type: "questions", questions: this.questions });
+  // One ordered key per public thread. The sequence preserves insertion order
+  // across hibernation even when several posts have the same timestamp.
+  #threadKeys = new WeakMap();
+  #lastThread = 0;
+  #loadQuestions() {
+    this.questions = [];
+    for (const [key, value] of this.kv.list({ prefix: "thread:" })) {
+      const q = JSON.parse(value);
+      this.questions.push(q);
+      this.#threadKeys.set(q, key);
+      this.#lastThread = Math.max(this.#lastThread, Number(key.slice(7)));
+    }
+    // The old board had no week information. Keep all surviving entries in
+    // an unfiled shelf until a staff member assigns their teaching week.
+    const legacy = this.read("questions");
+    if (!legacy) return;
+    const authors = new Map();
+    const entry = ({ id, author, nick, text, at }) => {
+      if (!authors.has(author)) authors.set(author, this.read("member:" + author)?.role === "student");
+      return { id, author, nick, text, at, student: authors.get(author) };
+    };
+    for (const row of legacy) {
+      const q = { ...entry(row), week: 0, answers: (row.answers ?? []).map(entry) };
+      this.questions.push(q);
+      this.#storeThread(q);
+    }
+    this.kv.delete("questions");
+  }
+  #storeThread(q) {
+    if (!this.#threadKeys.has(q)) {
+      this.#threadKeys.set(q, "thread:" + String(++this.#lastThread).padStart(12, "0"));
+    }
+    this.write(this.#threadKeys.get(q), q);
+  }
+  #announceQuestions() {
+    this.broadcast({ type: "questions", questions: this.questions.slice(-questionLimit), week: this.week });
+  }
+  #staffAction(ws, s, data) {
+    const staff = s.player;
+    if (!["professor","ta1","ta2"].includes(staff.role)) return fail(ws, "forbidden");
+    if (data.type === "setWeek") {
+      if (!validWeek(data.week)) return fail(ws, "invalid");
+      this.week = data.week;
+      this.write("classWeek", this.week);
+      return this.#announceQuestions();
+    }
+    const q = this.questions.find(item => item.id === data.question);
+    if (!q) return fail(ws, "missingQuestion");
+    if (data.type === "fileQuestion") {
+      if (!validWeek(data.week)) return fail(ws, "invalid");
+      q.week = data.week;
+      this.#storeThread(q);
+      return this.#announceQuestions();
+    }
+    const target = data.answer === undefined ? q : q.answers.find(a => a.id === data.answer);
+    if (!target) return fail(ws, "missingQuestion");
+    const recipient = this.read("member:" + target.author);
+    if (!recipient) return fail(ws, "notStudent");
+    const reason = awardPost(q, data.answer, staff, recipient);
+    if (reason) return fail(ws, reason);
+
+    // No await between checking the award, writing the thread and crediting
+    // its actual author. This works even when two staff select the same post.
+    this.#storeThread(q);
+    const live = [...this.clients].find(([remote, peer]) => peer.player?.id === target.author &&
+      peer.expires > Date.now() && remote.readyState === 1);
+    if (live) {
+      const [remote, peer] = live;
+      this.save(remote, peer, recipient);
+      send(remote, { type: "featured", kind: target === q ? "question" : "answer", xp: target.award.xp, question: q.id });
+    } else this.#writeMember(recipient);
+    this.#announceQuestions();
   }
 
   // An author can later share the exact answer, never a whole conversation.
@@ -580,17 +647,27 @@ export class AcademyRoom extends DurableObject {
 
   async #conversation(ws, s, data, text) {
     const p = s.player, type = data.type;
-    const q = this.questions.find(item => item.id === data.question);
+    const q = typeof data.question === "string" && this.questions.find(item => item.id === data.question);
     if (type === "removeQuestion") {
       if (!q) return fail(ws, "missingQuestion");
       if (!removePost(this.questions, q, p, data.answer)) return fail(ws, "forbidden");
-      return this.#saveQuestions();
+      if (data.answer === undefined) this.kv.delete(this.#threadKeys.get(q));
+      else {
+        // A previously shared answer cannot be restored and rewarded again via
+        // an old receipt after removal. Retain only its opaque ID.
+        this.kv.put("removed-answer:" + data.answer, "1");
+        this.#storeThread(q);
+      }
+      return this.#announceQuestions();
     }
     if (p.mode === "focus") return fail(ws, "focus");
     if (!text) return fail(ws, "invalid");
     if (type === "ask") {
-      postQuestion(this.questions, crypto.randomUUID(), p, text);
-      return this.#saveQuestions();
+      const week = data.week === undefined ? this.week : data.week;
+      if (!validWeek(week)) return fail(ws, "invalid");
+      const created = postQuestion(this.questions, crypto.randomUUID(), p, text, week);
+      this.#storeThread(created);
+      return this.#announceQuestions();
     }
     const answering = type === "answer" || type === "publishAnswer";
     if (answering) {
@@ -617,11 +694,13 @@ export class AcademyRoom extends DurableObject {
       } else receipt = hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, bytes)));
       if (!this.active(ws, s) || s.expires <= Date.now()) return;
       if (p.mode === "focus") return fail(ws, "focus");
-      if (!this.questions.includes(q) || q.at + WEEK <= Date.now()) return fail(ws, "missingQuestion");
+      if (!this.questions.includes(q)) return fail(ws, "missingQuestion");
     }
     if (answering && !privateAnswer) {
+      if (share && this.kv.get("removed-answer:" + answerId)) return fail(ws, "forbidden");
       if (!postAnswer(q, answerId, p, text)) return fail(ws, "invalid");
-      return this.#saveQuestions();
+      this.#storeThread(q);
+      return this.#announceQuestions();
     }
 
     // Select the target from the public question when answering. A client
@@ -711,6 +790,13 @@ export class AcademyRoom extends DurableObject {
     }
     if (!take(s, "events", 8, 18)) return fail(ws, "slow");
     ws.serializeAttachment(s);
+    if (type === "archive") {
+      if (!Number.isSafeInteger(data.request) || data.request < 0) return fail(ws, "invalid");
+      const page = archivePage(this.questions, data);
+      if (!page) return fail(ws, "invalid");
+      return send(ws, { type: "archive", request: data.request, ...page });
+    }
+    if (["setWeek","fileQuestion","award"].includes(type)) return this.#staffAction(ws, s, data);
     if (type === "leaderboard") {
       if (!take(s, "leaderboard", 1, 3)) return fail(ws, "slow");
       ws.serializeAttachment(s);
@@ -837,8 +923,7 @@ export class AcademyRoom extends DurableObject {
   }
   schedule() {
     const noteExpiry = this.notes.length ? this.notes[0].at + WEEK : Infinity;
-    const questionExpiry = this.questions.length ? this.questions[0].at + WEEK : Infinity;
-    const next = Math.min(noteExpiry, questionExpiry, this.clients.size ? Date.now() + 60000 : Infinity);
+    const next = Math.min(noteExpiry, this.clients.size ? Date.now() + 60000 : Infinity);
     if (Number.isFinite(next)) return this.ctx.storage.setAlarm(next);
   }
   async alarm() {

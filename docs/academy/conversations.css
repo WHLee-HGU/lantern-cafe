@@ -61,3 +61,16 @@
  #panel.chat #body #chatLog{min-height:92px}
  .talk-notice{display:none}
 }
+
+#panel.chat .talk-compose .talk-week{
+ width:auto;min-height:43px;max-width:130px;padding:6px 9px;
+ font-size:14px;color:#244e46;background:#fffdf4;border-radius:10px
+}
+#chatLog .talk-feature{padding:3px 8px;border-radius:12px;background:#ffefc2;color:#75421a;font-weight:600}
+@media(max-width:500px){
+ #panel.chat #tools{gap:4px}
+ #panel.chat #tools button{padding-inline:7px}
+ #panel.chat .talk-compose input{flex-basis:100%}
+ #panel.chat .talk-compose .talk-line{width:100%;justify-content:flex-end}
+ #panel.chat .talk-compose .talk-week{font-size:16px}
+}

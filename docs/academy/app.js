@@ -18,7 +18,7 @@ import {available} from './districts.js';
 import {renderLeaderboard} from './leaderboard.js?v=13';
 import {classrooms} from './classroom.js?v=17';
 import {studio} from './studio.js?v=16';
-import {commons} from './commons.js?v=15';
+import {commons} from './commons.js?v=20';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
 
 import {controls,statuses,gestures} from './play.js?v=16';
@@ -115,7 +115,9 @@ const messages={
  'slotTaken':'That spot is taken. Try another square. · 다른 빈칸을 선택해 주세요.',
  'closer':'Step closer to meet your friend. · 친구에게 더 가까이 다가가세요.',
  'quiet':'This person has Focus on. · 상대가 방해 금지 중입니다.',
- 'missingQuestion':'This question is no longer available. · 삭제되었거나 만료된 질문입니다.',
+ 'missingQuestion':'This post is no longer available. · 해당 글을 찾을 수 없습니다.',
+ 'awarded':'This post has already earned XP. · 이미 XP를 지급한 글입니다.',
+ 'notStudent':'Only student posts can earn XP. · 학생이 작성한 글만 XP를 받을 수 있습니다.',
  'away':'That student is offline. · 해당 학생은 지금 접속 중이 아닙니다.',
  'offline':'Unable to reach the classroom. Please try again. · 연결을 확인하세요.',
  'credentials':'Check your school ID and password. · 학번과 비밀번호를 확인하세요.',
@@ -134,7 +136,7 @@ const messages={
  'coins':'You need more coins. · 코인이 모자랍니다.',
  'locked':'This reward is still locked. · 보상 조건을 먼저 확인해 주세요.',
  'attempt':'Complete the mission first. · 미션을 먼저 완료하세요.',
- 'forbidden':'Professor access only. · 교수자만 사용할 수 있습니다.'
+ 'forbidden':'This action is unavailable for your account. · 이 계정에서는 사용할 수 없는 기능입니다.'
 };
 function saveSession(value){
  if(preview)return;
@@ -207,7 +209,9 @@ function receive(m){
   clearTimeout(timeout);tries=0;saveSession(m.token);uid=m.id;online=true;
   state.people=new Map(m.players.map(p=>[p.id,p]));
   Object.assign(state,{notes:m.notes,personal:m.private,live:m.live,open:m.open,current:m.current,stats:m.stats||{}});
+  state.week=m.week??1;
   social.questions(m.questions||[]);
+  if(resuming)social.refresh('welcome');
   if(!resuming)secrets.load();
   form.reset();$('gate').hidden=true;$('hud').hidden=false;
   lock(false);social.autoplay();status();near(me(),true);
@@ -220,6 +224,7 @@ function receive(m){
    if(preview&&/^\d{1,2}$/.test(lab)&&units[+lab])study.openLab(+lab,query.get('concept'));
    else if(preview&&query.get('overview'))study.openOverview(query.get('overview'));
    else if(preview&&query.get('screen')==='map'){atlas();panel.focus()}
+   else if(preview&&query.get('screen')==='archive'){enter('library');social.library();panel.focus()}
    else if(preview&&query.get('screen')==='questions')social.ask();
    else if(preview&&query.get('screen')==='chat')social.chat();
    else if(preview&&query.get('screen')==='direct')social.direct('demo-2');
@@ -301,7 +306,15 @@ function receive(m){
    const refresh=state.live?.unit!==m.live?.unit;
    state.live=m.live;study.onPresent(refresh);if(refresh)status();break;
   }
-  case 'questions':social.questions(m.questions);break;
+  case 'questions':
+   state.week=m.week??state.week;social.questions(m.questions);social.refresh('questions');break;
+  case 'archive':social.archive(m);break;
+  case 'featured':{
+   const question=m.kind==='question';
+   toast('Featured '+(question?'question':'answer')+' · +'+m.xp+' XP',
+    '우수 '+(question?'질문':'답변')+' 선정 · 도서관에서 확인하세요.');
+   break;
+  }
   case 'direct':
   case 'chat':state.chat.push(m);if(state.chat.length>80)state.chat.shift();social.refresh('chat');break;
   case 'notes':state.notes=m.notes;social.refresh('notes');break;
@@ -373,6 +386,7 @@ function near(p,force=false){
   pin.append(btn('Stargaze','별 관측하기',()=>sky(true)),btn('Stand','벤치에서 일어나기',()=>relocate({x:p.x,z:p.z+.86,dir:p.dir}),'solid'));
   return;
  }
+ if(spot?.id==='library')pin.append(btn('Library Q&A','도서관 · 주차별 공개 질문과 우수 답변',social.library,'archive-link'));
  if(p.seat){
   if(cafe)pin.append(btn('Drinks','자리에서 음료 주문',desk.shop));
   pin.append(btn(atReviewSeat(p)?'Review':'Lessons',atReviewSeat(p)?'강의 복습':'수업 목록 · 이전 자료는 카페나 도서관에서 복습',()=>study.courses(),'solid'),btn('Stand','일어서기',()=>send({type:'stand'})));
@@ -575,6 +589,7 @@ function help(){
   ['Class','Choose Open lab to work privately. Teach live shares your lab with students who join Live. Release unit lets both sections practice on their own.','수업','Open lab은 개인 실습입니다. Teach live를 시작하면 Live에 참여한 학생이 같은 화면을 봅니다. Release unit으로 두 분반의 자율 실습과 미션을 엽니다.'],
   ['Practice','Your avatar travels automatically for a mission. Review earlier units at a café or library table. Save your confidence and private notes in Journal.','연습','첫 미션 장소로 자동 이동합니다. 카페나 도서관 좌석에서 이전 자료를 복습하고 수첩에 이해도와 메모를 남기세요.'],
   ['Actions','Use the lower right buttons to wave, jump, dance or fly. At level 20, choose Fly outdoors. Drag to look around. Use R and F or the arrows beside the altitude to climb or descend. Sky whale starts a night swim. Steer to leave the whale. Land or Undo returns you to a path.','동작','레벨 20부터 야외에서 Fly로 날아보세요. 화면을 끌어 둘러보고 R·F나 높이 옆 화살표로 오르내려요. Sky whale로 고래를 따라가고 방향키로 자유 비행해요. Land나 Undo로 착륙해요.'],
+  ['Library Q&A','Choose a week in Chat → Questions when you post. In Willow Library, open Library Q&A to search public discussions by week and find featured questions and answers.','도서관 질문 자료실','Chat → Questions에서 질문할 주차를 고르세요. 버들 도서관의 Library Q&A에서 주차별 공개 글과 우수 질문·답변을 찾아보세요.'],
   ['Community','Select a classmate’s Question badge to read their questions or their Chat badge for 1:1 messages. Focus mutes live messages. Choose a colour on Board and drag your note onto the cork.','소통','친구 머리 위 Question으로 질문을 읽고 Chat으로 1:1 메시지를 보냅니다. 방해 금지는 채팅을 차단합니다. Board에서 색을 고르고 포스트잇을 벽에 끌어 붙이세요.'],
   ['Korean help','Hover or hold the English text for Korean.','번역','영어 텍스트에 마우스를 올리거나 길게 누르세요.']
  ])body.append(row(a,b,c,d));
@@ -599,7 +614,7 @@ form.onsubmit=e=>{
 };
 if(preview){
  $('gate').hidden=true;
- import('./student.js?v=17').then(({createStudentPreview})=>{
+ import('./student.js?v=20').then(({createStudentPreview})=>{
   demo=createStudentPreview(receive,{sampleAlbum:params.get('sample')==='1'});demo.start();
  }).catch(()=>{
   $('gate').hidden=false;
@@ -614,8 +629,8 @@ function fallback(){
  flat=true;if(me()?.hovering)actions.trigger('hover');$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=18').then(({start})=>{
- world=start({state,me,album,send,seat,inspect:secrets.inspect,board:social.board,rest,openPortal,
+import('./walk.js?v=20').then(({start})=>{
+ world=start({state,me,album,send,seat,inspect:secrets.inspect,board:social.board,library:social.library,rest,openPortal,
   contact:id=>{
    const person=state.people.get(id);
    if(person?.mode==='question')social.ask(id===uid?undefined:id);

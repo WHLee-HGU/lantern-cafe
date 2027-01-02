@@ -1,14 +1,14 @@
 import {needsReviewSeat} from './review-rule.js';
 import {validHeight} from './flight-route.js';
 import {addCompanion,walkWith} from './companion-rules.js';
-import {placeNote,changeNote} from './wall-state.js';
+import {placeNote,changeNote} from './wall-state.js?v=20';
 import {completion} from './study-steps.js';
 import {restSeats,resting} from './valley.js';
 import {seats} from './land-map.js';
 import {indoorSeats,furniture} from './inn-map.js';
 import {drinks,levels} from './economy.js';
 import {presets} from './art.js?v=14';
-import {directMessage,postQuestion,postAnswer,removePost} from './question-board.js';
+import {directMessage,postQuestion,postAnswer,removePost,archivePage,validWeek,questionLimit,questionXP,answerXP} from './question-board.js?v=20';
 
 const open=Array.from({length:23},(_,i)=>i);
 const current=open.at(-1);
@@ -189,15 +189,33 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
   }
   emit({type:'notes',notes});
  }
- // Seed a couple of questions to try replying without any real class traffic.
- const questions=[],receipts=new Map();
+ // Example threads use the same week filters as the class. Keep every reply
+ // local and leave the last question open for students to try a private answer.
+ const questions=[],receipts=new Map(),week=8;
  let serial=0;
  const serialId=()=> 'example-'+(++serial);
- postQuestion(questions,serialId(),peers.find(p=>p.id==='demo-il9'),'How can a greedy choice fail for coin change?');
- postQuestion(questions,serialId(),peers.find(p=>p.id==='demo-2'),'Why does BFS find the shortest path in an unweighted graph?');
+ function example(who,when,prompt,respondent,reply,featured){
+  const q=postQuestion(questions,serialId(),peers[who],prompt,when);
+  q.at-=(week-when)*7*86400000;
+  if(reply){
+   postAnswer(q,serialId(),peers[respondent],reply);
+   q.answers[0].at=q.at;
+  }
+  if(featured){
+   const best=featured==='question'?q:q.answers[0];
+   best.award={by:'Professor',at:q.at,xp:best===q?questionXP:answerXP};
+  }
+ }
+ example(2,1,'Is counting seconds a fair way to compare algorithms?',0,'Count the same operation as input size grows. Wall time also depends on hardware.');
+ example(4,2,'How can a loop with n iterations take more than linear time?',2,'If iteration i copies i items, the total is 1 + 2 + … + n. That grows quadratically.','question');
+ example(3,4,'How do we test whether a sort is stable?',1,'Tag equal keys A and B. Sort [2A, 1, 2B] and check whether A still precedes B.');
+ example(1,5,'Why does merge sort split the array in half?',3,'Balanced halves give logarithmic depth. Merging takes linear work per level.');
+ example(5,7,'How can a greedy choice fail for coin change?',4,'Try coins 1, 3 and 4. For 6, greedy uses 4 + 1 + 1, but 3 + 3 uses only two coins.','answer');
+ example(1,week,'Why does BFS find the shortest path in an unweighted graph?');
+ const recent=()=>questions.slice(-questionLimit);
  function conversation(data){
   const {type,question}=data,q=questions.find(item=>item.id===question);
-  const notify=()=>emit({type:'questions',questions});
+  const notify=()=>emit({type:'questions',questions:recent(),week});
   if(type==='removeQuestion'){
    if(!q)return error('missingQuestion');
    return removePost(questions,q,self,data.answer)?notify():error('forbidden');
@@ -206,7 +224,9 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
   const text=messageText(data.text);
   if(!text)return error();
   if(type==='ask'){
-   postQuestion(questions,serialId(),self,text);return notify();
+   const when=data.week===undefined?week:data.week;
+   if(!validWeek(when))return error();
+   postQuestion(questions,serialId(),self,text,when);return notify();
   }
   if(type==='direct'){
    if(!data.to||data.to===self.id||question!==undefined)return error();
@@ -316,6 +336,12 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
    }
    case 'direct':case 'ask':case 'answer':case 'publishAnswer':case 'removeQuestion':return conversation(data);
    case 'note':case 'moveNote':case 'remove':return board(data);
+   case 'archive':{
+    const result=archivePage(questions,data);
+    if(!result||!Number.isSafeInteger(data.request))return error();
+    return emit({type:'archive',request:data.request,...result});
+   }
+   case 'award':case 'setWeek':case 'fileQuestion':
    case 'present':case 'release':case 'gift':return error('forbidden');
    default:return error();
   }
@@ -323,7 +349,7 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
  function start(){
   if(disposed||online)return false;
   online=true;
-  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,current,notes,questions,live:null,stats:{}});
+  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,current,notes,questions:recent(),week,live:null,stats:{}});
   return true;
  }
  function send(data){

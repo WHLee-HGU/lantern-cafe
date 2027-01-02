@@ -270,3 +270,32 @@ test('preview requires a real review seat for earlier labs, make-up and replays'
  await request({type:'stand'});
  assert.deepEqual(await journal('read'),failure('reviewSeat'));
 });
+
+test('the library preview searches public answers by week and keeps older questions beyond chat',async()=>{
+ const {request,welcome,preview}=await open();
+ const query={type:'archive',request:8,week:0,page:0,search:'',featured:false};
+ assert.equal(welcome.week,8);
+ const [shelf]=await request({...query,week:7,search:'COINS',featured:true});
+ assert.equal(shelf.request,8);
+ assert.equal(shelf.items.length,1);
+ assert.equal(shelf.items[0].answers[0].award.xp,30);
+ assert.ok(!shelf.items[0].text.includes('coins'));
+ const [q]=await request({type:'ask',text:'A unique traversal',week:14});
+ const id=q.questions.at(-1).id;
+ for(let i=0;i<32;i++){
+  const [r]=await request({type:'ask',text:'Sample '+i});
+  assert.ok(r.questions.length<=30);
+  assert.equal(r.questions.at(-1).week,8);
+ }
+ const [older]=await request({...query,week:14});
+ assert.equal(older.total,1);assert.equal(older.items[0].id,id);
+ const first=welcome.questions.at(-1);
+ await request({type:'answer',question:first.id,text:'individual reply'});
+ assert.equal((await request({...query,search:'individual reply'}))[0].total,0);
+ for(const type of ['setWeek','fileQuestion','award']){
+  assert.deepEqual(await request({type,week:3,question:id}),failure('forbidden'));
+ }
+ assert.deepEqual(await request({...query,week:17}),failure('invalid'));
+ assert.deepEqual(await request({type:'ask',text:'Invalid',week:0}),failure('invalid'));
+ preview.dispose();
+});

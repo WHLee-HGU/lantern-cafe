@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import {clearPath,airPoint,heightOf,floorHeight,ceilingHeight,whaleHeight} from './flight-route.js';
 import {nightPassage,wings} from './night-passage.js?v=18';
 import {lens,viewAngle} from './sky-sight.js';
-import {campusBoard} from './campus-board.js';
+import {campusBoard} from './campus-board.js?v=20';
 import {companionWorld} from './companion-world.js';
 import {buildInn} from './inn.js';
 import {buildGlade} from './glade.js?v=15';
@@ -29,7 +29,7 @@ const shadows=()=>{
  g.fillStyle=r;g.fillRect(0,0,64,64);
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false});
 };
-export function start({state,me,album,send,seat,rest,inspect,board,contact,visit,openPortal,exitRoom,desk,lessons,near,evening,unlocked,blocked,onLost}){
+export function start({state,me,album,send,seat,rest,inspect,board,library,contact,visit,openPortal,exitRoom,desk,lessons,near,evening,unlocked,blocked,onLost}){
  const canvas=document.getElementById('field'),labels=document.getElementById('tags');
  const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<740;
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -96,6 +96,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,contact,visit
    const tag=label('spot');tag.textContent=title;tag.dataset.ko=ko;tag.onclick=action;placards.push({pos,tag});
   }
   sign(room.door,'Outside ↗','캠퍼스로 나가기',exitRoom);
+  if(room.id==='library'&&library)sign({x:room.x-8.18,z:room.z-18.06},'Library Q&A','질문 자료실 · 주차별로 읽기',library);
   if(room.desk)sign(room.desk,'My desk','꾸미기와 일기',desk.home);
   if(room.counter)room.id==='academy'?sign(room.counter,'Lectern','수업 목록',lessons):sign(room.counter,'Order here','음료 주문하기',desk.shop);
  }

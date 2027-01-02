@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import {noticeBoard} from './valley.js';
-import {arrangeNotes,validColor} from './note-slots.js';
+import {arrangeNotes,validColor,pageSize,pageOf} from './note-slots.js?v=20';
 
 // The plaza miniature shows real occupancy and paper colours. Open it for the writing.
 const shades=['#fff09e','#ffc5c2','#c4ebcd','#c5e8f9','#e3d4f7','#ffd4a4'];
@@ -17,9 +17,12 @@ export function campusBoard(scene){
   update(notes){
    if(!notes||notes===last)return;
    last=notes;ctx.clearRect(0,0,768,460);
-   // Six columns on the wooden sign. Each slot has a stable tape angle.
+   // Four miniature cork panels, each mirroring a page of thirty notes.
+   ctx.fillStyle='#593a2540';ctx.fillRect(382,8,4,444);ctx.fillRect(12,228,744,4);
    arrangeNotes(notes).forEach((item,n)=>{
-    ctx.save();ctx.translate(84+n%6*120,52+Math.floor(n/6)*89);
+    const page=pageOf(n),local=n%pageSize;
+    ctx.save();ctx.translate(42+page%2*384+local%6*60,30+Math.floor(page/2)*230+Math.floor(local/6)*42);
+    ctx.scale(.46,.46);
     ctx.rotate(Math.sin(9*n+.8)*.072);
     if(item){
      ctx.fillStyle='#4d291d65';ctx.fillRect(-38,-33,79,79);
@@ -28,7 +31,7 @@ export function campusBoard(scene){
      ctx.fillStyle='#685045ad';
      for(let j=0;j<3;j++)ctx.fillRect(-28,j*15-18,j===2?33:53,5);
     }else{
-     ctx.fillStyle='#ffdda474';ctx.fillRect(-3,-9,6,18);ctx.fillRect(-9,-3,18,6);
+     ctx.fillStyle='#ffdda455';ctx.fillRect(-3,-9,6,18);ctx.fillRect(-9,-3,18,6);
     }
     ctx.restore();
    });

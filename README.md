@@ -30,11 +30,14 @@
 - Ready 카드에서 Follow clue를 선택하고 친구에게 다가가 Meet이나 E를 누르세요. Walk together로 모은 친구 한 명과 산책하고 Walk alone으로 동행을 마칩니다. 도감은 자기 계정에 저장되며 다른 사람에게는 동행 중인 친구만 보입니다. 학생이 23명을 모두 모으면 한 번만 200 XP를 받습니다. 교직원은 모든 친구를 미리 만날 수 있습니다.
 - [친구 4명을 모은 체험 예시](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=collection&sample=1)에서는 03단원 병아리를 만나 보세요. 학생 체험 화면의 변경은 실제 교실에 반영되지 않고 새로고침하면 초기화됩니다.
 
-### 질문과 1:1 대화
+### 주차별 도서관 자료실과 1:1 대화
 
 - **Chat → 1:1** 또는 친구 머리 위 Chat을 선택합니다. 개별 메시지는 두 사람이 모두 온라인이고 Focus를 해제한 상태에서만 전송됩니다. 대화 기록은 일시적입니다.
-- [Chat → Questions](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=questions)에서 질문을 올립니다. 친구 머리 위 Question은 그 사람의 질문 목록을 엽니다. Answer → Send privately로 질문자에게만 답합니다. 작성자가 해당 답변의 Share this answer…를 선택하고 확인하면 그 답변만 공개됩니다. 일반 1:1 대화에는 공유 기능이 없습니다.
-- [포스트잇](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=board)은 Board 또는 중앙 광장 Post-its에서 볼 수 있습니다. 색을 고르고 정사각형 종이에 메모를 쓰거나 그림을 그린 뒤 테이프를 끌어 배치합니다. Pick a spot으로 빈칸을 고를 수도 있습니다. 작성자와 교직원은 붙인 메모를 옮기거나 떼어낼 수 있습니다. 질문과 포스트잇은 각각 최근 30개를 최대 7일 동안 두 분반과 교직원이 함께 봅니다. 질문별 공개 답변은 최대 6개입니다.
+- [Chat → Questions](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=questions)에서 관련 주차를 선택하고 질문을 올립니다. 이 화면은 최근 질문 30개를 표시합니다. Answer → Send privately로 질문자에게만 답합니다. 답변자가 Share with class 또는 Share this answer를 확인하면 해당 답변만 공개됩니다. 일반 1:1 대화와 비공개 답변은 도서관에 저장되지 않습니다.
+- [버들 도서관 자료실](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=archive)은 Willow Library의 **Library Q&A**에서 엽니다. Chat → Questions에서도 같은 자료실을 열 수 있습니다. 두 분반과 교직원은 학기 내내 공개 질문과 답변을 주차별로 읽고, 본문과 닉네임을 검색하거나 **Featured**로 우수 글을 모아 봅니다. 공개 답변은 질문당 최대 6개입니다. 글쓴이나 교직원이 지울 때까지 보관하며 현재 학기 종료 자동 삭제일은 없습니다.
+- **교수자와 조교**는 자료실의 **Class week → Change**에서 새 질문에 기본으로 표시할 주차를 설정합니다. 수업은 1주차에서 시작하며 16주차까지 고를 수 있습니다. 기존에 남아 있던 질문은 **Unfiled**에서 확인합니다. 글을 펼치고 **Change week**를 누르면 질문과 해당 답변을 함께 옮길 수 있습니다.
+- 학생의 글을 펼쳐 **Feature question** 또는 **Feature answer**를 선택하고 **Confirm**을 누르면 각각 20 XP, 30 XP가 지급됩니다. 글마다 한 번만 지급하며 오프라인 작성자와 순위표에도 반영됩니다. 글을 옮기거나 삭제해도 이미 지급한 XP는 유지됩니다.
+- [포스트잇](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=board)은 Board 또는 중앙 광장 Post-its에서 볼 수 있습니다. 색을 고르고 정사각형 종이에 메모를 쓰거나 그림을 그린 뒤 테이프를 끌어 배치합니다. Pick a spot으로 빈칸을 고를 수도 있습니다. 작성자와 교직원은 붙인 메모를 옮기거나 떼어낼 수 있습니다. 두 분반과 교직원이 한 쪽에 30개씩 네 쪽, 총 120개를 함께 씁니다. 7일이 지난 메모는 내려갑니다. 120칸이 모두 차면 Replace oldest로 가장 오래된 메모를 교체할 수 있습니다.
 
 [학생용 튜토리얼](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=tutorial)과 [강의 목록](https://whlee-hgu.github.io/lantern-cafe/academy/?view=student&screen=lessons)에서 단원별 진행 순서를 체험할 수 있습니다. 기본 활동은 **Lab → Mission → 3D quest → Report → Reflection**입니다. Lab 안에서 **Concepts**와 **Questions**를 확인한 뒤 **Finish review**를 누릅니다. 미션과 퀘스트는 해결했을 때, Report는 답 세 개를 모두 작성해 저장했을 때, Reflection은 이해도나 메모를 저장했을 때 표시됩니다. **Make-up**은 미션 완료 후 열리는 선택 연습으로 기본 다섯 단계에서 제외됩니다. 진행 막대에서 원하는 활동을 바로 열 수 있습니다.
 

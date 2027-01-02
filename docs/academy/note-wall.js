@@ -1,5 +1,5 @@
 import {node,btn,tools,body,openPage,page,panel,toast} from './ui.js';
-import {slotCount,arrangeNotes,freeSlot,validColor} from './note-slots.js';
+import {slotCount,pageCount,pageSize,pageOf,arrangeNotes,nextSlot,validColor} from './note-slots.js?v=20';
 
 const colors=[['Butter','버터'],['Blush','장미'],['Mint','민트'],['Sky','하늘'],['Lavender','라벤더'],['Peach','복숭아']];
 const status=(el,en,ko)=>{el.textContent=en;el.dataset.ko=ko};
@@ -55,11 +55,11 @@ function writeOn(sheet,note,n){
  sheet.append(node('span','nw-by',note.nick));
 }
 export function noteWall({state,me,send,chat,ask}){
- let memo='',sketch=[],color=0,slot=null,pending=null,view;
+ let memo='',sketch=[],color=0,slot=null,pending=null,view,current=null;
  const canManage=note=>!!me()&&(me().id===note.author||me().role!=='student');
  const draft=()=>({text:plain(memo),sketch,color,nick:me().nick});
  function reset(){
-  view?.stop();view=null;memo='';sketch=[];color=0;slot=pending=null;
+  view?.stop();view=null;memo='';sketch=[];color=0;slot=pending=current=null;
  }
  function refresh(type){
   if(type==='error'&&pending){
@@ -83,10 +83,18 @@ export function noteWall({state,me,send,chat,ask}){
   view?.stop();
   openPage('board','Notice board','포스트잇 게시판');
   tools.append(btn('Chat','친구와 대화',chat),btn('Questions','공개 질문을 보고 개별 답변 남기기',()=>ask()));
-  let selected=null,placing=null,drag=null,stroke=null,slots=[],priorTray,priorFocus;
+  let selected=null,placing=null,drag=null,stroke=null,slots=arrangeNotes(state.notes),priorTray,priorFocus,priorPage;
+  current??=pageOf(Math.max(0,slots.indexOf(state.notes.at(-1))));
   const shell=node('section','nw-shell'),tray=node('section','nw-tray'),editor=node('form','nw-editor');
   const detail=node('div','nw-detail'),surface=node('section','nw-surface'),rail=node('div','nw-rail');
   const grid=node('div','nw-wall'),count=node('strong','nw-count'),tip=node('span','nw-tip');
+  const pages=node('nav','nw-pages'),destination=node('small','nw-destination');
+  pages.setAttribute('aria-label','Notice board pages');
+  const tabs=Array.from({length:pageCount},(_,i)=>{
+   const tab=btn('','',()=>turn(i),'nw-page');
+   tab.append(node('span','','Page '+(i+1)),node('small'));pages.append(tab);
+   return tab;
+  });
   const mobile=()=>globalThis.matchMedia?.('(max-width:720px)').matches;
   const add=btn('New note','새 포스트잇 쓰기',()=>compose(null),'solid nw-add');
   const cancel=btn('Cancel','붙일 위치 선택 취소',stopPicking);
@@ -128,29 +136,57 @@ export function noteWall({state,me,send,chat,ask}){
   pencil.append(ink,undo,clear);
   details.append(node('summary','','Add a sketch','손그림 추가'),pad,pencil);
   actions.append(choose,pin);
-  editor.append(heading,swatches,sheet,details,actions,visibility);
+  editor.append(heading,swatches,sheet,details,destination,actions,visibility);
   tray.append(editor,detail);
-  rail.append(count,tip,add,cancel);surface.append(rail,grid);shell.append(tray,surface);body.append(shell);
+  rail.append(count,tip,add,cancel);surface.append(rail,pages,grid);shell.append(tray,surface);body.append(shell);
   enableDrag(handle,'draft');
   const full=()=>state.notes.length>=slotCount;
+  const offset=()=>current*pageSize;
+  const destinationSlot=()=>full()?slots.indexOf(state.notes[0]):nextSlot(slots,placing?null:slot,current);
+  function turn(i){
+   if(i===current)return;
+   if(!placing){
+    if(selected)browse();
+    slot=null;
+   }
+   current=i;grid.scrollTop=0;render();
+  }
+  function pageTabs(){
+   tabs.forEach((tab,i)=>{
+    const used=slots.slice(i*pageSize,(i+1)*pageSize).filter(Boolean).length;
+    tab.children[1].textContent=used+'/'+pageSize;
+    tab.dataset.ko=(i+1)+'쪽 · 메모 '+used+'개 · 빈자리 '+(pageSize-used)+'개';
+    tab.setAttribute('aria-label','Page '+(i+1)+' · '+used+' of '+pageSize+' notes');
+    tab.setAttribute('aria-pressed',String(i===current));
+   });
+   grid.setAttribute('aria-label','Cork wall · Page '+(current+1));
+  }
   function update(){
    const ready=!pending&&(!!plain(memo)||!!sketch.length);
    counter.textContent=memo.length+' / 160';
    samples.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===color)));
    sheet.dataset.tone=color;
    pin.disabled=!ready;choose.disabled=handle.disabled=!ready||full();
-   status(pin,pending?'Pinning…':'Pin note',pending?'붙이는 중':'메모 붙이기');
+   status(pin,pending?'Pinning…':full()?'Replace oldest':'Pin note',pending?'붙이는 중':full()?'가장 오래된 메모 대신 붙이기':'메모 붙이기');
    count.textContent=state.notes.length+' / '+slotCount;
-   if(placing){
+   if(slot!==null&&slots[slot])slot=null;
+   const nextFree=destinationSlot(),target=pageOf(nextFree);
+   status(destination,full()?'All pages full. The oldest note on page '+(target+1)+' will be removed.'
+    :target===current?'Pin to page '+(current+1):'This page is full. Pin to page '+(target+1)+'.',
+    full()?'모든 쪽이 가득 찼어요. '+(target+1)+'쪽에서 가장 오래된 메모가 내려갑니다.'
+    :target===current?(current+1)+'쪽에 붙이기':'현재 쪽은 가득 찼어요. '+(target+1)+'쪽에 붙입니다.');
+   if(placing&&target!==current){
+    status(tip,'Try page '+(target+1)+' for a free spot.',(target+1)+'쪽에 빈자리가 있어요.');
+   }else if(placing){
     status(tip,placing==='draft'?'Tap an empty spot to post.':'Choose a new spot.','비어 있는 자리를 누르면 붙습니다.');
    }else if(full()){
     status(tip,'A new note replaces the oldest.','새 메모를 붙이면 가장 오래된 메모가 내려갑니다.');
+   }else if(target!==current){
+    status(tip,'Full page. New notes go to page '+(target+1)+'.','현재 쪽은 가득 찼어요. 새 메모는 '+(target+1)+'쪽으로 갑니다.');
    }else{
     status(tip,'Tap a note to read it or a free spot to write.','메모를 눌러 읽거나 빈 곳을 눌러 쓸 수 있어요.');
    }
    shell.dataset.picking=String(!!placing);cancel.hidden=!placing;add.hidden=!!placing;
-   if(slot!==null&&slots[slot])slot=null;
-   const nextFree=freeSlot(state.notes,slot);
    tray.inert=!!placing;
    for(const cell of grid.children){
     const n=Number(cell.dataset.slot);
@@ -224,7 +260,7 @@ export function noteWall({state,me,send,chat,ask}){
    writeOn(paper,item,n);
    if(!mobile())controls.append(btn('New note','새 포스트잇 쓰기',()=>compose(null),'solid'));
    if(canManage(item)){
-    const move=btn('Move','빈 곳을 골라 옮기기',()=>pick(item.id));
+    const move=btn('Move','빈 곳을 골라 옮기기',()=>pick(item.id),'nw-move');
     move.disabled=full();
     const remove=btn('Remove','쪽지 삭제',()=>{
      const confirm=btn('Delete note','모두의 게시판에서 삭제',()=>send({type:'remove',id:item.id}),'solid');
@@ -242,13 +278,15 @@ export function noteWall({state,me,send,chat,ask}){
   }
   function pick(id){
    if(full()||id==='draft'&&pin.disabled)return;
-   priorTray=shell.dataset.tray;priorFocus=document.activeElement;
-   placing=id;shell.dataset.tray='closed';update();
+   priorTray=shell.dataset.tray;priorFocus=document.activeElement;priorPage=current;
+   placing=id;shell.dataset.tray='closed';
+   turn(pageOf(nextSlot(slots,null,current)));update();
    grid.querySelector('.nw-empty')?.focus();
   }
   function stopPicking(){
+   turn(priorPage);
    placing=null;shell.dataset.tray=priorTray;update();
-   priorFocus?.focus();
+   if(priorFocus?.isConnected)priorFocus.focus();else tabs[current].focus();
   }
   function put(id,n){
    if(slots[n])return;
@@ -256,7 +294,7 @@ export function noteWall({state,me,send,chat,ask}){
    if(id==='draft')post(n);
    else{
     browse();
-    if(send({type:'moveNote',id,slot:n}))grid.children[n]?.scrollIntoView({block:'nearest'});
+    if(send({type:'moveNote',id,slot:n}))grid.children[n-offset()]?.scrollIntoView({block:'nearest'});
    }
   }
   function post(n){
@@ -269,12 +307,20 @@ export function noteWall({state,me,send,chat,ask}){
     if(pending===request){pending=null;if(page('board'))view?.update()}
    },5000);
   }
-  editor.onsubmit=e=>{e.preventDefault();post(freeSlot(state.notes.slice(1-slotCount),slot))};
+  editor.onsubmit=e=>{e.preventDefault();post(destinationSlot())};
   function render(newId){
    stopDrag();
    slots=arrangeNotes(state.notes);
+   if(newId){
+    const n=slots.findIndex(item=>item?.id===newId);
+    if(n>=0)current=pageOf(n);
+   }
+   pageTabs();
    if(selected&&!slots.some(note=>note?.id===selected)||placing&&(full()||placing!=='draft'&&!slots.some(note=>note?.id===placing)))browse();
-   const cells=slots.map((item,n)=>{
+   const move=selected&&detail.querySelector('.nw-move');
+   if(move)move.disabled=full();
+   const cells=slots.slice(offset(),offset()+pageSize).map((item,i)=>{
+    const n=offset()+i;
     let cell;
     if(!item){
      cell=btn('+','빈자리에 메모 붙이기',()=>placing?put(placing,n):compose(n),'nw-empty');

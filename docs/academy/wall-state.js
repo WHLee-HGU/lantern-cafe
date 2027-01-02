@@ -1,4 +1,4 @@
-import {arrangeNotes,freeSlot,slotCount,validSlot,validColor} from './note-slots.js';
+import {arrangeNotes,freeSlot,slotCount,validSlot,validColor} from './note-slots.js?v=20';
 
 // Preserve posting order for expiry, even when the author moves a square.
 // Resolve legacy placements before any removal to avoid shifting other notes.

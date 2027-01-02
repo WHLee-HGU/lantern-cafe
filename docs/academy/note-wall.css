@@ -84,6 +84,17 @@
 .nw-rail{min-height:48px;gap:14px;flex:none;padding-block:3px}
 .nw-count{background:#e8ecdd;padding:5px 11px;border-radius:9px;color:#415747;font:700 13px system-ui;white-space:nowrap}
 .nw-tip{font-size:14px;line-height:1.35;color:#53594e;margin-right:auto}
+.nw-pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 4px 3px;flex:none}
+.nw-pages .nw-page{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:40px;
+ padding:4px;font:600 14px/1.2 system-ui;border-radius:10px 10px 5px 5px;
+ background:#efe6d3;color:#62492f;border:1px solid #68411d25
+}
+.nw-pages .nw-page small{font:500 12px/1.1 system-ui;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.nw-pages .nw-page[aria-pressed=true]{background:#24584f;color:#fffdf0;border-color:#17463b}
+.nw-pages .nw-page[aria-pressed=true] small{color:#ffe1a0}
+.nw-editor .nw-destination{font-weight:600;color:#704322;margin-bottom:-8px}
+.nw-editor:has(.nw-actions button[type=submit]:disabled) .nw-destination{display:none}
 .nw-wall{
  --grain:url("data:image/svg+xml,%3Csvg viewBox='0 0 260 260' xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.38' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='4' intercept='-1.4'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23c)' opacity='.51'/%3E%3C/svg%3E");
  flex:auto;overflow:auto;scrollbar-color:#825636a8 #9d61392b;scrollbar-width:thin;
@@ -160,6 +171,10 @@
 }
 @media(max-width:1110px){.nw-wall{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:863px){.nw-wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:863px){
+ .nw-pages{gap:4px;margin-inline:2px}
+ .nw-pages .nw-page{flex-direction:column;gap:2px;min-height:44px;font-size:13px}
+}
 @media(max-width:720px){
  #panel.board{width:100vw;height:100dvh;border-radius:0}
  #panel.board>header{padding-top:max(9px,env(safe-area-inset-top));padding-inline:12px;gap:5px}

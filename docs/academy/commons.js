@@ -1,5 +1,6 @@
-import {noteWall} from './note-wall.js';
-import {conversations} from './conversations.js';
+import {noteWall} from './note-wall.js?v=20';
+import {qaLibrary} from './qa-library.js';
+import {conversations} from './conversations.js?v=20';
 import {node,btn,body,openPage,page,toast,row,textField} from './ui.js';
 
 const tracks=[
@@ -11,7 +12,8 @@ const tracks=[
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const status=(el,en,ko)=>{el.textContent=en;el.dataset.ko=ko};
 export function commons({state,me,send}){
- const talks=conversations({state,me,send,board:()=>wall.open()});
+ const archive=qaLibrary({state,me,send,ask:()=>talks.ask()});
+ const talks=conversations({state,me,send,board:()=>wall.open(),library:()=>archive.open()});
  const {chat,ask,direct,questions}=talks;
  const wall=noteWall({state,me,send,chat,ask});
  let view=null;
@@ -28,6 +30,7 @@ export function commons({state,me,send}){
  },true);
  function refresh(type){
   talks.refresh(type);wall.refresh(type);
+  if(['questions','welcome','error'].includes(type))archive.refresh(type);
  }
  function player(){
   if(audio)return audio;
@@ -101,7 +104,7 @@ export function commons({state,me,send}){
  function reset(){
   const a=audio;audio=null;view=null;single=false;autostart=true;index=undefined;
   if(a){a.pause();a.removeAttribute('src');a.load()}
-  talks.reset();wall.reset();
+  talks.reset();wall.reset();archive.reset();
  }
- return {chat,ask,direct,questions,board:wall.open,music,refresh,reset,autoplay};
+ return {chat,ask,direct,questions,board:wall.open,library:archive.open,archive:archive.receive,music,refresh,reset,autoplay};
 }
