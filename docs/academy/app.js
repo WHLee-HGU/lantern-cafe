@@ -219,6 +219,7 @@ function receive(m){
    const query=params,lab=query.get('lab');
    if(preview&&/^\d{1,2}$/.test(lab)&&units[+lab])study.openLab(+lab,query.get('concept'));
    else if(preview&&query.get('overview'))study.openOverview(query.get('overview'));
+   else if(preview&&query.get('screen')==='map'){atlas();panel.focus()}
    else if(preview&&query.get('screen')==='questions')social.ask();
    else if(preview&&query.get('screen')==='chat')social.chat();
    else if(preview&&query.get('screen')==='direct')social.direct('demo-2');
@@ -518,19 +519,26 @@ function chart(){
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
   parent?.append(n);return n;
  }
- const root=shape('svg',{viewBox:'-71 -55 142 105',id:'chart','aria-label':'Campus map'});
- shape('rect',{x:-70,y:-55,width:140,height:102,rx:4,fill:'#dce4c9'},root);
- shape('ellipse',{cx:39,cy:-21,rx:15.5,ry:11.4,fill:'#91c7c9'},root);
- for(const path of paths)shape('polyline',{points:path.points.map(p=>p.x+','+p.z).join(' '),fill:'none',stroke:'#fff3ce','stroke-width':2.1},root);
+ // Keep labels in CSS pixels. Only the illustration scales with the map.
+ const root=node('div');root.id='chart';
+ root.setAttribute('role','group');root.setAttribute('aria-label','Campus map');
+ const left=-66,top=-58,width=132,height=112;
+ const paper=shape('svg',{viewBox:[left,top,width,height].join(' '),preserveAspectRatio:'none','aria-hidden':true},root);
+ function pin(el,p){
+  el.style.left=(p.x-left)/width*100+'%';el.style.top=(p.z-top)/height*100+'%';
+  root.append(el);
+ }
+ shape('ellipse',{cx:39,cy:-21,rx:15.5,ry:11.4,fill:'#91c7c9'},paper);
+ for(const path of paths)shape('polyline',{points:path.points.map(p=>p.x+','+p.z).join(' '),fill:'none',stroke:'#fff3ce','stroke-width':2.1,'stroke-linejoin':'round'},paper);
  for(const site of sites){
-  const g=shape('g',{role:'button',tabindex:0,'aria-label':site.name,transform:'translate('+site.x+' '+site.z+')','data-ko':site.ko},root);
-  const select=()=>travel(site.id);
-  g.onclick=select;g.onkeydown=e=>{if(e.key==='Enter')select()};
-  shape('path',{d:'M-2.8 0V-3L0-5L2.8-3V0Z',fill:unlocked(site.id)?'#9a5634':'#9b9c8f',stroke:'#fff8e5','stroke-width':.4},g);
-  shape('text',{y:4,'text-anchor':'middle',fill:'#224a3f',stroke:'#f6f5dc','stroke-width':.9,'paint-order':'stroke'},g).textContent=site.name;
+  const b=btn('',site.ko,()=>travel(site.id),'map-site');
+  b.dataset.site=site.id;b.dataset.locked=String(!unlocked(site.id));
+  const icon=shape('svg',{viewBox:'0 0 18 16','aria-hidden':true},b);
+  shape('path',{d:'M1 7 9 1 17 7V15H11V10H7V15H1Z',fill:'currentColor',stroke:'#fff8e5','stroke-linejoin':'round'},icon);
+  b.append(node('span','',site.name));pin(b,site);
  }
  const place=inside()?at(inside().id)||at('academy'):me();
- shape('circle',{cx:place.x,cy:place.z,r:1.55,fill:'#a34230',stroke:'white','stroke-width':.6},root);
+ pin(node('i','map-you'),place);
  return root;
 }
 function atlas(){
@@ -538,7 +546,8 @@ function atlas(){
  tools.append(btn('Album','알고리즘 친구 도감',album.open,'solid'),btn('Rest benches','야외 휴식 벤치',restList),btn('Field notes','숨은 물건 찾기와 발견 수첩',secrets.list),btn('Telescope','별 관측하기',()=>sky(true)));
  const roomsBar=node('div','bar');
  for(const room of rooms)roomsBar.append(btn(room.name,room.ko+' 안으로 이동',()=>enter(room.id),room.id==='home'?'solid':''));
- body.append(node('span','caps','Step inside','실내 바로가기'),roomsBar,chart(),node('p','micro','Select a landmark to travel. Your current position is marked in red.','장소를 누르면 이동합니다. 현재 위치는 붉은 점으로 표시됩니다.'));
+ body.append(chart(),node('p','micro','Select a landmark to travel. Your current position is marked in red.','장소를 누르면 이동합니다. 현재 위치는 붉은 점으로 표시됩니다.'),
+  node('span','caps','Step inside','실내 바로가기'),roomsBar);
  const grid=node('div','grid');
  for(const s of sites){
   const b=btn(s.name+(unlocked(s.id)?'':' · Locked'),s.ko+(unlocked(s.id)?'':' · 수업 후 공개 예정'),()=>travel(s.id));

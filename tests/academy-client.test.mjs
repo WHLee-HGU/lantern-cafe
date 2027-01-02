@@ -138,6 +138,13 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  assert.equal(sound.paused,true);ids.close.click();
  rx({type:'stats',stats:{visitors:72,visits:88}});assert.equal(ids.visitors.textContent,'72 visitors · 88 visits');
  rx({type:'player',player:{...member,id:'student',role:'student',section:'A',nick:'Finch'}});
+ dock.button('Map').click();
+ const labels=body.querySelectorAll('.map-site');
+ assert.deepEqual(labels.map(b=>[b.dataset.site,b.querySelector('span').textContent,b.dataset.ko]),
+  sites.map(s=>[s.id,s.name,s.ko]));
+ assert.ok(labels.every(b=>b.tag==='button'&&b.type==='button'));
+ labels.find(b=>b.dataset.site==='cafe').click();
+ assert.equal(events.at(-1).z,-5,'tapping the map takes you to the outdoor landmark');
  dock.button('Map').click();body.button('Lantern Café').click();
  assert.equal(events.at(-1).z,99);ids.pin.button('Drinks').click();
  const [to,drink]=body.querySelectorAll('select');to.value='student';to.onchange();drink.value='soda';

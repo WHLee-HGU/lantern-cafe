@@ -107,10 +107,40 @@ dialog::backdrop{background:#122f31a1;backdrop-filter:blur(4px)}
 .pad{display:block;max-width:100%;touch-action:none;border:1px dashed #b9ac8e;background:#fffefa;border-radius:15px;margin:12px auto}
 #chatLog{height:45dvh;overflow-y:auto;overflow-wrap:anywhere;padding:8px 14px;margin:10px 0;background:#fffff6;border-radius:12px}
 #chatLog p{margin:.45em auto}
-#chart{width:100%;height:auto;display:block;max-height:40dvh}
-#chart [role=button]{cursor:pointer}
-#chart [role=button]:hover text{fill:#8c4d2a}
-#chart text{font:bold 3.2px system-ui}
+#chart{
+ position:relative;isolation:isolate;container-type:inline-size;
+ width:min(100%,660px);aspect-ratio:1.55;min-height:368px;margin:0 auto 14px;
+ background:#dce4c9;border-radius:14px;box-shadow:inset 0 0 0 1px #183f3b12
+}
+#chart>svg{position:absolute;inset:0;width:100%;height:100%}
+#chart .map-site{
+ position:absolute;translate:-50% -8px;display:flex;flex-direction:column;align-items:center;gap:1px;
+ width:max-content;appearance:none;border:0;border-radius:6px;background:none;padding:0;
+ font:400 13px/1.16 system-ui,sans-serif;font-size:clamp(12px,3.75cqw,14px);
+ text-align:center;color:#153e37
+}
+#chart .map-site svg{width:18px;height:16px;color:#99532f}
+#chart .map-site[data-locked=true] svg{color:#888e80}
+#chart .map-site span{width:min-content;padding:2px 5px;background:#fffbeded;border-radius:5px}
+#chart .map-site:is(:focus-visible,:hover) span{background:#fff6d5;color:#773a22}
+#chart .map-site:is([data-site=tower],[data-site=woods],[data-site=market],[data-site=mill],[data-site=mine]){
+ flex-direction:column-reverse;translate:-50% calc(-100% + 8px)
+}
+#chart .map-you{
+ position:absolute;translate:-50% -50%;width:10px;height:10px;pointer-events:none;
+ border:2px solid white;border-radius:50%;background:#b33e29;box-shadow:0 0 0 1px #78341f44
+}
+#chart+.micro{margin:0 auto 14px}
+@container (min-width:566px){
+ #chart .map-site span{width:max-content}
+}
+@container (max-width:565px){
+ #chart [data-site=lake] span{translate:10px 0}
+ #chart [data-site=cafe] span{translate:-4px 0}
+}
+@media(min-width:640px) and (max-height:560px){
+ #chart{height:clamp(270px,92dvh - 88px,420px);min-height:0}
+}
 #music{width:100%}
 @media(max-width:760px),(max-height:560px){
  :root{--edge:9px}
