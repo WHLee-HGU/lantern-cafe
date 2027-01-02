@@ -177,7 +177,25 @@ test('real campus, room and field-quest scene transitions with pointer input and
    const chair=indoorSeats.filter(s=>s.site===r.id&&s.z<=r.z).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];
    click(chair.x,.46,chair.z);assert.equal(selected?.id,chair.id);
    me.seat=chair.id;me.x=chair.x;me.z=chair.z;draw();
-   assert.ok(visible('visitor').some(n=>n.textContent.includes('Studying')));me.seat=null;
+   assert.ok(visible('visitor').some(n=>n.textContent.includes('Studying')));
+   if(r.id==='library'){
+    const seated={...me},library=scene,before=sent.length,dusk=outdoor.fog.color.getHex();
+    const night=outdoor.getObjectByName('Apricot sky').material.uniforms.night;
+    ids.panel.matches=selector=>selector.includes('.cinema');
+    const shot={index:0,progress:.3,seconds:7,dt:.033};
+    hall.cinematic({...shot,phase:0});
+    assert.equal(scene,outdoor);assert.notEqual(cam,regular);
+    assert.notEqual(outdoor.fog.color.getHex(),dusk);assert.equal(night.value,false);
+    hall.cinematic({...shot,phase:2});
+    assert.equal(night.value,true);
+    const lens=cam;
+    draw(4);assert.equal(cam,lens,'the walk loop must not overwrite the cinematic frame');
+    ids.panel.matches=()=>false;draw();
+    assert.equal(scene,library);assert.equal(cam,regular);
+    assert.equal(outdoor.fog.color.getHex(),dusk);assert.equal(night.value,false);
+    assert.deepEqual(me,seated);assert.equal(sent.length,before);
+   }
+   me.seat=null;
   }
   me.x=r.x;me.z=r.z;draw();
   // Face the exit and follow the actual projected sign back outside.
@@ -238,4 +256,16 @@ test('real campus, room and field-quest scene transitions with pointer input and
  trips.clearStudy();
  assert.equal(sent.filter(p=>p.type!=='journal').length,count,'a solo quest does not broadcast actor movement');
  assert.equal(me.x,0);assert.equal(me.z,0);
+ const initialPackets=sent.length;
+ assert.ok(hall.feedView(.033,{x:0,y:0}));
+ assert.ok(scene.getObjectByName('Floating crumbs').visible);
+ assert.equal(sent.length,initialPackets,'feeding never sends a packet');
+ draw();
+ state.train={distance:140,riders:[me.id,friend.id],driver:me.id,running:false,blocked:[]};
+ draw(25);
+ const {trainSeat}=await import('../docs/academy/train-route.js');
+ const seat=trainSeat(140,state.train.riders,me.id,me.id);
+ assert.ok(actors().some(a=>Math.hypot(a.children[0].position.x-seat.x,a.children[0].position.z-seat.z)<.01));
+ assert.ok(Math.hypot(cam.position.x-seat.x,cam.position.z-seat.z)<10);
+ assert.equal(sent.length,initialPackets,'the moving camera never posts a player move');
 });

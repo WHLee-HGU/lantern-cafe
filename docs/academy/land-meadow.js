@@ -1,7 +1,8 @@
 import * as T from '../vendor/three.module.min.js';
 import {benches,keepsakes,noticeBoard} from './valley.js';
+import {railOffset,trainPose,lapLength} from './train-route.js';
 import {paper} from '../paper.js';
-import {seed,paths,water,inPatio,facade,buildings,courtyards,desks,seats,trees,poles} from './land-map.js';
+import {seed,paths,water,inPatio,facade,buildings,courtyards,desks,seats,trees,poles} from './land-map.js?v=21';
 
 const {PI,sin,cos}=Math, tau=2*PI;
 // Paint the ground once at load. A shared colour map costs a single lookup at
@@ -114,6 +115,16 @@ export function lawn(root,mobile){
    oval(x+2.2*s+r*sin(a),z-1.3*s+r*cos(a),(.38+rng()*.76)*s,(.38+rng()*.58)*s,'#2138421e');
   }
  }
+ // A strip of painted ballast under the sleepers. Keep flowers off the rails.
+ g.beginPath();
+ for(let i=0;i<360;i++){
+  const {x,z}=trainPose(i*lapLength/360);
+  g.lineTo(x,z);
+ }
+ g.closePath();
+ for(const [w,tone] of [[3.33,'#4e574b80'],[3.06,'#ba9974'],[2.65,'#917867']]){
+  g.strokeStyle=tone;g.lineWidth=w;g.stroke();
+ }
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const mesh=new T.Mesh(new T.PlaneGeometry(width,width),paper({map:tex,depth:.75,scale:.21,lift:.046}));
  mesh.rotation.x=-PI/2;mesh.name='Lantern paths & watercolour meadow';root.add(mesh);
@@ -177,7 +188,7 @@ export function windflowers(root,clock,mobile){
  }
  function clear(x,z){
   if(benches.some(b=>Math.abs(b.x-x)<1.55&&Math.abs(b.z-z)<.65))return false;
-  if(water(x,z)||facade(x,z,-.15)||inPatio(x,z))return false;
+  if(Math.abs(railOffset(x,z))<1.58||water(x,z)||facade(x,z,-.15)||inPatio(x,z))return false;
   for(let j=0;j<bands.length;j++){
    const a=bands[j],u=x-a[0],v=z-a[1];
    if(Math.abs(u)>15||Math.abs(v)>15)continue;

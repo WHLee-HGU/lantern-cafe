@@ -1,13 +1,14 @@
 import * as T from '../vendor/three.module.min.js';
-import {seed,trees,poles} from './land-map.js';
-import {lawn,windflowers} from './land-meadow.js?v=14';
+import {railOffset} from './train-route.js';
+import {seed,trees,poles} from './land-map.js?v=21';
+import {lawn,windflowers} from './land-meadow.js?v=21';
 import {skyLight} from './land-sky.js?v=18';
 import {brush} from './land-brush.js';
 import {architecture} from './land-homes.js?v=14';
 import {drawValley} from './valley-art.js?v=15';
-import {landmarks} from './land-mill.js';
+import {landmarks} from './land-mill.js?v=21';
 
-export {sites,seats,walkable,cameraRoom} from './land-map.js';
+export {sites,seats,walkable,cameraRoom} from './land-map.js?v=21';
 const {PI,sin,cos}=Math;
 function orchard(kit,mobile){
  const {part,dot,disc,puff,rod,tile}=kit,random=seed(7348);
@@ -21,7 +22,7 @@ function orchard(kit,mobile){
   const t=(random()-.5)*s;
   const cherry=nearGarden||(!foreground&&random()<.073);
   const c=cherry?0xf2ae94:leaves[Math.floor(random()*leaves.length)];
-  rod(oak,x,-.05,z,x+t*.4,h*.67,z,.301*s);
+  rod(oak,x,-.24,z,x+t*.4,h*.67,z,.301*s);
   part('lip',0x82523c,x,.36*s,z,.41*s,.72*s,.41*s);
   if(pine){
    for(let j=0;j<4;j++){
@@ -57,15 +58,16 @@ function orchard(kit,mobile){
  // Spruce tree line and little rolling hummocks frame the outer meadow.
  for(let i=0;i<178;i++){
   const side=i%4,d=(i/178-.5)*125;
-  const x=side<2?d:(side===2?-1:1)*(57+random()*8);
-  const z=side>=2?d:(side?-1:1)*(52+random()*9);
+  const x=side<2?d:(side===2?-1:1)*(66+random()*8);
+  const z=side>=2?d:(side?-1:1)*((side?62:52)+random()*9);
   const r=1.45+random()*1.34;
   part('pine',i%2?0x4d8376:0x527965,x,r,z,r,r*3.57,r,i*1.6);
   if(i%4===0)part('bud',0x78a168,x,-.7,z,7,3.5+random()*5,6,i);
  }
  for(let i=0;i<36;i++){
   const a=2*PI*i/36;
-  part('bud',0x7eac86,74*sin(a),-.5,74*cos(a),13,5+random()*8,14,a);
+  const dist=74+Math.max(0,18-railOffset(74*sin(a),74*cos(a)));
+  part('bud',0x7eac86,dist*sin(a),-.5,dist*cos(a),13,5+random()*8,14,a);
  }
  // Split rail fence and fieldstone edging beside the entry.
  for(const s of [-1,1]){

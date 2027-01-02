@@ -12,9 +12,9 @@ export const levels=[
 export const level=xp=>levels.filter(n=>n<=xp).length;
 export const perks=[
  [1,'Wave and meadow tea','손 흔들기와 들꽃차'],
- [3,'Jump and maple latte','점프와 단풍 라테'],
+ [3,'Jump, board a moving train and order maple latte','점프, 운행 중인 열차 승하차와 단풍 라테'],
  [6,'Dance and lake soda','춤과 호수 소다'],
- [10,'Fireside cocoa','벽난로 코코아'],
+ [10,'Drive the Meadow Express and order fireside cocoa','들꽃 열차 운전과 벽난로 코코아'],
  [13,'Star milk','별빛 우유'],
  [15,'Animal companion','동물 친구'],
  [20,'Fly over campus and swim with the sky whale','캠퍼스 비행과 하늘고래 동행'],

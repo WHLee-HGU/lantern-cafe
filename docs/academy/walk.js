@@ -1,6 +1,11 @@
 import * as T from '../vendor/three.module.min.js';
 import {clearPath,airPoint,heightOf,floorHeight,ceilingHeight,whaleHeight} from './flight-route.js';
 import {nightPassage,wings} from './night-passage.js?v=18';
+import {railway} from './train-art.js';
+import {nearTrain} from './train-route.js';
+import {trainDistance,inMotion,riding,aboard,cars} from './train-motion.js';
+import {paperShoal,cove,openWater} from './paper-fish.js';
+import {shotAt} from './cinema-route.js';
 import {lens,viewAngle} from './sky-sight.js';
 import {campusBoard} from './campus-board.js?v=20';
 import {companionWorld} from './companion-world.js';
@@ -13,8 +18,8 @@ import {restAngle,resting,restSeats,benches,nearby,noticeBoard,keepsakes} from '
 import {level} from './economy.js';
 import {roomAt,indoorWalk,indoorCamera,indoorSeats} from './inn-map.js';
 import {lapRug} from './valley-art.js?v=15';
-import {buildLand} from './land.js?v=18';
-import {sites,seats,walkable,cameraRoom} from './land-map.js';
+import {buildLand} from './land.js?v=21';
+import {sites,seats,walkable,cameraRoom} from './land-map.js?v=21';
 import {threshold} from './districts.js';
 import {toast} from './ui.js';
 import {portrait,sticker,roles} from './art.js?v=14';
@@ -37,13 +42,22 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
  const outdoor=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.08,360);
  let scene=outdoor,room,glade,stones,sky=evening;
  const halls=new Map(),land=buildLand(outdoor,{mobile,reduced});
+ const line=railway(outdoor,{mobile,reduced}),shoal=paperShoal(outdoor,{reduced});
+ let railDistance=0,trainAngle=null,atPlatform=false;
+ const passenger=()=>!state.quest&&riding(state,me()?.id);
+ function animateCampus(dt,phase=sky){
+  railDistance=trainDistance(state);
+  line.tick(railDistance,inMotion(state.train),spent,phase,cars(state.train));
+  shoal.tick(dt);
+ }
  const wall=campusBoard(outdoor),feathers=wings();
  // Continue the paper meadow to the mountain skirts when the view looks down beyond the paths.
  const foothills=new T.Mesh(new T.CircleGeometry(130,96),new T.MeshLambertMaterial({color:0x8cad79}));
  foothills.rotation.x=-Math.PI/2;foothills.position.y=-.17;outdoor.add(foothills);
  let arrivalYaw,passage,whale,aloft=false,tracking=false,trackYaw=0,lift=0,flightAngle=0;
  const flying=()=>!!me()?.hovering&&!me().seat&&!state.quest&&scene===outdoor;
- const friends=album&&companionWorld(outdoor,album,reduced);
+ const interactive=new T.Group();outdoor.add(interactive);
+ const friends=album&&companionWorld(interactive,album,reduced);
  land.sunset(evening);
  let quality=1,frameAverage=17,lastOffset='';
  function frameQuest(){
@@ -68,7 +82,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
  function label(cl){
   const tag=document.createElement('span');tag.className=cl;labels.append(tag);return tag;
  }
- const portals=gateways(outdoor,sites,units,{reduced,screen,label,open:openPortal});
+ const portals=gateways(interactive,sites,units,{reduced,screen,label,open:openPortal});
  const placards=[];
  const boardSign=label('spot');boardSign.textContent='Post-its';boardSign.dataset.ko='포스트잇 게시판';boardSign.onclick=board;
  const stepAllowed=(x,z)=>state.quest?Math.hypot(x,z)<8.7:room?indoorWalk(x,z):walkable(x,z)&&clearPath(x,z);
@@ -191,16 +205,33 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
    if(!self&&(state.quest||room?.id==='home'||roomAt(remote.x,remote.z)!==room)){
     const old=figures.get(remote.id);if(old){old.group.visible=false;old.tag.hidden=true}continue;
    }
-   const p=self?player:remote;
+   const rider=scene===outdoor&&aboard(state.train,railDistance,remote.id);
+   const p=rider?{...remote,x:rider.x,z:rider.z}:self?player:remote;
    const a=figures.get(p.id)||actor(p);
    if(a.group.parent!==scene)scene.add(a.group);
    a.group.visible=!(tracking&&!self&&p.hovering&&dist(p,player)<1.5);paint(a,p);
-   const dx=p.x-a.x,dz=p.z-a.z,snap=player===p||p.seat||Math.hypot(dx,dz)>5;
-   const blend=snap?1:1-Math.exp(-dt*14);
-   a.x+=dx*blend;a.z+=dz*blend;
-   const moving=Math.abs(dx)+Math.abs(dz)>.01;
+   const dx=p.x-a.x,dz=p.z-a.z,snap=rider||player===p||p.seat||Math.hypot(dx,dz)>5;
+   // Jump from the actual last rendered position to the moving seat (or verge).
+   // Only the visual arc is interpolated. Boarding itself is server-authoritative.
+   const seated=!!rider;
+   if(a.onTrain!==seated){
+    a.arc=!reduced&&a.onTrain!==undefined&&scene===outdoor&&Math.hypot(dx,dz)<16
+     ?{t,x:a.x,z:a.z,y:a.onTrain?1.2:0}:null;
+    a.onTrain=seated;
+   }
+   if(a.arc&&(t-a.arc.t>=720||scene!==outdoor||p.seat||p.hovering))a.arc=null;
+   let deckHeight=rider?.y||0;
+   if(a.arc){
+    const u=clamp((t-a.arc.t)/720,0,1),k=u*u*(3-2*u);
+    a.x=a.arc.x+(p.x-a.arc.x)*k;a.z=a.arc.z+(p.z-a.arc.z)*k;
+    deckHeight=a.arc.y+(deckHeight-a.arc.y)*k;
+   }else{
+    const blend=snap?1:1-Math.exp(-dt*14);
+    a.x+=dx*blend;a.z+=dz*blend;
+   }
+   const moving=!rider&&Math.abs(dx)+Math.abs(dz)>.01;
    a.t+=moving?dt*11:0;
-   const jump=p.jump&&!reduced?Math.max(0,(t-p.jump)*.001):1;
+   const jump=a.arc?(t-a.arc.t)*.001:p.jump&&!reduced?Math.max(0,(t-p.jump)*.001):1;
    const dance=t-p.dance<2900&&!reduced;
    const step=reduced?0:moving?Math.abs(Math.sin(a.t))*.105:dance?Math.abs(Math.sin(t*.011))*.22:Math.sin(t*.002)*.012;
    const wave=t-p.wave<1750&&!reduced;
@@ -208,15 +239,15 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
    const target=airborne?heightOf(p):0;
    a.altitude=self?lift:reduced||snap?target:(a.altitude||0)+(target-(a.altitude||0))*(1-Math.exp(-dt*5));
    const bob=airborne&&!reduced?.13*Math.sin(t*.003):0;
-   const elevation=a.altitude+bob+(jump<.72?5.9*jump*(.72-jump):0);
-   const h=p.seat?1.32:p.role==='professor'?2.04:1.8;
+   const elevation=deckHeight+a.altitude+bob+(jump<.72?5.9*jump*(.72-jump):0);
+   const h=rider?1.46:p.seat?1.32:p.role==='professor'?2.04:1.8;
    a.cut.scale.set(h*.857*p.dir,h,1);
    a.cut.position.set(a.x,h*.5+(p.seat?.42:.025)+elevation+step,a.z);
    if(resting(p.seat)){
     if(!a.rug){a.rug=quilt.clone();a.group.add(a.rug)}
     a.rug.visible=true;a.rug.position.set(a.x,0,a.z);
    }else if(a.rug)a.rug.visible=false;
-   a.buddy.visible=friends?.walking(a,p.companion)||level(p.xp)>=15;
+   a.buddy.visible=!rider&&(friends?.walking(a,p.companion)||level(p.xp)>=15);
    if(a.buddy.visible){
     const reach=airborne?1.65:.87;
     a.buddy.position.set(a.x+reach*Math.cos(yaw),a.cut.position.y+(airborne?.08:.54)+(reduced?0:.12*Math.cos(t*.003)),a.z-reach*Math.sin(yaw));
@@ -233,7 +264,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
     a.wings.scale.set(1/(.857*h),1/h,1);
     for(const half of a.wings.children)half.rotation.z=reduced?0:.23*Math.sin(t*.004)*half.scale.x;
    }
-   a.shade.position.set(a.x,.047,a.z);a.shade.visible=!p.seat&&elevation<3;
+   a.shade.position.set(a.x,.047,a.z);a.shade.visible=!rider&&!p.seat&&elevation<3;
    const shadeScale=Math.max(.2,1-.29*elevation);a.shade.scale.set(shadeScale*1.56,shadeScale,1);
    const tagName=(wave?'👋 ':airborne?'✧ ':'')+(p.role==='student'&&level(p.xp)===30?'Scholar · ':'')+(p.role==='student'?'':roles[p.role]+' · ')+p.nick+(resting(p.seat)?' · Resting':p.seat?' · Studying':'')+(p.drink?' ☕':'');
    if(a.name!==tagName||a.badgeMode!==p.mode){
@@ -254,17 +285,17 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
      delete a.tag.dataset.ko;a.tag.onclick=a.tag.onkeydown=null;
     }
    }
-   const distance=player?dist(a,player):Infinity;
+   const distance=player?dist(a,aboard(state.train,railDistance,player.id)||player):Infinity;
    a.tag.classList.toggle('distant',!self&&distance>10);
-   if(state.quest||distance>19||airborne!==aloft||aloft&&(self||tracking&&distance<2.5))a.tag.hidden=true;
+   if(state.quest||rider&&self||distance>19||airborne!==aloft||aloft&&(self||tracking&&distance<2.5))a.tag.hidden=true;
    else screen(a.tag,a.x,a.cut.position.y+h*.52,a.z,self?-1:distance,self?a.cut.position.y-h*.5:null);
   }
-  portals.tick(player,state,t,yaw,scene===outdoor&&!aloft);
-  if(scene!==outdoor||aloft||!player||dist(player,noticeBoard)>10)boardSign.hidden=true;
+  portals.tick(player,state,t,yaw,scene===outdoor&&!aloft&&!passenger());
+  if(scene!==outdoor||aloft||passenger()||!player||dist(player,noticeBoard)>10)boardSign.hidden=true;
   else screen(boardSign,noticeBoard.x,2.44,noticeBoard.z,30);
   for(const {pos,tag} of placards)screen(tag,pos.x,2.24,pos.z);
   sites.forEach((s,i)=>{
-   if(room||state.quest||aloft||!player||dist(s,player)>31)placeTags[i].hidden=true;
+   if(room||state.quest||aloft||passenger()||!player||dist(s,player)>31)placeTags[i].hidden=true;
    else{
     const tag=placeTags[i],locked=!unlocked(s.id),title=s.name+(locked?' · Locked':'');
     if(tag.textContent!==title){tag.textContent=title;tag.classList.toggle('locked',locked)}
@@ -278,7 +309,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
  function reset(heading){
   if(Number.isFinite(heading))arrivalYaw=heading;
   yaw=restAngle(me()?.seat);pitch=state.quest?.91:room?.16:.075;radius=state.quest?11:5.6;
-  tracking=false;dirty=false;stop();
+  tracking=false;trainAngle=null;atPlatform=false;dirty=false;stop();
   if(flying()){pitch=.84;radius=8.4}
  }
  function lookDown(){pitch=1.29;yaw=0;radius=9;goal=null}
@@ -297,7 +328,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
  function stop(){keys.clear();pointers.clear();goal=null;stick.reset()}
  addEventListener('blur',stop);
  addEventListener('keydown',e=>{
-  if(!me()||blocked())return;
+  if(!me()||blocked()||passenger())return;
   if(flying()&&(e.code==='KeyR'||e.code==='KeyF')&&!(e.ctrlKey||e.altKey||e.metaKey)){
    e.preventDefault();climb(e.code==='KeyR'?2:-2);return;
   }
@@ -337,7 +368,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
  canvas.onpointercancel=e=>pointers.delete(e.pointerId);
  canvas.onpointerup=e=>{
   const a=pointers.get(e.pointerId);pointers.delete(e.pointerId);
-  if(!a||a.d>7||!me()||blocked())return;
+  if(!a||a.d>7||!me()||blocked()||passenger())return;
   ray.setFromCamera({x:e.clientX/canvas.clientWidth*2-1,y:1-e.clientY/canvas.clientHeight*2},camera);
   if(flying()){
    const pt=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
@@ -369,17 +400,61 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
   const chair=!state.quest&&pt&&(room?indoorSeats:seats).find(q=>dist(q,pt)<.76&&dist(q,me())< (room?40:17));
   if(chair){seat(chair);return}
   const spot=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
+  if(spot&&scene===outdoor&&dist(me(),spot)<15&&openWater(spot.x,spot.z)){
+   goal=null;shoal.feed(spot.x,spot.z);return;
+  }
   if(spot&&!me().seat&&stepAllowed(spot.x,spot.z))goal=spot;
  };
  // One whale, one clock, one outdoor scene. The observatory only changes the lens.
  const telescope=new T.PerspectiveCamera(54,1,.08,360);
  telescope.position.set(lens.x,lens.y,lens.z);
- function swim(seconds){
+ let lighting=sky;
+ function lightFor(phase){
+  if(lighting===phase)return;
+  lighting=phase;land.sunset(phase);
+ }
+ function swim(seconds,phase=sky){
   passage??=nightPassage(outdoor,reduced);
-  whale=passage.tick(seconds,sky);
+  whale=passage.tick(seconds,phase);
+ }
+ // The tour borrows the outdoor scene, even when the player is seated indoors.
+ // Keep its lens, sky selection and playback clock independent of the walk controls.
+ const dolly=new T.PerspectiveCamera(48,1,.08,360);
+ function cinematic({index,progress,seconds,dt,phase=sky}){
+  if(keys.size||pointers.size||goal||stick.x||stick.y)stop();
+  dolly.aspect=canvas.clientWidth/canvas.clientHeight;
+  const {eye,aim,fov}=shotAt(index,progress,dolly.aspect,seconds);
+  dolly.fov=fov;dolly.position.set(...eye);dolly.lookAt(...aim);dolly.updateProjectionMatrix();
+  lightFor(phase);spent+=dt;land.tick(reduced?0:spent);swim(seconds,phase);
+  animateCampus(dt,phase);renderLandscape(dolly);
+ }
+ function renderLandscape(lens){
+  const hidden=[interactive];
+  for(const {group} of figures.values())if(group.parent===outdoor&&group.visible)hidden.push(group);
+  for(const group of hidden)group.visible=false;
+  try{renderer.render(outdoor,lens)}
+  finally{for(const group of hidden)group.visible=true}
+ }
+ const pond=new T.PerspectiveCamera(48,1,.05,100);
+ function feedView(dt,where){
+  if(keys.size||pointers.size||goal||stick.x||stick.y)stop();
+  lightFor(sky);
+  pond.aspect=canvas.clientWidth/canvas.clientHeight;
+  const h=Math.min(9,Math.max(5.6,4.2/pond.aspect));
+  pond.position.set(cove.x,h,cove.z+.47*h);pond.lookAt(cove.x,0,cove.z);
+  pond.updateProjectionMatrix();pond.updateMatrixWorld();
+  let fed=false;
+  if(where){
+   ray.setFromCamera(where,pond);
+   const pt=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
+   fed=pt&&shoal.feed(pt.x,pt.z);
+  }
+  spent+=dt;land.tick(reduced?0:spent);shoal.tick(dt);renderLandscape(pond);
+  return fed;
  }
  function observe({az,alt,zoom,width,height,seconds,dt}){
   if(keys.size||pointers.size||goal||stick.x||stick.y)stop();
+  lightFor(sky);
   telescope.aspect=width/height;
   telescope.fov=viewAngle(telescope.aspect,zoom);
   telescope.rotation.set(alt*Math.PI/180,-az*Math.PI/180,0,'YXZ');
@@ -387,7 +462,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
   spent+=dt;
   land.tick(reduced?0:spent);
   swim(seconds);
-  renderer.render(outdoor,telescope);
+  animateCampus(dt);renderer.render(outdoor,telescope);
  }
  function skyFrame(p,dt,wait){
   const up=flying();
@@ -411,7 +486,7 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
   if(Math.abs(lift-desired)<.04)lift=desired;
  }
  function move(p,t,dt){
-  if(p.seat){goal=null;dirty=false;return}
+  if(p.seat||passenger()){goal=null;dirty=false;return}
   let right=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   let forward=-stick.y+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
   let x=Math.cos(yaw)*right-Math.sin(yaw)*forward,z=-Math.sin(yaw)*right-Math.cos(yaw)*forward;
@@ -449,7 +524,8 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
  function update(t){
   requestAnimationFrame(update);
   const player=state.quest?.actor||me(),wait=blocked()||!player;
-  if(document.hidden||document.getElementById('panel').matches('[open].study,[open].observatory')||t-prev<(wait?85:mobile?28:13))return;
+  if(document.hidden||document.getElementById('panel').matches('[open].study,[open].observatory,[open].cinema,[open].pond')||t-prev<(wait?85:mobile?28:13))return;
+  lightFor(sky);
   const elapsed=t-prev;prev=t;
   if(wait){if(keys.size||goal||pointers.size)stop()}
   else{
@@ -468,11 +544,28 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
   }
   if(!wait)move(player,t,dt);
   if(player&&t-lastSight>160){lastSight=t;near(player)}
-  const pos=state.quest?{x:0,z:0}:player||{x:0,z:0};
+  if(scene===outdoor)animateCampus(dt);
+  const ride=passenger()&&aboard(state.train,railDistance,player.id);
+  if(ride){
+   const follow=Math.atan2(-ride.tz-.64*ride.tx,ride.tx-.64*ride.tz);
+   if(trainAngle===null){yaw=follow;pitch=.42;radius=6.35}
+   else yaw+=Math.atan2(Math.sin(follow-trainAngle),Math.cos(follow-trainAngle));
+   trainAngle=follow;
+  }else trainAngle=null;
+  const platform=!!player&&!ride&&!aloft&&!state.quest&&!room&&Math.abs(player.x)<8&&player.z>34.6&&player.z<39.45;
+  if(platform&&!atPlatform){
+   yaw=player.x>2.5?-.49:-.87;pitch=camera.aspect<.9?.69:.57;radius=camera.aspect<.9?11:9.9;
+  }
+  atPlatform=platform;
+  const pos=state.quest?{x:0,z:0}:ride||player||{x:0,z:0};
   const angle=player?yaw:-.13,turn=Math.sin(angle),front=Math.cos(angle);
   let offset=player?radius:7.1;
-  if(player&&!state.quest&&!aloft)for(let k=.36;k<offset;k+=.19){
+  if(player&&!state.quest&&!aloft&&!ride)for(let k=.36;k<offset;k+=.19){
    if(!(room?indoorCamera:cameraRoom)(pos.x+turn*k,pos.z+front*k)){offset=Math.max(room?.28:1,k-.14);break}
+  }
+  if(!room&&!ride&&!state.quest&&!aloft&&player&&nearTrain(player,railDistance,cars(state.train))){
+   // Keep the low walking camera out of the locomotive and carriage walls.
+   pitch=Math.max(.42,pitch);
   }
   if(state.quest){
    pitch=clamp(pitch,.62,1.03);
@@ -493,6 +586,10 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
    camera.position.set(pos.x+turn*back+front*side,focusY+range*Math.sin(pitch),pos.z+front*back-turn*side);
    camera.lookAt(pos.x+front*side,focusY,pos.z-turn*side);
    flightAngle=pitch;
+  }else if(ride){
+   const tilt=clamp(pitch,.14,1.08),arm=clamp(radius,3.4,10)*Math.cos(tilt);
+   camera.position.set(pos.x+turn*arm,2+Math.sin(tilt)*radius,pos.z+front*arm);
+   camera.lookAt(pos.x+ride.tx*.85,1.8,pos.z+ride.tz*.85);
   }else{
    camera.position.set(pos.x+turn*offset,room?Math.min(5.4,aim+height):aim+height+lift,pos.z+front*offset);
    camera.lookAt(pos.x,aim+horizon+lift,pos.z);
@@ -516,5 +613,5 @@ export function start({state,me,album,send,seat,rest,inspect,board,library,conta
  }
  canvas.addEventListener('webglcontextlost',onLost);
  requestAnimationFrame(update);
- return {reset,stop,climb,lookDown,observe,sunset:v=>{sky=v;land.sunset(v);for(const hall of halls.values())hall.art.sunset(v);glade?.art.sunset(v)}};
+ return {reset,stop,climb,lookDown,observe,cinematic,feedView,sunset:v=>{sky=v;lightFor(v);for(const hall of halls.values())hall.art.sunset(v);glade?.art.sunset(v)}};
 }

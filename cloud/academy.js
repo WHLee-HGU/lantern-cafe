@@ -3,7 +3,8 @@ import { validHeight } from "../docs/academy/flight-route.js";
 import { addCompanion, walkWith } from "../docs/academy/companion-rules.js";
 import { placeNote, changeNote } from "../docs/academy/wall-state.js";
 import { restSeats, resting } from "../docs/academy/valley.js";
-import { seats } from "../docs/academy/land-map.js";
+import { seats, worldBound } from "../docs/academy/land-map.js";
+import { railway } from "../docs/academy/train-service.js";
 import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
 import { drinks, levels } from "../docs/academy/economy.js";
 import { archivePage, awardPost, directMessage, postQuestion, postAnswer, questionLimit, removePost, validWeek } from "../docs/academy/question-board.js";
@@ -153,6 +154,21 @@ export class AcademyRoom extends DurableObject {
         this.clients.set(ws, session);
       }
     }
+    this.train = railway({
+      restored: this.read("train"),
+      players: () => {
+        const players = [], now = Date.now();
+        for (const [ws, s] of this.clients) {
+          if (s.player && s.expires > now && ws.readyState === 1) players.push(s.player);
+        }
+        return players;
+      },
+      emit: event => this.broadcast(event),
+      save: train => this.write("train", train),
+      relocated: player => {
+        for (const [ws, s] of this.clients) if (s.player === player) ws.serializeAttachment(s);
+      }
+    });
   }
 
   read(key) { return JSON.parse(this.kv.get(key) ?? "null"); }
@@ -280,7 +296,7 @@ export class AcademyRoom extends DurableObject {
     ws.serializeAttachment(s);
     players.push(this.visible(s.player, true));
     this.expireNotes();
-    send(ws, { type: "welcome", id, token, players, private: privateFields(member),
+    send(ws, { type: "welcome", id, token, players, private: privateFields(member), train: this.train.snapshot(),
       open: this.open, current: this.current, live: this.live, notes: this.notes, stats: this.stats,
       questions: this.questions.slice(-questionLimit), week: this.week });
     for (const p of supplements) send(ws, { type: "player", player: this.visible(p) });
@@ -767,6 +783,11 @@ export class AcademyRoom extends DurableObject {
       this.#writeMember(member);
       return this.disconnect(ws, "logout");
     }
+    const restricted = this.train.restrict(p.id, data ?? {});
+    if (restricted === "railClear") {
+      return send(ws, { type: "move", id: p.id, x: p.x, z: p.z, dir: p.dir, rail: true });
+    }
+    if (restricted) return type === "move" ? undefined : fail(ws, restricted);
     if (type === "move") {
       if (p.seat || !take(s, "move", 14, 24)) return;
       const { x, z, dir } = data;
@@ -790,6 +811,13 @@ export class AcademyRoom extends DurableObject {
     }
     if (!take(s, "events", 8, 18)) return fail(ws, "slow");
     ws.serializeAttachment(s);
+    if (type === "train") {
+      if (!take(s, "train", 2, 6)) return fail(ws, "slow");
+      ws.serializeAttachment(s);
+      const reason = this.train.command(p, data.action);
+      if (reason) fail(ws, reason);
+      return;
+    }
     if (type === "archive") {
       if (!Number.isSafeInteger(data.request) || data.request < 0) return fail(ws, "invalid");
       const page = archivePage(this.questions, data);
@@ -835,7 +863,7 @@ export class AcademyRoom extends DurableObject {
         const changed = hovering !== p.hovering;
         if (!hovering && p.hovering && data.landing != null) {
           const target = data.landing;
-          if (!position(target) || Math.abs(target.x) > 55.25 || Math.abs(target.z) > 49.5) return fail(ws, "invalid");
+          if (!position(target) || !worldBound(target.x, target.z)) return fail(ws, "invalid");
           Object.assign(p, { x: target.x, z: target.z, dir: target.dir });
         }
         if (!hovering) delete p.altitude;
@@ -898,6 +926,7 @@ export class AcademyRoom extends DurableObject {
     this.clients.delete(ws);
     if (notify && s?.player) {
       for (const other of this.clients.values()) if (other.player?.id === s.player.id) return;
+      this.train.depart(s.player.id);
       if (s.player.seat) {
         const seen = Math.max(s.seen, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0);
         const earned = this.credit(s, Date.now() - seen <= 45000 ? Date.now() : seen);

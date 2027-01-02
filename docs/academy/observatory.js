@@ -9,7 +9,7 @@ const phases=[
  ['Night','밤','Starlit valley','별빛이 비치는 골짜기']
 ];
 function copy(el,en,ko){el.textContent=en;el.dataset.ko=ko}
-export function observatory({mode=0,change,observe=false,target,view=()=>null}){
+export function observatory({mode=0,change,watch,observe=false,target,view=()=>null}){
 
  function picker(){
   openPage('sky-clock','Sky & telescope','하늘과 천체 관측');
@@ -31,6 +31,12 @@ export function observatory({mode=0,change,observe=false,target,view=()=>null}){
    node('p','','Watch the sky above campus or follow the whale from the tower.','탑에서 지금 캠퍼스의 하늘을 보고 하늘고래를 따라가 보세요.'));
   invitation.append(preview,story,btn('Use telescope','지금 하늘을 망원경으로 관측하기',start));
   body.append(grid,invitation);
+  if(watch){
+   const tour=btn('','캠퍼스와 하늘고래를 따라가는 2분간의 시네마틱 감상',watch,'film-invite');
+   const name=node('span');
+   name.append(node('strong','','Cinematic view'),node('small','','Eight scenes across campus · 2 min loop'));
+   tour.append(name,node('i','','▶'));body.append(tour);
+  }
  }
  function start(){
   if(target==='kite'&&mode!==2){mode=2;change(2)}

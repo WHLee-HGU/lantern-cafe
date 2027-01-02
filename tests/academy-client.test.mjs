@@ -22,7 +22,7 @@ test('staff portraits are distinct, and a closed topic never seals a café or th
  assert.ok(!staff.includes(portrait({role:'student',avatar:'staff'})));
  const lessons=new Set(['academy']),access=id=>available(id,lessons);
  for(const s of sites){
-  const free=['cafe','stars','library','academy'].includes(s.id);
+  const free=['cafe','stars','library','academy','rail','lake'].includes(s.id);
   assert.equal(access(s.id),free);
   assert.equal(!threshold(s.x,s.z,access),free);
  }

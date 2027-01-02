@@ -1,3 +1,5 @@
+import {railOffset,verge} from './train-route.js';
+
 // All positions are metres in the x-z ground plane. The server only needs
 // seats & site IDs; navigation and drawing use the very same layout.
 export const sites = [
@@ -79,7 +81,6 @@ export function inPatio(x,z){
 }
 export function facade(x,z,pad=.35){
  return buildings.some(([a,b,w,d])=>Math.abs(x-a)<w*.5+pad&&Math.abs(z-b)<d*.5+pad)
-   || Math.abs(x+14.5)<9.3+pad&&Math.abs(z-40.5)<1.34+pad
    || Math.abs(x+41)<5.1+pad&&Math.abs(z+17.04)<.61+pad;
 }
 export const trees=[
@@ -94,11 +95,20 @@ const rnd=seed(31298);
 for(let i=0;i<980&&trees.length<195;i++){
  const x=rnd()*110-55,z=rnd()*98-49,r=.68+rnd()*.68;
  if(Math.abs(x)<9&&z>-32&&z<7 || Math.abs(x)<24&&z<-24&&z>-44 ||
-    x>8&&x<22&&z<-10&&z>-25 || x>-32&&x<10&&z>33&&z<41||
+    x>8&&x<22&&z<-10&&z>-25 || x>-32&&x<10&&z>33&&z<41 || Math.abs(x+14.5)<11.55&&Math.abs(z-40.5)<3.59||
     x>20&&z<-36&&x<26 || water(x,z)||nearRoad(x,z,1.5)||inPatio(x,z)||facade(x,z,2.25))continue;
  if(trees.some(([a,b])=>(x-a)**2+(z-b)**2<17.6)||poles.some(([a,b])=>(x-a)**2+(z-b)**2<4))continue;
  if(sites.some(site=>Math.abs(site.x-x)<2.5&&z>site.z+1&&z<site.z+7.2))continue;
  trees.push([x,z,r]);
+}
+// Move trees beside the line out past the carriage camera. Keep the seeded
+// order so trees elsewhere retain the same branches and colours.
+for(const tree of trees){
+ const [x,z,r]=tree;
+ if(railOffset(x,z)>-2.2-3.6*r){
+  const p=verge(x,z,6.6+3.65*r+2*Math.sin(x+z)**2);
+  tree[0]=p.x;tree[1]=p.z;
+ }
 }
 const fenceEnds=[-1,1].map(s=>[{x:s*3.4,z:-9.24},{x:s*4.225,z:-18.69}]);
 const posts=[...poles,[36,-10.54],[40,-10.54],...islands.map(({x,z},i)=>[x-1.07,z+(i<4?-1.03:1.03)])];
@@ -108,8 +118,11 @@ export function cameraRoom(x,z){
  for(const [a,b] of posts)if((x-a)**2+(z-b)**2<.19**2)return false;
  return true;
 }
+export function worldBound(x,z){
+ return (Math.abs(x)<=55.25&&Math.abs(z)<=49.5)||railOffset(x,z)<=3.75;
+}
 export function walkable(x,z){
- if(!(Math.abs(x)<=55.25&&Math.abs(z)<=49.5)||facade(x,z))return false;
+ if(!worldBound(x,z)||facade(x,z))return false;
  if(water(x,z)&&!islands.some(p=>(x-p.x)**2+(z-p.z)**2<(p.r-.11)**2)&&
      !bridges.some(([a,b])=>segment2(x,z,a,b)<.84**2))return false;
  for(const [a,b,s] of trees)if((x-a)**2+(z-b)**2<(.32*s+.3)**2)return false;

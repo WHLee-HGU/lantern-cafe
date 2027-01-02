@@ -119,30 +119,6 @@ export function landmarks(root,kit,homes,mobile){
   tile(patina,0,3.51,34,12.31,.171,2.334,0,.119);
   placard('rail',0,3.72,35.179,4.48);
   clockFace(0,5.29,33.63,1.11);
-  for(let i=0;i<73;i++)tile(0x956345,i*.85-30,.019,40.5,.212,.055,2.436);
-  for(const s of [-1,1])tile(iron,0,.072,40.5+s*.897,61.7,.115,.093);
-  for(let j=0;j<3;j++){
-   const x=-8.3-6.25*j;
-   tile(0x392f36,x,.54,40.5,5.93,.352,2.51);
-   for(const i of [-1,0,1]){
-    for(const s of [-1,1]){
-     part('band',iron,x+i*1.73,.537,40.5+s*1.23,.459,.222,.459,0,PI/2);
-     dot(0xd19a62,x+i*1.73,.534,40.5+s*1.368,.165);
-    }
-   }
-   if(!j){
-    tile(patina,x-1.7,1.63,40.5,2.13,2.144,2.37);
-    tile(umber,x-1.7,2.91,40.5,2.46,.26,2.73);
-    tile(0xffde88,x-1.7,2.087,40.5,1.31,.749,2.4);
-    rod(0x3c585a,x-.87,1.58,40.5,x+2.58,1.58,40.5,.95,'band');
-    disc(iron,x+1.75,2.93,40.5,.31,1.17);disc(terracotta,x+1.75,3.45,40.5,.46,.258);
-    dot(0xffdb8f,x+2.59,1.63,40.5,.331,'light');
-   }else{
-    tile(j===1?terracotta:patina,x,1.74,40.5,5.625,2.2,2.32);
-    tile(umber,x,2.95,40.5,5.78,.237,2.51);
-    for(let i=-2;i<=2;i++)tile(0xffdd94,x+i*1.043,2.17,40.5,.816,.78,2.39);
-   }
-  }
  }
  function arches(){
   for(const [id,x,z,c] of [['garden',15,-15,0x3a7b69],['woods',23,-41,0x7d5743]]){

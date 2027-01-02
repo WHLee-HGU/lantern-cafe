@@ -4,7 +4,8 @@ import {addCompanion,walkWith} from './companion-rules.js';
 import {placeNote,changeNote} from './wall-state.js?v=20';
 import {completion} from './study-steps.js';
 import {restSeats,resting} from './valley.js';
-import {seats} from './land-map.js';
+import {seats,worldBound} from './land-map.js?v=21';
+import {railway} from './train-service.js';
 import {indoorSeats,furniture} from './inn-map.js';
 import {drinks,levels} from './economy.js';
 import {presets} from './art.js?v=14';
@@ -98,6 +99,7 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
  }
  const error=(reason='invalid')=>emit({type:'error',reason});
  const publish=()=>emit({type:'player',player:self});
+ const train=railway({players:()=>[self,...peers],emit});
  function save(force=false){
   const entries=Object.values(personal.journal);
   const progress=entries.filter(r=>r.mission).length;
@@ -254,12 +256,20 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
  }
  function dispatch(data){
   const {type,mode,action,x,z,dir,seat,drink}=data;
+  const restricted=train.restrict(self.id,data);
+  if(restricted==='railClear')return emit({type:'move',id:self.id,x:self.x,z:self.z,dir:self.dir,rail:true});
+  if(restricted)return type==='move'?undefined:error(restricted);
   switch(type){
+   case 'train':{
+    const reason=train.command(self,action);
+    if(reason)return error(reason);
+    return;
+   }
    case 'ping':
     if(credit())save();
     return emit({type:'pong'});
    case 'logout':
-    stopStudy();online=false;return emit({type:'logout',reason:'logout'});
+    stopStudy();train.dispose();online=false;return emit({type:'logout',reason:'logout'});
    case 'leaderboard':{
     const {id,nick,section,xp}=self;
     const units=Object.entries(personal.journal).map(([i,r])=>[Number(i),completion(r)]).filter(([,flags])=>flags);
@@ -308,7 +318,7 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
     if(self.hovering&&(action==='cancel'||action==='hover'&&data.active===false)){
      if(data.landing!=null){
       const l=data.landing;
-      if(!position(l)||Math.abs(l.x)>55.25||Math.abs(l.z)>49.5)return error();
+      if(!position(l)||!worldBound(l.x,l.z))return error();
       Object.assign(self,{x:l.x,z:l.z,dir:l.dir});
      }
      delete self.altitude;
@@ -349,13 +359,13 @@ export function createStudentPreview(receive,{sampleAlbum=false}={}){
  function start(){
   if(disposed||online)return false;
   online=true;
-  emit({type:'welcome',id:self.id,players:[self,...peers],private:personal,open,current,notes,questions:recent(),week,live:null,stats:{}});
+  emit({type:'welcome',id:self.id,players:[self,...peers],train:train.snapshot(),private:personal,open,current,notes,questions:recent(),week,live:null,stats:{}});
   return true;
  }
  function send(data){
   if(!online||disposed)return false;
   dispatch(data??{});return true;
  }
- function dispose(){stopStudy();disposed=true;online=false}
+ function dispose(){stopStudy();train.dispose();disposed=true;online=false}
  return {start,send,dispose};
 }

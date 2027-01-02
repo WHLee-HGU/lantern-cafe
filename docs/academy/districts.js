@@ -1,9 +1,9 @@
 import {sites,water} from './land-map.js';
-const publicSites=new Set(['academy','cafe','stars','library']);
+const publicSites=new Set(['academy','cafe','stars','library','rail','lake']);
 export function available(id,lessons){
  return publicSites.has(id)||lessons.has(id);
 }
-// Keep paths between public buildings open. Each topic site has a short
+// The station and lake are also public. Lesson releases still gate learning. Each topic site has a short
 // approach. Releasing the first lesson opens that site for the whole class.
 export function threshold(x,z,open){
  for(const s of sites){

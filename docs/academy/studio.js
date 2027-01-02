@@ -1,6 +1,6 @@
 import {node,btn,tools,body,openPage,page,toast,close,row,desc,pic,textField} from './ui.js';
 import {roles,titles,presets,portrait,drawCup} from './art.js?v=14';
-import {drinks,level,levels,perks} from './economy.js?v=16';
+import {drinks,level,levels,perks} from './economy.js?v=21';
 export {level};
 
 const names={cat:'고양이',bunny:'토끼',dino:'공룡',sprout:'새싹',rice:'주먹밥',puff:'솜뭉치',fox:'여우',otter:'수달',owl:'부엉이',bear:'곰'};

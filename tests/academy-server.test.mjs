@@ -1032,3 +1032,77 @@ test('flight altitude is public only in flight and a landing includes the select
  assert.equal(peer.last.player.altitude,undefined);
  assert.equal(peer.last.player.hovering,false);
 });
+
+test("railway authority survives wake and handoff, releases on disconnect and resets with an empty room",async t=>{
+ t.mock.timers.enable({apis:["Date","setTimeout"],now:1800000000000});
+ const f=setup(),a=await f.enrolled("professor"),b=await f.enrolled(),c=await f.enrolled("B");
+ const train=(ws,action)=>f.send(ws,{type:"train",action,x:0,z:36,xp:9999,driver:ws.id,distance:100,riders:[ws.id]});
+ const platform={type:"move",x:0,z:36,dir:1};
+ assert.equal((await train(a,"drive")).reason,"trainNear");
+ await f.send(c,{type:"sit",seat:"ic1"});
+ assert.equal((await train(c,"board")).reason,"trainNear");
+ await f.send(c,{type:"stand",x:0,z:36,dir:1});
+ assert.equal((await train(c,"drive")).reason,"trainDriver");
+ await f.send(a,platform);await f.send(b,platform);
+ await f.send(a,hover(true));
+ assert.equal((await train(a,"board")).reason,"trainNear");
+ await f.send(a,hover(false));
+ f.room.save(b,f.room.clients.get(b),{...f.room.member(b.id),xp:levels[9]});
+ const [first,second]=await Promise.all([train(a,"drive"),train(b,"drive")]);
+ assert.deepEqual(first.train,{distance:0,driver:a.id,running:false,riders:[a.id],blocked:[]});
+ assert.equal(second.reason,"trainBusy");
+ assert.deepEqual((await train(b,"board")).train.riders,[a.id,b.id]);
+ for(const action of ["start","release","stop"])assert.equal((await train(b,action)).reason,"forbidden");
+ for(const command of [{type:"sit",seat:"ic1"},{type:"stand",x:25,z:23,dir:1},hover(true)]){
+  assert.equal((await f.send(a,command)).reason,"trainRide");
+ }
+ await f.send(a,{type:"move",x:25,z:23,dir:1});
+ assert.equal(a.attachment.player.x,0);
+ f.room.train.dispose();f.wake();
+ const replacement=await f.connect();
+ const w=await f.send(replacement,{type:"resume",token:a.token});
+ assert.equal(w.train.driver,a.id);
+ assert.deepEqual(w.train.riders,[a.id,b.id]);
+ assert.equal((await train(replacement,"start")).train.running,true);
+ assert.equal((await train(c,"board")).reason,"trainJump");
+ for(let i=0;i<10;i++)t.mock.timers.tick(200);
+ f.room.webSocketClose(replacement,1000);
+ const stopped=b.received.findLast(m=>m.type==="train").train;
+ assert.deepEqual(stopped.riders,[b.id]);
+ assert.equal(stopped.running,false);
+ assert.equal(stopped.driver,null);assert.ok(stopped.distance>0);
+ assert.equal((await train(b,"drive")).train.driver,b.id);
+ f.room.webSocketClose(b,1000);
+ assert.ok(f.room.train.snapshot().distance>0);
+ f.room.webSocketClose(c,1000);
+ assert.equal(f.room.train.snapshot().distance,0);
+ f.wake();
+ const newcomer=await f.enrolled();
+ assert.deepEqual(newcomer.last.train,{distance:0,driver:null,running:false,riders:[],blocked:[]});
+});
+
+test("both classes see the same railway stop and the displaced pedestrian receives the authoritative move",async t=>{
+ t.mock.timers.enable({apis:["Date","setTimeout"],now:1800000000000});
+ const f=setup(),driver=await f.enrolled("professor"),a=await f.enrolled("A"),b=await f.enrolled("B");
+ const run=(ws,action)=>f.send(ws,{type:"train",action});
+ const front={type:"move",x:10,z:40.5,dir:-1};
+ await f.send(a,front);await f.send(driver,{type:"move",x:0,z:36,dir:1});
+ await run(driver,"drive");
+ const stop=await run(driver,"start");
+ assert.deepEqual(stop.train.blocked,[a.id]);
+ assert.deepEqual(stop,b.last);
+ assert.deepEqual(stop,a.last);
+ for(let i=0;i<25;i++)t.mock.timers.tick(200);
+ assert.equal(a.last.train.distance,0);
+ assert.deepEqual(a.last.train.blocked,[]);
+ const move=a.received.at(-2);
+ assert.deepEqual(b.received.at(-2),move);
+ assert.equal(move.rail,true);
+ assert.equal(move.id,a.id);
+ assert.ok(Math.abs(move.z-front.z)>2);
+ assert.equal(a.attachment.player.z,move.z);
+ assert.deepEqual(await f.send(a,front),move,"a stale packet must not undo the forced clearance");
+ t.mock.timers.tick(200);
+ assert.ok((await run(driver,"stop")).train.distance>0);
+ assert.deepEqual((await run(driver,"release")).train.driver,null);
+});
