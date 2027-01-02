@@ -41,7 +41,7 @@ const animate=area=>{
  };
 };
 
-export function renderLab(container,{unit,lab=null,lesson=null,following=false,onLab=()=>{},source,catalog,canOpen,openUnit}){
+export function renderLab(container,{unit,lab=null,lesson=null,following=false,onLab=()=>{},onLabAction=()=>{},source,catalog,canOpen,openUnit}){
  const def=labs[unit];if(!def)throw new RangeError('Unknown lesson');
  const root=node('div','alc alc-lab'),wrap=node('div','alc-wrap');
  root.dataset.paired=[8,10,11,12,16,17].includes(unit)?'yes':'no';
@@ -62,7 +62,7 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
  const meters=node('div','lab-values'),art=node('div','alc-art'),caption=node('div','lab-caption');
  const details=node('section','lab-aside'),program=node('div','lab-program'),note=node('div','lab-note');
  const teaching=teachingPane({node,control,root,container,unit,lesson,def,following,catalog,canOpen,openUnit,
-  jump:(sample,n)=>{editor(false);run(sample,n);stage.scrollIntoView?.({block:'nearest'})},
+  jump:(sample,n)=>{editor(false);manualRun(sample,n);stage.scrollIntoView?.({block:'nearest'})},
   share:()=>{pause();sendState(snapshot())},
   source:source?()=>{pause();source(snapshot())}:null
  });
@@ -128,7 +128,20 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   if(root.dataset.paired==='yes'&&root.dataset.view==='lab'&&globalThis.matchMedia?.('(max-width:720px)')?.matches)
    art.scrollIntoView?.({block:'nearest'});
  }
- function go(target){pause();paint(target);keepDiagramVisible()}
+ // Initialization, playback and live synchronization also call paint/run.
+ // Only user controls can report a change to the trace.
+ function go(target){
+  const before=step;
+  pause();paint(target);keepDiagramVisible();
+  if(!following&&step!==before&&alive())onLabAction();
+ }
+ function manualRun(input,n){
+  const previous=trace.input,before=step;
+  if(!run(input,n))return false;
+  const changed=trace.input.some((v,i)=>v!==previous[i])||(n!==undefined&&step!==before);
+  if(!following&&changed&&alive())onLabAction();
+  return true;
+ }
  function advance(){
   if(!alive()){pause();return}
   if(document.hidden){pause();return}
@@ -173,7 +186,7 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
  speed.value=String(delay);speed.onchange=()=>{delay=Number(speed.value)};
  track.oninput=()=>go(Number(track.value));
  if(!following){
-  def.samples.forEach((sample,i)=>examples.append(control('Case '+(i+1),'예제 '+(i+1),()=>run(sample))));
+  def.samples.forEach((sample,i)=>examples.append(control('Case '+(i+1),'예제 '+(i+1),()=>manualRun(sample))));
  }
  inputs.append(examples);
  if(!following)inputs.append(edit);
@@ -186,13 +199,13 @@ export function renderLab(container,{unit,lab=null,lesson=null,following=false,o
   if(!options){field.maxLength=96;field.autocomplete='off';field.spellcheck=false}
   field.name='value'+i;field.disabled=following;
   field.addEventListener('input',pause);
-  field.addEventListener('change',()=>{if(options)run(inputsList.map(el=>el.value))});
+  field.addEventListener('change',()=>{if(options)manualRun(inputsList.map(el=>el.value))});
   inputsList.push(field);
   lab.append(node('span','',name,ko),field);inputs.append(lab);
  });
  if(!following){
   const apply=control('Apply','입력 적용',null,'alc-main');apply.type='submit';inputs.append(apply);
-  inputs.onsubmit=e=>{e.preventDefault();if(run(inputsList.map(el=>el.value)))editor(false)};
+  inputs.onsubmit=e=>{e.preventDefault();if(manualRun(inputsList.map(el=>el.value)))editor(false)};
   controls.append(reset,prev,play,nextButton,finish,track,count,speed);
  }else controls.append(track,count);
  visual.append(stage,art,meters);

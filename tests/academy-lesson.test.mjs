@@ -163,6 +163,57 @@ test('presenter navigation and practice feedback across every unit',t=>{
  }
 });
 
+test('only a seated student actively manipulating an earlier lab sends one minimal review event per visit',async t=>{
+ const previous=globalThis.document,ids={};
+ globalThis.document=Object.assign(new Element(),{
+  createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag),
+  getElementById:id=>ids[id]??=new Element()
+ });
+ t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous});
+ const {classrooms}=await import('../docs/academy/classroom.js');
+ const {panel,body}=ids;
+ panel.showModal=()=>{panel.open=true};
+ const state={open:[11,12],current:11,personal:{journal:{}},termTracking:true};
+ const student={role:'student',seat:'ic0'},events=[];
+ const study=classrooms({state,me:()=>student,send:message=>{events.push(message);return true}});
+ const click=label=>body.querySelectorAll('button').find(b=>b.textContent===label).click();
+ let advance;
+ t.mock.method(globalThis,'setTimeout',(fn,ms)=>{if(ms===880)advance=fn});
+ study.openLab(11);click('→');
+ state.current=12;click('→'); // A newly released topic doesn't turn an open lab into a return visit.
+ for(const flag of [false,undefined,'true']){
+  state.termTracking=flag;study.openLab(11);click('→');
+ }
+ state.termTracking=true;
+ for(const role of ['professor','ta1']){
+  student.role=role;study.openLab(11);click('→');
+ }
+ student.role='student';state.preview=true;study.openLab(11);click('→');
+ state.preview=false;study.openLab(11);
+ student.seat=null;click('→');student.seat='il0';
+ state.live={unit:11,lab:{input:labs[11].samples[0],step:1}};
+ study.follow();state.live.lab.step++;study.onPresent(false);
+ state.live=null;study.clearSession();
+ study.openLab(11);click('Concepts');click('← Back to lab');click('Show why');
+ click('Case 1');
+ const form=body.querySelector('.lab-fields'),field=form.querySelector('input');
+ const apply=()=>form.onsubmit({preventDefault(){}});
+ apply();field.value='invalid';apply();
+ click('Play');advance();click('Pause');
+ assert.deepEqual(events,[]);
+ click('→');click('→');click('Case 2');
+ const review={type:'reviewAction',unit:11};
+ assert.deepEqual(events,[review]);
+ study.openLab(11);
+ assert.deepEqual(events,[review],'restoring the saved case does not count');
+ click('Case 1');click('→');
+ assert.deepEqual(events,[review,review]);
+ study.openLab(11);
+ const data=body.querySelector('.lab-fields');
+ data.querySelector('input').value='sr rv';data.onsubmit({preventDefault(){}});
+ assert.deepEqual(events,[review,review,review]);
+});
+
 test('lecturer lab controls, whole-trace playback, scrub, editing and read-only in-place following',t=>{
  const previous=globalThis.document;
  globalThis.document={createElement:tag=>new Element(tag)};

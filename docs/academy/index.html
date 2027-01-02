@@ -9,6 +9,7 @@
  <title>Highbell Academy · Algorithm World</title>
  <link rel="manifest" href="site.webmanifest">
  <link rel="icon" href="../lantern.svg"><link rel="apple-touch-icon" href="../icon-180.png">
+ <link rel="stylesheet" href="term-report.css?v=1"><link rel="stylesheet" href="term-pulse.css?v=1">
  <link rel="stylesheet" href="academy.css?v=19"><link rel="stylesheet" href="lessons.css?v=3"><link rel="stylesheet" href="studio.css?v=3"><link rel="stylesheet" href="expansion.css?v=3"><link rel="stylesheet" href="play.css?v=5"><link rel="stylesheet" href="lab-guide.css?v=12">
  <link rel="stylesheet" href="learning-path.css?v=23">
  <link rel="stylesheet" href="review-desk.css">
@@ -56,6 +57,9 @@
     <label><span data-ko="수업용 비밀번호 · 10자 이상, 학교 비밀번호와 다르게 설정하세요">Password</span><input name="password" type="password" minlength="10" maxlength="128" required autocomplete="current-password" placeholder="At least 10 characters"></label>
     <small id="privacy" hidden data-ko="계정 정보와 학습 기록은 수업 서버에 저장됩니다. 다른 사람에게는 닉네임과 캐릭터, 활동 상태와 XP가 보입니다. 학교 비밀번호를 재사용하지 마세요.">Use a new password. The class server stores your account and learning journal. Classmates see your nickname, character, status and XP.</small>
     <small class="progress-notice" data-ko="수업의 두 분반에서 오프라인 학생을 포함한 닉네임, XP와 단원별 활동 완료 여부를 확인합니다. 답안, 자기평가 점수와 메모는 비공개입니다.">Both sections see student nicknames, XP and completed activities by topic, even when offline. Answers, self-ratings and notes stay private.</small>
+    <details class="term-notice"><summary data-ko="수업 개선용 학기 통계와 자율 설문 안내">Course analytics &amp; optional check-ins</summary>
+     <span data-ko="2027년 3월 1일~6월 20일에 학습 활동, 첫 미션 시도 결과, 지난 Lab 조작, 주변 학습석 이용 여부, 공개 질문·답변 참여를 수업 개선용으로 집계합니다. 교수자 보고에는 단체 통계만 포함하며 채팅·답안 원문은 제외합니다. 설문은 자율이며 성적과 무관합니다. 별도의 개인별 집계 기록은 9월 1일부터 정리하며 기존 계정과 학습 기록은 유지됩니다.">Mar 1–Jun 20, 2027 · Class summaries count learning activities, first mission outcomes, review actions, nearby study seating and public Q&amp;A participation. Reports for the professor use grouped data without chat or answer text. Surveys are optional and ungraded. Separate activity counters are cleared from Sep 1. Your account and journal remain.</span>
+    </details>
     <p id="reason" role="status"></p>
     <button id="enter" class="solid" type="submit" data-ko="학교에 들어가기">Enter campus</button>
    </form>
@@ -89,6 +93,6 @@
  </dialog>
  <div id="alert" role="status" hidden></div><div id="gloss" role="tooltip" lang="ko" hidden></div>
  <script src="../controls.js"></script>
- <script type="module" src="app.js?v=23"></script>
+ <script type="module" src="app.js?v=24"></script>
 </body>
 </html>

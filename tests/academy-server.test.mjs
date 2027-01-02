@@ -1106,3 +1106,79 @@ test("both classes see the same railway stop and the displaced pedestrian receiv
  assert.ok((await run(driver,"stop")).train.distance>0);
  assert.deepEqual((await run(driver,"release")).train.driver,null);
 });
+
+test("term reports require professor auth, persist by KST week and count confirmed student actions only",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse('2027-03-09T10:00:00+09:00')});
+  const h=setup(),prof=await h.enrolled('professor'),ta=await h.enrolled('ta1');
+  const people=[];
+  for(let i=0;i<5;i++)people.push(await h.enrolled('A'));
+  const student=people[0], ask={type:'termReport',period:'mid'};
+  for(const who of [student,ta])assert.equal((await h.send(who,ask)).reason,'forbidden');
+  assert.equal((await h.send(prof,{...ask,period:'other'})).reason,'invalid');
+  const welcome=student.received.find(m=>m.type==='welcome');
+  assert.equal(welcome.pulseWeek,2);
+  assert.equal(welcome.termTracking,true);
+  await h.send(prof,{type:'release',unit:1,open:true});
+  const lab={type:'reviewAction',unit:0};
+  await h.send(student,lab);
+  await h.send(student,{type:'sit',seat:'l11'});
+  await h.send(student,{...lab,unit:1});
+  await h.send(student,{...lab,unit:2});
+  await h.send(student,{type:'journal',unit:1,kind:'attempt',score:25});
+  await h.send(student,{type:'journal',unit:1,kind:'mission',score:100});
+  let all=(await h.send(prof,ask)).report.groups[0];
+  assert.equal(all.students,5);
+  assert.equal(all.reviewers,0);
+  assert.equal(all.weeks[1].seated,1);
+  assert.equal(all.units[0].attempted,1);
+  assert.equal(all.units[0].firstPass,null);
+  await h.send(student,lab);
+  await h.send(student,lab);
+  for(const user of people){
+    const m={type:'termPulse',week:2,values:[1,2,3,4,5]};
+    assert.equal((await h.send(user,m)).recorded,true);
+    assert.equal((await h.send(user,m)).recorded,false);
+  }
+  h.wake();
+  const response=await h.send(prof,ask);
+  all=response.report.groups[0];
+  assert.equal(all.reviewers,1);
+  assert.equal(all.repeatReviewers,0);
+  assert.deepEqual(all.pulse,[]); // Publish the aggregate only after the survey week.
+  assert.equal(all.units.find(u=>u.unit===1).mission,1);
+  for(const user of [ta,...people]){
+    assert.ok(!user.received.some(x=>x.type==='termReport'));
+    assert.ok(!JSON.stringify(response).includes(user.id));
+  }
+  assert.doesNotMatch(JSON.stringify(response),/Mooncake|Private Name|@|author|token|answers|nick|password/);
+  assert.equal(h.room.closedReport('mid'),null);
+  t.mock.timers.tick(50*86400000);
+  const env={ACADEMY:{get:()=>h.room,idFromName:s=>s}};
+  await worker.scheduled({scheduledTime:Date.now()},env);
+  assert.equal(h.room.closedReport('mid').status,'closed');
+  assert.equal(h.room.closedReport('mid').groups[0].pulse[0].pressure,5);
+  assert.equal(h.room.closedReport('mid').groups[0].pulse[0].presence,0);
+  assert.equal(h.room.closedReport('final'),null);
+  await h.send(prof,ask);
+  assert.ok(!prof.received.at(-1).report);
+});
+
+test("report reader authorizes only a scoped header and cannot access a live class",async()=>{
+  const bearer='3'.repeat(64),url='https://example.com/term-report/2027-1/mid';
+  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bearer))).toString('hex');
+  let count=0,closed=false;
+  const env={TERM_READER_SHA256:hash,ACADEMY:{get:()=>({closedReport(p){
+    count++;return closed?{period:p,status:'closed',groups:[]}:null;
+  }}),idFromName:v=>v}};
+  const send=(key,extra={},path=url)=>worker.fetch(new Request(path,{headers:{Authorization:'Bearer '+key,...extra}}),env);
+  assert.equal((await send('4'.repeat(64))).status,404);
+  assert.equal((await send(bearer,{Origin:'https://example.com'})).status,404);
+  assert.equal((await send(bearer,{},url+'?s=1')).status,404);
+  assert.equal((await send(bearer,{},url+'dle')).status,404);
+  assert.equal(count,0);
+  assert.equal((await send(bearer)).status,204);
+  closed=true;
+  const reply=await send(bearer);
+  assert.match(reply.headers.get('Cache-Control'),/no-store/);
+  assert.deepEqual(await reply.json(),{period:'mid',status:'closed',groups:[]});
+});

@@ -1,7 +1,7 @@
 import {fullscreenButton} from './display.js';
-import {isReview,currentUnit,needsReviewSeat} from './review-rule.js';
-import {units,renderLesson} from './lessons.js?v=13';
-import {labs} from './lessons-lab.js?v=13';
+import {atReviewSeat,isReview,currentUnit,needsReviewSeat} from './review-rule.js';
+import {units,renderLesson} from './lessons.js?v=24';
+import {labs} from './lessons-lab.js?v=24';
 import {overviewTopic,isOverviewTopic} from './course-overview.js';
 import {topicPath,tutorialView} from './learning-path.js?v=23';
 import {pathProgress} from './study-steps.js';
@@ -9,7 +9,7 @@ import {referencePages} from './pages.js';
 import {sites} from './land-map.js';
 import {$,node,btn,tools,body,panel,openPage,page,toast,close,row,desc,textField} from './ui.js';
 export const unitNo=i=>String(i).padStart(2,'0');
-export function classrooms({state,me,send,reviewDesk,activities,album,travel,here,studyQuest,fieldQuest,leaderboard,slidePage}){
+export function classrooms({state,me,send,reviewDesk,activities,album,travel,here,studyQuest,fieldQuest,leaderboard,slidePage,termButton}){
  const record=i=>state.personal.journal[i]||{};
  const can=i=>me().role!=='student'||state.open.includes(i);
  const prof=()=>me()?.role==='professor';
@@ -135,6 +135,7 @@ export function classrooms({state,me,send,reviewDesk,activities,album,travel,her
   if(activities&&!only)tools.append(btn('Workshop','공동 미션과 경쟁 챌린지 체험',()=>activities('workshop')));
   if(can(0))tools.append(btn('Course overview','과목 전체 개요와 선택 체험',()=>openOverview(),'solid'));
   tools.append(guideButton(),rankButton());
+  const term=termButton?.();if(term)tools.append(term);
   if(me().role==='student'&&state.open.length>1)body.append(desc(
    'Unit '+unitNo(current())+' is current. Review earlier materials at a café or library table. Choose Open lab to find a seat.',
    '최근 공개 단원은 '+unitNo(current())+'입니다. 이전 자료는 카페나 도서관에 앉아서 복습해요. Open lab을 누르면 빈자리를 고를 수 있습니다.'));
@@ -260,14 +261,23 @@ export function classrooms({state,me,send,reviewDesk,activities,album,travel,her
   const source=state.preview||watching||broadcast?null:snapshot=>{
    active.lab=snapshot;changePage(referencePages[i][0]);
   };
+  // A current lab left open across a release isn't a return visit. Check
+  // eligibility again at the first manual action in case access changed.
+  const reviewing=()=>state.termTracking===true&&!state.preview&&me()?.role==='student'&&
+   atReviewSeat(me())&&isReview(state.open,state.current,i,mode,state.personal.journal);
+  let pendingReview=mode==='lecture'&&!watching&&!broadcast&&reviewing();
   active.viewer=renderLesson(reader,{unit:i,mode,lab:lesson.lab,following:watching,source,
-   catalog:units,canOpen:can,openUnit:watching||broadcast?null:j=>launch(j,'lecture'),onLab:value=>{
+   catalog:units,canOpen:can,openUnit:watching||broadcast?null:j=>launch(j,'lecture'),
+   onLabAction:()=>{
+    if(!pendingReview||lesson!==active||!page('study')||!reviewing())return;
+    if(send({type:'reviewAction',unit:i}))pendingReview=false;
+   },onLab:value=>{
    if(lesson!==active||watching||!page('study')||active.ending)return;
    lesson.lab=value;if(lesson.broadcast)present(i,value);else saveLab(i,value);
   },onResult:correct=>{
    if(active!==lesson||!page('study')||watching||mode==='lecture'||me().role!=='student')return;
    if(needsSeat(i,mode))return requestSeat(i,()=>launch(i,mode));
-   send({type:'journal',unit:i,kind:correct?mode:'attempt',score:correct?100:0});
+   send({type:'journal',unit:i,kind:correct?mode:'attempt',score:correct?100:0,...(!correct&&mode==='makeup'?{practice:true}:{})});
   }});
  }
  document.addEventListener('keydown',e=>{

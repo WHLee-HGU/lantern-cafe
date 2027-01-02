@@ -16,12 +16,13 @@ import {fieldNotes} from './field-notes.js?v=18';
 import {sites,seats as terrace,paths,walkable} from './land-map.js?v=21';
 import {rooms,indoorSeats,roomAt,indoorWalk} from './inn-map.js';
 import {fieldTrips} from './quest.js?v=23';
-import {units} from './lessons.js?v=13';
+import {units} from './lessons.js?v=24';
 import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=14';
 import {available} from './districts.js?v=21';
 import {renderLeaderboard} from './leaderboard.js?v=13';
-import {classrooms} from './classroom.js?v=23';
+import {classrooms} from './classroom.js?v=24';
+import {termPanel} from './term.js?v=1';
 import {studio} from './studio.js?v=21';
 import {commons} from './commons.js?v=23';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
@@ -113,7 +114,8 @@ function launch(){
 }
 const activities=key=>workshop(key,()=>study.courses());
 const review=reviewDesk({state,me,send,lessons:()=>study.courses()});
-const shared={state,me,send,reviewDesk:review,activities,album:()=>album.open(),trigger:actions.trigger,travel,here,logout,enter,slidePage,studyQuest:(reader,i)=>trips.study(reader,i),fieldQuest:(i,options)=>trips.start(i,options),leaderboard};
+const term=termPanel({state,me,send,lessons:()=>study.courses()});
+const shared={state,me,send,termButton:term.button,reviewDesk:review,activities,album:()=>album.open(),trigger:actions.trigger,travel,here,logout,enter,slidePage,studyQuest:(reader,i)=>trips.study(reader,i),fieldQuest:(i,options)=>trips.start(i,options),leaderboard};
 const trips=fieldTrips({...shared,status,reset:()=>world?.reset(),flat:()=>flat,review:()=>study.journal(),reopen:(i,tabletop)=>{
  review.choose(i,()=>{trips.restart(i);study.openQuest(i,tabletop)});
 }});
@@ -236,6 +238,7 @@ function receive(m){
   if(!resuming)secrets.load();
   form.reset();$('gate').hidden=true;$('hud').hidden=false;
   lock(false);social.autoplay();status();near(me(),true);
+  const termNotice=term.welcome(m,resuming,params);
   if(state.quest&&me().role==='student'&&(!state.open.includes(state.quest.i)||state.quest.seatedReplay&&!atReviewSeat(me())))trips.leave();
   if(!resuming){
    if(!riding(state,uid)&&!me().seat&&me().x===0&&me().z===0&&state.people.size>1){
@@ -263,7 +266,7 @@ function receive(m){
    else if(preview&&query.get('screen')==='leaderboard')leaderboard();
    else if(preview&&query.get('screen')==='tutorial')study.tutorial();
    else if(preview&&query.get('screen')==='lessons')study.courses();
-   if(!preview)toast(me().role==='professor'?'Open a lab in Lessons to teach live or release the unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
+   if(!preview&&!termNotice)toast(me().role==='professor'?'Open a lab in Lessons to teach live or release the unit.':'Walk with arrows or the joystick. Open Map to travel.','마우스로 시점 회전 · 길게 눌러 한국어 보기');
   }else{
    if(last?.seat&&!me().seat&&!busy(chairOf(last)))send({type:'sit',seat:last.seat});
    else if(!riding(state,uid)&&!me().seat&&last&&!last.seat&&!me().hovering)relocate(last.hovering?landingPoint(last,unlocked):last);
@@ -275,6 +278,8 @@ function receive(m){
  if(!me())return;
  const p=state.people.get(m.id);
  switch(m.type){
+  case 'termReport':case 'termPulse':term.receive(m);break;
+  case 'termInfo':term.welcome(m,true,params);if(page('term-pulse'))study.courses();break;
   case 'leaderboard':{
    if(!page('leaderboard')||!Array.isArray(m.members))break;
    clearTimeout(boardTimeout);boardNotice.hidden=true;
@@ -539,6 +544,7 @@ function leaderboard(){
  boardView=null;
  const refresh=btn('Refresh','현재 순위와 진도 다시 불러오기',requestBoard);
  tools.append(btn('Lessons','전체 강의',()=>study.courses()),btn('Online now','현재 접속자',roster),refresh);
+ const insight=term.button();if(insight)tools.append(insight);
  if(preview)body.append(node('small','preview-label','Student preview · Sample classmates only.','학생 체험용 예시 순위입니다. 실제 수업 정보는 없습니다.'));
  boardNotice=node('p','micro');boardNotice.setAttribute('role','status');body.append(boardNotice);
  function requestBoard(){

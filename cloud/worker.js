@@ -39,9 +39,34 @@ function originAllowed(origin) {
     /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/.test(origin);
 }
 
+// The reporting device has no account access. Its single-purpose bearer is
+// stored locally by the OS. Only the verifier is configured on the Worker.
+async function closedReport(request, env, url) {
+  const headers = { "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff" };
+  const reject = () => new Response(null,{status:404,headers});
+  const match = /^\/term-report\/2027-1\/(mid|final)$/.exec(url.pathname);
+  if (!match || url.search || request.method!=="GET" || request.headers.has("Origin") ||
+      !env.ACADEMY || !env.TERM_READER_SHA256) return reject();
+  const bearer = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("Authorization")??"");
+  if (!bearer) return reject();
+  const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bearer[1]));
+  const hash = Array.from(new Uint8Array(digest), v=>v.toString(16).padStart(2,"0")).join("");
+  if (hash !== env.TERM_READER_SHA256) return reject();
+  const result = await env.ACADEMY.get(env.ACADEMY.idFromName("academy-v1")).closedReport(match[1]);
+  if (!result) return new Response(null,{status:204,headers});
+  return new Response(JSON.stringify(result),{headers:{...headers,"Content-Type":"application/json"}});
+}
+
 export default {
+  async scheduled(controller, env) {
+    // At 00:05 KST, independent of open WebSockets. Retry on subsequent days.
+    const at = controller.scheduledTime;
+    if(at>=Date.parse("2027-04-26T00:00:00+09:00") && at<Date.parse("2027-10-01T00:00:00+09:00"))
+      await env.ACADEMY.get(env.ACADEMY.idFromName("academy-v1")).finalizeTerm();
+  },
   fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/term-report/")) return closedReport(request,env,url);
     if (url.pathname.startsWith("/page/")) {
       const origin = request.headers.get("Origin");
       return originAllowed(origin) ? reference(request,env,origin) : new Response(null,{status:403});

@@ -9,7 +9,8 @@ import { indoorSeats, roomAt, furniture } from "../docs/academy/inn-map.js";
 import { drinks, levels } from "../docs/academy/economy.js";
 import { archivePage, awardPost, directMessage, postQuestion, postAnswer, questionLimit, removePost, validWeek } from "../docs/academy/question-board.js";
 import { completion } from "../docs/academy/study-steps.js";
-import { needsReviewSeat } from "../docs/academy/review-rule.js";
+import { needsReviewSeat, atReviewSeat } from "../docs/academy/review-rule.js";
+import { termWeek, observe, termInfo, termReport, closeReports, periodOK } from "./term.js";
 
 // This object never joins an anonymous /ws room. The admission secret belongs
 // in the Worker secret ACADEMY_CODES, never in wrangler.jsonc or a client URL.
@@ -182,6 +183,12 @@ export class AcademyRoom extends DurableObject {
     const member = this.read("member:" + token.slice(0,32));
     return member?.access?.hash === hash && member.access.expires > Date.now() ? normalize(member) : null;
   }
+  // Internal DO RPC. HTTP can only request already closed aggregate periods.
+  finalizeTerm() { closeReports(this.kv); }
+  closedReport(period) {
+    const report = termReport(this.kv,period);
+    return report?.status === "closed" ? report : null;
+  }
   async verifyAccess(token, unit, slide) {
     if (!isUnit(unit) || !Number.isInteger(slide) || slide < 1 || slide > 60) return false;
     const member = await this.#tokenMember(token);
@@ -291,12 +298,14 @@ export class AcademyRoom extends DurableObject {
     const initial = previous ?? { x: 0, z: 0, dir: 1, seat: null, mode: "focus" };
     s.player = { hovering: false, ...initial, ...publicFields(member) };
     s.version = 4;
+    s.termWeek = termWeek();
     s.expires = member.access.expires;
     s.seen = Date.now();
     ws.serializeAttachment(s);
     players.push(this.visible(s.player, true));
     this.expireNotes();
-    send(ws, { type: "welcome", id, token, players, private: privateFields(member), train: this.train.snapshot(),
+    observe(this.kv,s.player,"visit");
+    send(ws, { type: "welcome", ...termInfo(this.kv,s.player), id, token, players, private: privateFields(member), train: this.train.snapshot(),
       open: this.open, current: this.current, live: this.live, notes: this.notes, stats: this.stats,
       questions: this.questions.slice(-questionLimit), week: this.week });
     for (const p of supplements) send(ws, { type: "player", player: this.visible(p) });
@@ -502,6 +511,10 @@ export class AcademyRoom extends DurableObject {
       member.coins += award[1];
     }
     member.journal[unit] = record;
+    const metric = kind === "read" ? "lab" : kind === "assess" ? "reflection" : kind === "work" ? "report" : kind;
+    if (!(kind === "attempt" && data.practice && record.mission) && (kind !== "work" || record.answers.every(Boolean)) && (kind !== "assess" || record.rating || record.note)) {
+      observe(this.kv, s.player, "journal", {unit, kind:metric});
+    }
     this.save(ws, s, member);
   }
   buy(ws, s, { drink }) {
@@ -683,6 +696,7 @@ export class AcademyRoom extends DurableObject {
       if (!validWeek(week)) return fail(ws, "invalid");
       const created = postQuestion(this.questions, crypto.randomUUID(), p, text, week);
       this.#storeThread(created);
+      observe(this.kv,p,"ask");
       return this.#announceQuestions();
     }
     const answering = type === "answer" || type === "publishAnswer";
@@ -715,6 +729,7 @@ export class AcademyRoom extends DurableObject {
     if (answering && !privateAnswer) {
       if (share && this.kv.get("removed-answer:" + answerId)) return fail(ws, "forbidden");
       if (!postAnswer(q, answerId, p, text)) return fail(ws, "invalid");
+      observe(this.kv,p,"help");
       this.#storeThread(q);
       return this.#announceQuestions();
     }
@@ -818,6 +833,28 @@ export class AcademyRoom extends DurableObject {
       if (reason) fail(ws, reason);
       return;
     }
+    if (type === "termReport") {
+      if (p.role !== "professor") return fail(ws,"forbidden");
+      if (!periodOK(data.period)) return fail(ws,"invalid");
+      if (!take(s,"termReport",1,4)) return fail(ws,"slow");
+      return send(ws,{type:"termReport",report:termReport(this.kv,data.period)});
+    }
+    if (type === "termPulse") {
+      if (p.role !== "student") return fail(ws,"forbidden");
+      const recorded = observe(this.kv,p,"pulse",data);
+      return send(ws,{type:"termPulse",recorded,...termInfo(this.kv,p)});
+    }
+    if (type === "reviewAction") {
+      // Validate the authenticated seat and release order. Ignore all client
+      // metadata, timestamps and untrusted claims about nearby peers.
+      const unit = data.unit, now = Date.now();
+      if (p.role === "student" && isUnit(unit) && this.open.includes(unit) && unit !== this.current && atReviewSeat(p)) {
+        const afterSeat = s.firstTable?.seat === p.seat && s.firstTable.week === termWeek(now)
+          && now >= s.firstTable.at && now - s.firstTable.at <= 600000;
+        observe(this.kv,p,"lab",{unit,afterSeat},now);
+      }
+      return;
+    }
     if (type === "archive") {
       if (!Number.isSafeInteger(data.request) || data.request < 0) return fail(ws, "invalid");
       const page = archivePage(this.questions, data);
@@ -895,6 +932,17 @@ export class AcademyRoom extends DurableObject {
       else if (!p.seat || resting(p.seat)) s.studySince = Date.now();
       delete p.altitude;
       Object.assign(p, { x: chair.x, z: chair.z, seat: chair.id, dir: chair.dir, hovering: false });
+      delete s.firstTable;
+      if (p.role === "student" && atReviewSeat(p) && termWeek()) {
+        const now=Date.now(), space=roomAt(p.x,p.z)?.id;
+        let near=false;
+        for(const [other,session] of this.clients){
+          const q=session.player;
+          if(q?.role!=="student" || q.id===p.id || other.readyState!==1 || session.expires<=now || !atReviewSeat(q))continue;
+          if(space===roomAt(q.x,q.z)?.id && Math.hypot(p.x-q.x,p.z-q.z)<=10){near=true;break}
+        }
+        if(observe(this.kv,p,"seat",{near},now))s.firstTable={seat:p.seat,week:termWeek(now),at:now};
+      }
       if (earned) return this.save(ws, s, earned, true);
     } else if (type === "stand") {
       // Standing up and travelling are one transition. A late chair echo
@@ -905,6 +953,7 @@ export class AcademyRoom extends DurableObject {
       }
       const earned = this.credit(s, Date.now());
       p.seat = null;
+      delete s.firstTable;
       p.hovering = false;
       delete p.altitude;
       delete s.studySince;
@@ -963,6 +1012,12 @@ export class AcademyRoom extends DurableObject {
       else if (ws.readyState !== 1 || (s.player ? now - seen > 150000 : now - s.joinedAt > 180000)) {
         this.drop(ws);
         if (ws.readyState === 1) ws.close(1001, "Connection expired");
+      } else if (s.player && s.termWeek !== termWeek(now)) {
+        s.termWeek = termWeek(now);
+        delete s.firstTable;
+        observe(this.kv,s.player,"visit",{},now);
+        send(ws,{type:"termInfo",...termInfo(this.kv,s.player,now)});
+        ws.serializeAttachment(s);
       } else if (s.player?.seat && now - seen <= 45000) {
         const earned = this.credit(s, now);
         if (earned) this.save(ws, s, earned);
