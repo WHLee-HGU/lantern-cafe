@@ -3,7 +3,7 @@ import {isReview,currentUnit,needsReviewSeat} from './review-rule.js';
 import {units,renderLesson} from './lessons.js?v=13';
 import {labs} from './lessons-lab.js?v=13';
 import {overviewTopic,isOverviewTopic} from './course-overview.js';
-import {topicPath,tutorialView} from './learning-path.js?v=17';
+import {topicPath,tutorialView} from './learning-path.js?v=23';
 import {pathProgress} from './study-steps.js';
 import {referencePages} from './pages.js';
 import {sites} from './land-map.js';

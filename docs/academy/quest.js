@@ -1,3 +1,4 @@
+import {fieldBoard,attempt,divert,dragSteps,miss,rewind,bridgeQuest,route} from './quest-actions.js';
 import {atReviewSeat,needsReviewSeat} from './review-rule.js';
 import {units} from './lessons.js?v=13';
 import {portrait} from './art.js?v=14';
@@ -29,20 +30,35 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review,r
   const visit=embedded.visitFor(i);
   const q=state.quest={i,seatedReplay,h:visit.h,lab,tabletop,report,visit,actor:{...me(),x:0,z:6.1,seat:null},target:null,choose,commit};
   $('pin').replaceChildren();hud.classList.toggle('onQuest',true);box.hidden=false;
+  function spawn(){
+   q.hand=q.scan=null;q.route=null;
+   const p=bridgeQuest(i)?fieldBoard(q).pads[q.h.at(-1)??({10:5,11:1}[i]??0)]:{x:0,z:i===3?3.2:5.5};
+   q.actor.x=p.x;q.actor.z=p.z;
+  }
+  q.spawn=spawn;spawn();
   function choose(id){
    if(!q.board.pads[id]||state.quest!==q||q.board.done)return;
    if(flat())return commit(id);
    q.target=q.board.pads[id];
+   q.route=bridgeQuest(i)?route(q.board,q.actor,q.target):null;
   }
-  function commit(id){
+  q.connect=(from,to)=>{
    if(state.quest!==q||q.board.done)return;
-   q.target=null;
-   if(!q.board.valid.includes(id)){
-    feedback.textContent=q.board.valid.length?'That move breaks the rule. Try again or use Hint.':'No route from here. Undo a step.';
-    feedback.dataset.ko='조건이 맞지 않습니다. Hint로 다음 수를 확인하거나 Undo로 되돌리세요.';
+   const steps=dragSteps(q,from,to);
+   if(!steps.length){
+    [feedback.textContent,feedback.dataset.ko]=miss(q,to);
+    q.error={at:performance.now(),id:to};return;
+   }
+   for(const step of steps)commit(step);
+  };
+  function commit(id,side){
+   if(state.quest!==q||q.board.done)return;
+   q.target=q.route=null;
+   const ok=side==null?attempt(q,id):divert(q,side);
+   if(!ok){
+    [feedback.textContent,feedback.dataset.ko]=miss(q,id);
     q.error={at:performance.now(),id};return;
    }
-   q.h.push(id);
    build();
    if(q.board.done&&me().role==='student'&&!state.personal.journal[i]?.quest){
     save(q);
@@ -72,16 +88,27 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review,r
   const q=state.quest;if(!q)return;
   const {i,h}=q;
   q.target=null;q.error=null;
-  const a=q.board=trial(i,h);nearest=null;
+  const a=q.board=fieldBoard(q);nearest=null;
   const head=node('div','questTitle'),bar=node('div','questBar');
   const resume=fn=>()=>{if(state.quest===q){leave();fn()}};
   head.append(node('strong','',a.name,a.ko),node('small','',h.length+' / '+a.total));
   if(q.lab)head.append(btn('Lab','실습으로 돌아가기',resume(q.lab)));
   head.append(btn('Exit','캠퍼스로 돌아가기',leave));
-  feedback=node('small','trail',a.detail||'Tap a rune or walk up and press E.','표식을 누르거나 가까이 걸어가 E를 누르세요.');
+  feedback=node('small','trail',a.detail||'Tap an object or walk up and press E.',a.detail?'현재 상태 · '+a.detail:'물건을 누르거나 가까이 걸어가 E를 누르세요.');
   feedback.setAttribute('role','status');
   const progress=node('progress');progress.value=h.length;progress.max=a.total;
-  box.replaceChildren(head,progress,node('div','objective',a.done?'The path is lit!  '+a.detail:a.goal,a.done?'모든 단계를 완성했습니다.':a.guide),feedback);
+  box.replaceChildren(head,progress,node('div','objective',a.done?'Quest complete!  '+a.detail:a.goal,a.done?'모든 단계를 완성했습니다.':a.guide),feedback);
+  const switches=node('div','fieldSwitches');
+  if(!a.done&&i===3)for(const n of [0,1]){
+   const id=a.heads[n],side=n?'Right':'Left',value=a.pads[id]?.label;
+   const b=btn(side+' · '+(value?'Feed '+value:'Empty'),(n?'오른쪽':'왼쪽')+' 벨트에서 자루 꺼내기',()=>q.commit(id),'solid');
+   b.disabled=value==null;switches.append(b);
+  }
+  if(!a.done&&i===19){
+   if(a.scan<4)switches.append(btn('← Send left','왼쪽으로 보내기',()=>q.commit(a.scan,true),'solid'),btn('Keep right →','오른쪽에 두기',()=>q.commit(a.scan,false),'solid'));
+   else switches.append(btn('Place pivot','Pivot 배치하기',()=>q.commit(4),'solid'));
+  }
+  if(switches.children.length)box.append(switches);
   if(flat()){
    const mini=node('div','miniMap');
    for(const p of a.pads){
@@ -96,21 +123,26 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review,r
    }
    box.append(mini);
   }
-  const restart=btn('Reset','처음부터 다시',()=>{if(gateReset(i,false))return;h.length=0;q.actor.x=0;q.actor.z=6.1;build();reset()});
+  const restart=btn('Reset','처음부터 다시',()=>{if(gateReset(i,false))return;h.length=0;q.spawn();build();reset()});
   if(a.done){
    if(q.report)bar.append(btn('Report','보고서 작성',resume(q.report),'solid'));
    else bar.append(btn('Return','캠퍼스로 돌아가기',leave,'solid'));
    bar.append(btn('Journal','학습 수첩 보기',()=>{leave();review()}),restart);
    confirm();
   }else{
-   const undo=btn('Undo','한 단계 뒤로',()=>{h.pop();build()});undo.disabled=!h.length;
-   action=btn('Walk to a rune','표식 근처로 이동',()=>{if(nearest)q.commit(nearest.id)},'solid');action.disabled=true;
+   const undo=btn('Undo','한 단계 뒤로',()=>{rewind(q);build()});undo.disabled=!h.length&&q.hand==null&&!q.scan;
+   action=btn('Move closer','가까이 이동하세요',()=>{if(nearest)q.commit(nearest.id)},'solid');action.disabled=true;
    const hint=btn('Hint','다음 수 힌트',()=>{
+    if(i===19&&a.scan<4){
+     const left=+a.pads[a.scan].label<5;
+     feedback.textContent=left?'Smaller than 5. Send left.':'Larger than 5. Keep right.';
+     feedback.dataset.ko=left?'5보다 작아 왼쪽으로 갑니다.':'5보다 커서 오른쪽에 둡니다.';return;
+    }
     const next=a.pads[a.valid[0]];
     feedback.textContent=next?'Try '+next.label+' · '+(next.z<0?'back':next.z>0?'front':'middle')+' row.':'Dead end. Undo one step.';
     feedback.dataset.ko=next?'다음 표식 '+next.label:'막다른 길입니다. 한 단계 되돌리세요.';
    });
-   bar.append(undo,restart,hint);if(!flat())bar.append(action);
+   bar.append(undo,restart,hint);if(!flat()&&![3,19].includes(i))bar.append(action);
   }
   if(q.tabletop)bar.append(btn('Tabletop','진행 상태를 유지하고 발판을 눌러 풀기',resume(q.tabletop)));
   box.append(bar);near();
@@ -118,10 +150,11 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review,r
  function near(){
   const q=state.quest;
   if(!q||flat()||q.board.done)return;
-  const pad=q.board.pads.find(p=>Math.hypot(p.x-q.actor.x,p.z-q.actor.z)<1.32);
+  const d=p=>Math.hypot(p.x-q.actor.x,p.z-q.actor.z);
+  const pad=q.board.pads.filter(p=>d(p)<1.32).sort((a,b)=>d(a)-d(b))[0];
   if(nearest===pad)return;
   nearest=pad;action.disabled=!pad;
-  action.textContent=pad?'E · '+pad.label:'Walk to a rune';
+  action.textContent=pad?'E · '+pad.label:'Move closer';
  }
  document.addEventListener('keydown',event=>{
   if(!state.quest||panel.open||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
@@ -131,29 +164,29 @@ export function fieldTrips({state,me,send,travel,here,status,reset,flat,review,r
  return {start,leave,near,confirm,fallback:build,study:embedded.study,restart:i=>{embedded.visitFor(i).h.length=0},clearStudy:embedded.clear};
 }
 
-// The study view and the field use the same runes, rules and journal stamp.
-// Keep a single demand-rendered glade for all topics. A parallel projection
-// puts the buttons in the same place on the fallback board and the 3D one.
+// The seated version keeps one demand-rendered scene and a parallel HTML
+// projection. Its compact controls record the same algorithm steps directly.
 const project=(p,lift=0)=>[50+100*p.x/18.75,50+100*(.8*p.z-.6*lift)/12];
 async function studyGlade(){
- const [T,{buildGlade},{lanterns}]=await Promise.all([
-  import('../vendor/three.module.min.js'),import('./glade.js?v=15'),import('./lanterns.js')
+ const [T,{buildField}]=await Promise.all([
+  import('../vendor/three.module.min.js'),import('./quest-stage.js')
  ]);
  const canvas=node('canvas','study-glade');canvas.setAttribute('aria-hidden','true');
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
  renderer.setSize(1000,640,false);
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-9.375,9.375,6,-6,.1,150);
  camera.position.set(0,16,12);camera.lookAt(0,0,0);
- const garden=buildGlade(scene,{mobile:true,reduced:true});
- // Labels are always native controls outside the canvas, including on keyboard.
- const stones=lanterns(scene,{screen(){},label:()=>node('span'),reduced:true});
+ let art,unit;
  canvas.addEventListener('webglcontextlost',()=>{canvas.hidden=true});
  return {
-  paint(board,steps){
+  paint(i,h,board){
    if(canvas.hidden)return null;
    try{
-    garden.bloom(steps/board.total);
-    stones.tick({board},0);
+    if(i!==unit){
+     art?.dispose();unit=i;
+     art=buildField(scene,{unit,site:units[i].site,mobile:true,reduced:true,screen(){},label:()=>node('span')});
+    }
+    art.tick(0,{i,h,board},0);
     renderer.render(scene,camera);
     return canvas;
    }catch{
@@ -161,7 +194,7 @@ async function studyGlade(){
     canvas.hidden=true;return null;
    }
   },
-  dispose(){renderer.dispose();renderer.forceContextLoss()}
+  dispose(){art?.dispose();renderer.dispose();renderer.forceContextLoss()}
  };
 }
 function connections(svg,board){
@@ -258,6 +291,15 @@ function studyTrips({state,me,send,flat,gateReset}){
   }
   function draw(){
    board=trial(i,h);
+   // Keep individual edge choices and the horizontal merge rows on a
+   // tabletop. Other boards share the walking layout including the cart.
+   const layout=i===15||i===3?board:fieldBoard({i,h});
+   if(layout!==board){
+    if(i===9)for(const p of layout.pads.slice(0,4))p.x*=1.19;
+    board.pads=layout.pads.slice(0,board.pads.length);
+    board.path=layout.path;
+    if(i===4){board.name=layout.name;board.ko=layout.ko}
+   }
    title.textContent=board.name;title.dataset.ko=board.ko;
    goal.textContent=board.goal;goal.dataset.ko=board.guide;
    progress.textContent=h.length+' / '+board.total;
@@ -284,7 +326,7 @@ function studyTrips({state,me,send,flat,gateReset}){
     glade??=studyGlade().catch(()=>null);
     glade.then(garden=>{
      if(!garden||!active())return;
-     const canvas=garden.paint(board,h.length);
+     const canvas=garden.paint(i,h,layout);
      if(canvas&&canvas.parentNode!==terrain)terrain.prepend(canvas);
     });
    }

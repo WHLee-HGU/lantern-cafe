@@ -17,9 +17,22 @@ export function commons({state,me,send}){
  const {chat,ask,direct,questions}=talks;
  const wall=noteWall({state,me,send,chat,ask});
  let view=null;
- let audio,index,single=false,autostart=true;
+ let audio,index,single=false,autostart=true,tutorialPlaying=false,resumeTrack=false;
+ // Native video controls send pointer and key events too. Keep the radio
+ // suspended through those events and respect an earlier manual pause.
+ document.addEventListener('tutorial-playback',event=>{
+  if(tutorialPlaying===event.detail)return;
+  tutorialPlaying=event.detail;
+  if(tutorialPlaying){
+   resumeTrack=!!audio&&!audio.paused;
+   if(resumeTrack)audio.pause();
+  }else{
+   if(resumeTrack&&me())autoplay();
+   resumeTrack=false;
+  }
+ });
  function autoplay(){
-  if(!autostart||typeof Audio==='undefined'||audio&&!audio.paused)return;
+  if(tutorialPlaying||!autostart||typeof Audio==='undefined'||audio&&!audio.paused)return;
   const a=player();
   // Restored sessions may require the first trusted tap or keypress.
   a.play().catch(()=>{});
@@ -102,6 +115,7 @@ export function commons({state,me,send}){
   view={kind:'music',time,update};update();
  }
  function reset(){
+  tutorialPlaying=resumeTrack=false;
   const a=audio;audio=null;view=null;single=false;autostart=true;index=undefined;
   if(a){a.pause();a.removeAttribute('src');a.load()}
   talks.reset();wall.reset();archive.reset();

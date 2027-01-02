@@ -15,15 +15,15 @@ import {benches,restSeats,resting,nearby} from './valley.js';
 import {fieldNotes} from './field-notes.js?v=18';
 import {sites,seats as terrace,paths,walkable} from './land-map.js?v=21';
 import {rooms,indoorSeats,roomAt,indoorWalk} from './inn-map.js';
-import {fieldTrips} from './quest.js?v=17';
+import {fieldTrips} from './quest.js?v=23';
 import {units} from './lessons.js?v=13';
 import {level} from './economy.js';
 import {roles,titles,portrait} from './art.js?v=14';
 import {available} from './districts.js?v=21';
 import {renderLeaderboard} from './leaderboard.js?v=13';
-import {classrooms} from './classroom.js?v=22';
+import {classrooms} from './classroom.js?v=23';
 import {studio} from './studio.js?v=21';
-import {commons} from './commons.js?v=20';
+import {commons} from './commons.js?v=23';
 import {$,node,btn,body,panel,tools,openPage,page,toast,close,row,desc,pic,tool} from './ui.js';
 
 import {controls,statuses,gestures} from './play.js?v=16';
@@ -714,7 +714,7 @@ function fallback(){
  flat=true;if(me()?.hovering)actions.trigger('hover');$('stick').hidden=true;$('tags').hidden=true;trips.fallback();
  toast('Use Map, Seats and Lessons without 3D.','3D를 사용할 수 없어 지도와 학습 기능으로 연결했습니다.');
 }
-import('./walk.js?v=21').then(({start})=>{
+import('./walk.js?v=23').then(({start})=>{
  world=start({state,me,album,send,seat,inspect:secrets.inspect,board:social.board,library:social.library,rest,openPortal,
   contact:id=>{
    const person=state.people.get(id);

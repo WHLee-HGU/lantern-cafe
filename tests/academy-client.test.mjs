@@ -78,6 +78,7 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  ids.self.append(new Node('img'),new Node('strong'),new Node('small'));
  access.elements={password:{}};access.reset=()=>{};
  const doc=new Node();doc.getElementById=k=>ids[k];doc.body=new Node();doc.createElement=tag=>new Node(tag);doc.createElementNS=(_,tag)=>new Node(tag);
+ doc.dispatchEvent=event=>doc['on'+event.type]?.(event);
  let ws,sound,requested;
  class Audio{
   constructor(){sound=this;this.paused=true;this.currentTime=0}
@@ -134,8 +135,31 @@ test('live before release, reconnection, travel, mission, reflection, seat and s
  assert.equal(actions.button('Dance').attrs['aria-pressed'],'false');
  assert.equal(actions.button('Fly').attrs['aria-pressed'],'false');
  assert.ok(!sound.paused&&/\/(lantern|garden|observatory|tide)\.mp3$/.test(sound.src));
+ dock.button('Lessons').click();tools.button('Tutorial').click();
+ const preview=panel.querySelector('.study-tour');
+ assert.equal(preview.querySelector('video'),undefined,'the tutorial does not fetch video until requested');
+ preview.button('3  3D quest').click();preview.button('Right · Feed 1').click();
+ preview.button('Watch video').click();
+ const video=preview.querySelector('video');
+ assert.equal(video.controls,true);assert.equal(video.playsInline,true);
+ assert.equal(video.querySelector('track').srclang,'ko');
+ video.onplay();assert.equal(sound.paused,true);
+ doc.onpointerdown?.({target:video,pointerType:'mouse'});
+ assert.equal(sound.paused,true,'a tap on the player must not restart the radio');
+ panel.oncancel({preventDefault(){}});
+ assert.equal(sound.paused,false,'Escape returns to the same activity and restores playback');
+ assert.match(preview.querySelector('.tour-result').textContent,/Output\s+1/);
+ preview.button('Watch video').click();video.onplay();
+ preview.button('Close').click();assert.equal(sound.paused,false);
+ ids.close.click();
  ids.skyButtons.button('Music').click();body.button('Pause').click();
  assert.equal(sound.paused,true);ids.close.click();
+ dock.button('Lessons').click();tools.button('Tutorial').click();
+ const silent=panel.querySelector('.study-tour');
+ silent.button('Watch video').click();silent.querySelector('video').onplay();
+ silent.button('Back to steps').click();
+ assert.equal(sound.paused,true,'a manually paused track stays paused after a tutorial');
+ silent.button('Close').click();ids.close.click();
  rx({type:'stats',stats:{visitors:72,visits:88}});assert.equal(ids.visitors.textContent,'72 visitors · 88 visits');
  rx({type:'player',player:{...member,id:'student',role:'student',section:'A',nick:'Finch'}});
  dock.button('Map').click();

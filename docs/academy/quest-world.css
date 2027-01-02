@@ -1,0 +1,25 @@
+.fieldSwitches{display:flex;gap:7px;margin:5px 0}
+#quest .fieldSwitches button{flex:1;min-height:36px;background:#356c60;color:#fff7dc;border-color:#356c60}
+#quest .fieldSwitches button:disabled{background:#9f9a82}
+#tags .rune[data-active=yes],#tags .rune[data-moving=yes]{color:#573719;background:#ffdf87;border-color:#fffcda;box-shadow:0 0 0 2px #956232,0 4px 12px #53351b44}
+#tags .rune[data-warn=yes]{background:#f6b59a;color:#63280f;border-color:#c56146}
+#tags .rune[data-compact=yes]{min-width:24px;font-size:12px;padding:3px 5px}
+@media(max-width:620px),(max-height:540px){
+ #tags .rune[data-long=yes]{max-width:64px;min-width:40px;padding:4px 3px;font-size:11px;line-height:1.15;white-space:normal}
+ #tags .rune[data-compact=yes]{min-width:19px;font-size:10px;padding:3px}
+ #quest .fieldSwitches button{padding:6px 3px}
+ #quest .fieldSwitches{gap:4px}
+}
+@media(max-height:540px){#quest .fieldSwitches{flex-wrap:wrap}}
+#tags .rune[data-belt=left],#tags .rune[data-belt=right]{min-width:33px;font-size:14px;padding:4px 6px;line-height:1.1}
+@media(max-height:650px),(max-width:600px){
+ #tags .rune[data-belt=left],#tags .rune[data-belt=right]{min-width:26px;font-size:12px;padding:3px}
+}
+@media(max-width:350px),(max-height:360px){
+ #tags .rune[data-belt=left],#tags .rune[data-belt=right]{padding-block:1px}
+ #tags .rune[data-long=yes]{padding-inline:1px;max-width:53px}
+}
+#tags .rune[data-drag=yes]{touch-action:none;user-select:none;cursor:grab}
+#tags .rune[data-drag=yes]:active{cursor:grabbing}
+#tags .questThread{position:fixed;pointer-events:none;height:5px;transform-origin:left center;z-index:8;border-radius:6px;background:#ffde84;box-shadow:0 0 0 1px #7c4a22,0 0 8px #ffe2a1}
+@media(max-width:350px){#tags .rune[data-compact=yes]{pointer-events:none;visibility:hidden}}

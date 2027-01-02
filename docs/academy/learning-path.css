@@ -29,11 +29,18 @@
 #panel :is(.unit-list,.row) .path-link:disabled{opacity:.72}
 #panel:is(.courses,.journal,.worksheet,.reflect){width:min(915px,96vw);height:min(860px,94dvh)}
 /* A short practice tour floats above the active editor, leaving its state intact. */
-.study-tour{position:absolute;inset:0;background:#faf7ed;color:var(--pine);border-radius:inherit;z-index:7;display:grid;place-items:center;overflow:auto;overscroll-behavior:contain}
+.study-tour{position:absolute;inset:0;background:#faf7ed;color:var(--pine);border-radius:inherit;z-index:7;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:auto;overscroll-behavior:contain}
 .tour-card{width:min(960px,100%);min-width:0;height:100%;max-height:900px;padding:clamp(15px,3vw,36px);display:flex;flex-direction:column;gap:12px}
 .tour-head,.tour-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tour-head h2{font:500 clamp(24px,2.25vw,36px)/1.12 Georgia,serif;margin:0}
 .tour-head button,.tour-foot button{flex:none}
+.tour-head .tour-watch{margin-left:auto;background:#285c51;color:#fff9e7;border-color:#285c51}
+.tour-head .tour-watch:hover:enabled{color:#1d5148;background:#fae6b7}
+.tour-watch::before{content:"";display:inline-block;border:5px solid transparent;border-left:8px solid currentColor;margin-right:3px}
+.tour-watch[aria-expanded=true]::before{transform:rotate(180deg);margin-left:-5px;margin-right:8px}
+.tour-film{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;justify-content:center;align-items:center;gap:12px}
+.tour-video{display:block;background:#202d29;border-radius:14px;width:100%;aspect-ratio:20/13;min-height:0;object-fit:contain}
+.tour-film small{text-align:center;line-height:1.45}
 .tour-index{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .tour-index button{font-size:14px;padding:10px 0;min-width:0}
 .tour-stage{display:flex;flex-direction:column;flex:auto;justify-content:safe center;gap:14px;min-height:0;overflow:auto;padding:12px 1px}
@@ -99,8 +106,16 @@
  .alc-lab[data-paired=yes] .lab-diagram>.alc-art .pair-graph svg{max-height:17vh}
  #dock button{padding:4px 2px}
 }
+@media(max-width:510px){
+ .tour-head{flex-wrap:wrap;gap:7px}
+ .tour-head h2{flex:1;min-width:0}
+ .tour-head .tour-watch{order:3;flex-basis:100%;min-height:40px}
+}
 @media(max-height:540px){
  #dock{max-width:96vw}
  .tour-card{gap:5px;padding:10px 16px}
  .tour-foot{padding-top:5px}
+ .tour-film{gap:5px}
+ .tour-film small{font-size:12px}
+ .tour-video{border-radius:8px}
 }
